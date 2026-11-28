@@ -84,6 +84,21 @@ class TelegramCvTest(unittest.TestCase):
         self.assertTrue(req.no_webpage)
         self.assertEqual(req.message, self.d["mensaje"])
         self.assertIsNone(req.entities)
+    def test_tarjeta_es_documento_pdf_con_hash_y_limite_de_caption(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "tarjeta.pdf"; p.write_bytes(b"%PDF-1.4 tarjeta revisada")
+            datos = dict(tipo="tarjeta", archivo=str(p), archivo_nombre="Tarjeta_Ana.pdf", archivo_sha256=hashlib.sha256(p.read_bytes()).hexdigest())
+            r = self.runop(**datos)
+            self.assertEqual(r["mensaje_id"], "99")
+            request = self.c.calls[-1]
+            self.assertIsInstance(request, functions.messages.SendMediaRequest)
+            self.assertEqual(request.media.mime_type, "application/pdf")
+            self.assertEqual(request.media.attributes[0].file_name, "Tarjeta_Ana.pdf")
+            n = len(self.c.calls)
+            for cambios in ({"mensaje": "x" * 1025}, {"archivo_sha256": "0" * 64}):
+                with self.assertRaises(tg.Fallo): self.runop(**dict(datos, **cambios))
+                self.assertEqual(len(self.c.calls), n)
+
     def test_pdf_se_envia_como_documento_y_texto_junto(self):
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp) / "cv.pdf"; p.write_bytes(b"%PDF-1.4 version confirmada")

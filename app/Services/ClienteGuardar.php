@@ -22,6 +22,23 @@ use Illuminate\Validation\ValidationException;
  */
 class ClienteGuardar
 {
+    /** Misma validación que el mostrador, sin campos administrativos ni escritura en clientes. */
+    public function validarRecepcion(Request $request): array
+    {
+        $request->merge(['numero_documento' => \App\Support\Documentos::limpiar($request->input('tipo_documento'), $request->input('numero_documento'))]);
+        $reglas = $this->reglas(true);
+        unset($reglas['cyber_id'], $reglas['notas']);
+        $reglas['telefono'] = ['required', 'string', 'max:40'];
+        $reglas['foto'] = ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192', 'dimensions:max_width=12000,max_height=12000'];
+        $datos = $request->validate($reglas, $this->mensajes(), $this->atributos());
+        if (\App\Models\DocumentoBloqueado::estaBloqueado($datos['numero_documento'])) {
+            throw ValidationException::withMessages(['numero_documento'=>'No pudimos recibir estos datos. Comuníquese con quien le facilitó el enlace.']);
+        }
+        $datos = $this->completarSegunDocumento(\App\Support\SituacionLaboral::validar($datos));
+        unset($datos['foto']);
+        return $datos;
+    }
+
     /** Campos personales (todo lo que se le pide al cliente). */
     public const CAMPOS = [
         'pais_residencia', 'autorizacion_laboral', 'disponibilidad', 'cualidades',

@@ -151,6 +151,7 @@ class Permisos
                 "tarjetas." => "tarjetas",
                 "fotos." => "fotos",
                 "autoservicio." => "autoservicio",
+                "solicitudes-cv." => "autoservicio",
                 "pos.caja" => "pos.caja",
                 "pos.cajas" => "pos.caja",
                 "pos.ventas" => "pos.ventas",

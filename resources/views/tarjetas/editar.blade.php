@@ -26,6 +26,7 @@
                     <button type="button" onclick="jzTarjeta('png')" class="inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-azul-800 text-sm font-semibold py-2.5 rounded-lg"><x-icono name="image" class="size-4" /> Imagen PNG</button>
                     <button type="button" onclick="jzTarjeta('hoja')" class="inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-azul-800 text-sm font-semibold py-2.5 rounded-lg"><x-icono name="printer" class="size-4" /> Hoja de 10</button>
                     <button type="button" onclick="jzTarjeta('pdf')" class="inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-azul-800 text-sm font-semibold py-2.5 rounded-lg"><x-icono name="file-down" class="size-4" /> PDF (1)</button>
+                    <button type="button" onclick="jzTarjeta('telegram')" class="col-span-2 inline-flex items-center justify-center gap-2 bg-azul-800 text-white text-sm font-semibold py-2.5 rounded-lg"><x-icono name="send" class="size-4"/>Enviar tarjeta por Telegram</button>
                     <button type="button" onclick="jzTarjeta('correo')" @disabled(!$correoDestino) class="col-span-2 inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-azul-800 text-sm font-semibold py-2.5 rounded-lg disabled:opacity-40"><x-icono name="send" class="size-4" /> {{ $esUsuario ? 'Enviar a mi correo' : 'Enviar al correo del cliente' }}</button>
                     <p class="col-span-2 text-[11px] text-gray-400 leading-snug">Para imprimir: cartulina tamaño carta, a <b>tamaño real (100 %)</b>, sin "ajustar a la página". Corte por las líneas.</p>
                 </div>
@@ -191,12 +192,17 @@
         function bajar(blob, nombre) { const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
 
         window.jzTarjeta = async function (accion) {
-            const textos = { guardar: 'Guardando…', png: 'Creando la imagen en alta calidad…', pdf: 'Creando el PDF…', hoja: 'Armando la hoja con 10 tarjetas…', whatsapp: 'Preparando la imagen…', correo: 'Enviando su tarjeta…' };
+            const textos = { telegram: 'Guardando la tarjeta para preparar el envío…', guardar: 'Guardando…', png: 'Creando la imagen en alta calidad…', pdf: 'Creando el PDF…', hoja: 'Armando la hoja con 10 tarjetas…', whatsapp: 'Preparando la imagen…', correo: 'Enviando su tarjeta…' };
             window.jzMostrarCargando && jzMostrarCargando(textos[accion]);
             try {
                 if (accion === 'guardar') {
                     const r = await pedir(rutas.guardar, true); const j = await r.json();
                     jzOcultarCargando(); Swal.fire({ icon: 'success', title: '¡Listo!', text: j.mensaje, confirmButtonColor: '#0B3C74', timer: 1800 });
+                    return;
+                }
+                if (accion === 'telegram') {
+                    await pedir(rutas.guardar, true);
+                    location.href = @json(route('admin.telegram-cv.crear',['tipo'=>'tarjeta','cliente_id'=>$cliente->id]));
                     return;
                 }
                 if (accion === 'correo') {

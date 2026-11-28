@@ -26,7 +26,7 @@ class EnvioController extends Controller
     private function cuenta(Request $r): Cuenta
     {
         $u = $r->user();
-        abort_unless($u?->activo && ($u->esAdmin() || $u->esCliente() || $u->tienePermiso('cv')), 403);
+        abort_unless($u?->activo && ($u->esAdmin() || $u->esCliente() || ($u->tienePermiso('cv') || $u->tienePermiso('tarjetas'))), 403);
 
         return Cuenta::para($r->user());
     }
@@ -62,6 +62,14 @@ class EnvioController extends Controller
     {
         $cuenta = $this->cuenta($r);
         $clientes = Cliente::visiblesPara($r->user())->where('activo', true)->orderBy('primer_nombre')->get();
+        if ($r->query('tipo') === 'tarjeta') {
+            abort_unless($r->user()->esAdmin() || $r->user()->esCliente() || $r->user()->tienePermiso('tarjetas'),403);
+            $persona = Cliente::visiblesPara($r->user())->where('activo',true)->findOrFail($r->query('cliente_id',$r->user()->cliente?->id));
+            $tarjeta = \App\Models\Tarjeta::de($persona); $tarjeta->setRelation('cliente',$persona);
+            $tarjetaHtml = \App\Services\TarjetaRender::html($tarjeta,'pantalla');
+            return response()->view('telegram-cv.tarjeta',compact('cuenta','persona','tarjeta','tarjetaHtml'))->header('Cache-Control','private, no-store');
+        }
+        abort_unless($r->user()->esAdmin() || $r->user()->esCliente() || $r->user()->tienePermiso('cv'),403);
 
         return response()->view($r->user()->esAdmin() ? 'telegram-cv.crear' : 'telegram-cv.mi-envio', compact('cuenta', 'clientes'))->header('Cache-Control', 'private, no-store');
     }
@@ -72,19 +80,21 @@ class EnvioController extends Controller
         $this->lista($c);
         if (! $r->user()->esAdmin()) {
             $persona = Cliente::visiblesPara($r->user())->where('activo', true)->findOrFail($r->input('cliente_id', $r->user()->cliente?->id));
-            $r->merge(['cliente_id' => $persona->id, 'tipo' => 'cv', 'contacto' => mb_substr('CV de '.$persona->nombreCompleto(), 0, 80), 'mensaje' => 'Saludos cordiales. Le compartimos el currículum de '.mb_substr($persona->nombreCompleto(), 0, 200).'.', 'diseno' => $r->input('diseno', Configuracion::actual()->cv()['diseno_defecto']), 'idioma' => $r->input('idioma', 'es')]);
+            $tipo = $r->input('tipo') === 'tarjeta' ? 'tarjeta' : 'cv';
+            abort_unless($r->user()->esCliente() || $r->user()->tienePermiso($tipo === 'tarjeta' ? 'tarjetas' : 'cv'),403);
+            $r->merge(['cliente_id' => $persona->id, 'tipo' => $tipo, 'contacto' => mb_substr(($tipo === 'tarjeta' ? 'Tarjeta de ' : 'CV de ').$persona->nombreCompleto(), 0, 80), 'mensaje' => 'Saludos cordiales. Le compartimos '.($tipo === 'tarjeta' ? 'la tarjeta de presentación' : 'el currículum').' de '.mb_substr($persona->nombreCompleto(), 0, 200).'.', 'diseno' => $r->input('diseno', Configuracion::actual()->cv()['diseno_defecto']), 'idioma' => $r->input('idioma', 'es')]);
         }
-        $d = $r->validate(['telefono' => ['required', 'string', 'regex:/^\+[1-9][0-9]{7,14}$/D'], 'contacto' => 'required|string|max:80', 'tipo' => 'required|in:mensaje,cv', 'mensaje' => 'required|string|max:4096', 'cliente_id' => 'nullable|required_if:tipo,cv|integer', 'diseno' => ['nullable', 'required_if:tipo,cv', Rule::in(array_keys(CvDatos::DISENOS))], 'paleta' => ['nullable', Rule::in(array_keys(Configuracion::PALETAS_PRO))], 'idioma' => 'nullable|required_if:tipo,cv|in:es,en', 'foto' => 'nullable|boolean', 'confirmar_contacto' => 'accepted']);
-        if (intdiv(strlen(mb_convert_encoding($d['mensaje'], 'UTF-16LE', 'UTF-8')), 2) > ($d['tipo'] === 'cv' ? 1024 : 4096)) {
-            throw ValidationException::withMessages(['mensaje' => $d['tipo'] === 'cv' ? 'El texto que acompaña al PDF admite hasta 1024 caracteres de Telegram; algunos símbolos cuentan como dos.' : 'El mensaje supera el límite de Telegram.']);
+        $d = $r->validate(['telefono' => ['required', 'string', 'regex:/^\+[1-9][0-9]{7,14}$/D'], 'contacto' => 'required|string|max:80', 'tipo' => 'required|in:mensaje,cv,tarjeta', 'mensaje' => 'required|string|max:4096', 'cliente_id' => 'nullable|required_if:tipo,cv,tarjeta|integer', 'diseno' => ['nullable', 'required_if:tipo,cv', Rule::in(array_keys(CvDatos::DISENOS))], 'paleta' => ['nullable', Rule::in(array_keys(Configuracion::PALETAS_PRO))], 'idioma' => 'nullable|required_if:tipo,cv|in:es,en', 'foto' => 'nullable|boolean', 'confirmar_contacto' => 'accepted']);
+        if (intdiv(strlen(mb_convert_encoding($d['mensaje'], 'UTF-16LE', 'UTF-8')), 2) > (in_array($d['tipo'],['cv','tarjeta'],true) ? 1024 : 4096)) {
+            throw ValidationException::withMessages(['mensaje' => $d['tipo'] !== 'mensaje' ? 'El texto que acompaña al PDF admite hasta 1024 caracteres de Telegram; algunos símbolos cuentan como dos.' : 'El mensaje supera el límite de Telegram.']);
         }
         $persona = null;
         $bytes = null;
         $op = null;
-        if ($d['tipo'] === 'cv') {
+        if (in_array($d['tipo'],['cv','tarjeta'],true)) {
             $persona = Cliente::findOrFail($d['cliente_id']);
             abort_unless($persona->activo && $persona->esVisiblePara($r->user()), 403);
-            $op = ['diseno' => $d['diseno'], 'paleta' => $d['paleta'] ?? 'cyber', 'foto' => $d['diseno'] !== 'ats' && $r->boolean('foto'), 'idioma' => $d['idioma']];
+            $op = $d['tipo'] === 'tarjeta' ? app(\App\Services\TarjetaPdf::class)->opciones($persona) : ['diseno' => $d['diseno'], 'paleta' => $d['paleta'] ?? 'cyber', 'foto' => $d['diseno'] !== 'ats' && $r->boolean('foto'), 'idioma' => $d['idioma']];
         }
         try {
             $o = $telegram->operar($c, 'resolver', ['destino' => $d['telefono'], 'contacto' => $d['contacto']]);
@@ -96,20 +106,20 @@ class EnvioController extends Controller
         }
         if ($persona) {
             try {
-                $bytes = $pdf->generar($persona, $r->user(), $op);
+                $bytes = $d['tipo'] === 'tarjeta' ? app(\App\Services\TarjetaPdf::class)->generar($persona,$op) : $pdf->generar($persona, $r->user(), $op);
             } catch (\Throwable) {
                 return back()->withInput()->withErrors(['cv' => 'No se pudo generar el PDF. No se envió ningún mensaje.']);
             }
             if (! str_starts_with($bytes, '%PDF-') || strlen($bytes) > 18 * 1024 * 1024) {
-                throw ValidationException::withMessages(['cv' => 'El CV debe ser un PDF válido de hasta 18 MB.']);
+                throw ValidationException::withMessages(['cv' => 'El documento debe ser un PDF válido de hasta 18 MB.']);
             }
         }
         $id = (string) Str::uuid();
         $ruta = $bytes ? 'telegram-cv/envios/'.$id.'/cv.pdf' : null;
-        $e = new Envio(['user_id' => $r->user()->id, 'telegram_cuenta_id' => $c->id, 'cliente_id' => $persona?->id, 'cuenta_revision' => $c->revision, 'remitente_id' => $c->telegram_id, 'remitente' => $c->telefono, 'telefono' => $d['telefono'], 'destinatario' => mb_substr((string) ($o['nombre'] ?? $d['contacto']), 0, 200), 'destinatario_id' => (string) $o['id'], 'peer' => ['id' => (string) $o['id'], 'access_hash' => (string) $o['access_hash']], 'tipo' => $d['tipo'], 'mensaje' => $d['mensaje'], 'cv_ruta' => $ruta, 'cv_nombre' => $bytes ? 'CV_'.Str::limit(Str::slug($persona->nombreCompleto(), '_'), 90, '').'_'.substr($id, 0, 8).'.pdf' : null, 'candidato' => $persona?->nombreCompleto(), 'cv_opciones' => $op, 'cv_sha256' => $bytes ? hash('sha256', $bytes) : null, 'cv_bytes' => $bytes ? strlen($bytes) : null, 'random_id' => (string) random_int(1, PHP_INT_MAX), 'estado' => 'borrador']);
+        $e = new Envio(['user_id' => $r->user()->id, 'telegram_cuenta_id' => $c->id, 'cliente_id' => $persona?->id, 'cuenta_revision' => $c->revision, 'remitente_id' => $c->telegram_id, 'remitente' => $c->telefono, 'telefono' => $d['telefono'], 'destinatario' => mb_substr((string) ($o['nombre'] ?? $d['contacto']), 0, 200), 'destinatario_id' => (string) $o['id'], 'peer' => ['id' => (string) $o['id'], 'access_hash' => (string) $o['access_hash']], 'tipo' => $d['tipo'], 'mensaje' => $d['mensaje'], 'cv_ruta' => $ruta, 'cv_nombre' => $bytes ? ($d['tipo'] === 'tarjeta' ? 'Tarjeta_' : 'CV_').Str::limit(Str::slug($persona->nombreCompleto(), '_'), 90, '').'_'.substr($id, 0, 8).'.pdf' : null, 'candidato' => $persona?->nombreCompleto(), 'cv_opciones' => $op, 'cv_sha256' => $bytes ? hash('sha256', $bytes) : null, 'cv_bytes' => $bytes ? strlen($bytes) : null, 'random_id' => (string) random_int(1, PHP_INT_MAX), 'estado' => 'borrador']);
         $e->id = $id;
         if ($bytes && ! Storage::disk('local')->put($ruta, $bytes, ['visibility' => 'private'])) {
-            throw ValidationException::withMessages(['cv' => 'No se pudo guardar la copia del CV.']);
+            throw ValidationException::withMessages(['cv' => 'No se pudo guardar el documento temporal.']);
         }
         try {
             $e->save();
@@ -139,9 +149,7 @@ class EnvioController extends Controller
         if ($c->revision !== $e->cuenta_revision || $c->telegram_id !== $e->remitente_id) {
             throw ValidationException::withMessages(['cuenta' => 'La cuenta cambió. Prepare un borrador nuevo.']);
         }
-        if ($e->tipo === 'cv') {
-            abort_unless($e->cliente?->activo && $e->cliente->esVisiblePara($r->user()), 403);
-        }
+        abort_unless($e->contenidoVisiblePara($r->user()),403);
         $n = Envio::whereKey($e->id)->where('estado', 'borrador')->update(['estado' => 'en_cola', 'encolado_en' => now(), 'detalle' => null]);
         if ($n) {
             try {
@@ -167,6 +175,7 @@ class EnvioController extends Controller
     {
         $e = $this->envio($r, $id);
 
+        abort_unless($e->contenidoVisiblePara($r->user()),403);
         return app(CvEnvioRetencion::class)->respuesta($e, $r->user(), true);
     }
 

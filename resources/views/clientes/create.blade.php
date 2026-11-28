@@ -1,7 +1,11 @@
 <x-layout titulo="Registrar cliente" activo="clientes-nuevo">
 
+        @if($solicitudEnlace ?? null)
+    <div class="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900"><strong>Solicitud recibida por enlace · {{ $solicitudEnlace->etiqueta }}</strong><p>Revise y corrija los datos antes de guardar. Diseño solicitado: {{ \App\Services\CvDatos::DISENOS[$solicitudEnlace->diseno] ?? $solicitudEnlace->diseno }}.</p>@if($solicitudEnlace->foto)<img src="{{ route('solicitudes-cv.foto',$solicitudEnlace) }}" alt="Foto recibida" class="mt-3 h-24 w-24 rounded-lg object-cover">@endif</div>
+    @endif
+
     @if($solicitud ?? null)
-        <div class="mb-5 rounded-2xl bg-azul-800 text-white p-4 flex items-center gap-4">
+    <div class="mb-5 rounded-2xl bg-azul-800 text-white p-4 flex items-center gap-4">
             <span class="size-14 shrink-0 rounded-xl bg-white/15 font-black text-2xl flex items-center justify-center tabular-nums">{{ $solicitud->turno }}</span>
             <div><p class="font-semibold">Atendiendo el turno {{ $solicitud->turno }} del autoservicio</p>
                 <p class="text-sm text-white/75">{{ $solicitud->nombre }} llenó sus datos desde el celular. Revíselos, tómele la foto si hace falta y guarde.</p></div>
@@ -59,6 +63,7 @@
             <input type="hidden" name="pais" id="fPais" value="NI">
             <input type="hidden" name="numero_documento" id="fNumero">
             @if($solicitud ?? null)<input type="hidden" name="autoservicio_id" value="{{ $solicitud->id }}">@endif
+            @if($solicitudEnlace ?? null)<input type="hidden" name="solicitud_cv_id" value="{{ $solicitudEnlace->id }}">@endif
             <nav data-indice></nav>
             <p id="docResumen" class="font-semibold text-azul-800 mb-2"></p>
             <div id="datosCedulaAuto" class="mb-4 p-3 bg-blue-50 rounded-lg text-sm" style="display:none;">
@@ -113,10 +118,10 @@
         tipo.addEventListener('change', ayuda);
     })();
 
-    @if($solicitud ?? null)
+    @if(($solicitud ?? null) || ($solicitudEnlace ?? null))
     // Turno del autoservicio: se pone el documento y se consulta solo.
     window.addEventListener('load', function () {
-        const d = @json(['pais' => $solicitud->datos['pais'] ?? 'NI', 'tipo' => $solicitud->datos['tipo_documento'] ?? '', 'numero' => $solicitud->numero_documento]);
+        const d = @json(['pais' => ($solicitudEnlace?->datos ?? $solicitud?->datos)['pais'] ?? 'NI', 'tipo' => ($solicitudEnlace?->datos ?? $solicitud?->datos)['tipo_documento'] ?? '', 'numero' => $solicitudEnlace?->datos['numero_documento'] ?? $solicitud?->numero_documento]);
         const p = document.getElementById('paisDoc'), t = document.getElementById('tipoDoc');
         p.value = d.pais; p.dispatchEvent(new Event('change'));
         t.value = d.tipo; t.dispatchEvent(new Event('change'));

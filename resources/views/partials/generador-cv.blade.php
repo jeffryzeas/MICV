@@ -1,5 +1,7 @@
 {{-- Generador de CV: diseño, colores, foto, vista previa y PDF. --}}
 @php
+    $opSolicitud = session('cv_solicitud_opciones', $cliente->cv_preferencias ?? []);
+    if ($opSolicitud) $cv = array_replace($cv, ['diseno_defecto'=>$opSolicitud['diseno'], 'pro_paleta'=>$opSolicitud['paleta']]);
     $esUsuario = auth()->user()?->esCliente();
     $correoDestino = $esUsuario ? auth()->user()->email : $cliente->correo;
 @endphp
@@ -33,9 +35,9 @@
                         <x-icono name="eye" class="size-4" /> Ver PDF
                     </button>
                 <div class="grid grid-cols-2 gap-2">
-                    <label class="cursor-pointer"><input type="radio" name="idioma" value="es" class="peer hidden" checked>
+                    <label class="cursor-pointer"><input type="radio" name="idioma" value="es" class="peer hidden" @checked(($opSolicitud['idioma']??'es')==='es')>
                         <span class="flex items-center justify-center gap-2 border-2 border-gray-200 rounded-lg py-2 text-sm font-semibold text-gray-600 peer-checked:border-azul-800 peer-checked:bg-blue-50 peer-checked:text-azul-800">Español</span></label>
-                    <label class="cursor-pointer"><input type="radio" name="idioma" value="en" class="peer hidden">
+                    <label class="cursor-pointer"><input type="radio" name="idioma" value="en" class="peer hidden" @checked(($opSolicitud['idioma']??'es')==='en')>
                         <span class="flex items-center justify-center gap-2 border-2 border-gray-200 rounded-lg py-2 text-sm font-semibold text-gray-600 peer-checked:border-azul-800 peer-checked:bg-blue-50 peer-checked:text-azul-800">Inglés</span></label>
                 </div>
                 <p class="text-[11px] text-gray-400 mt-1">En inglés se traducen los títulos. El perfil y el oficio salen en inglés si los escribió en "Mis datos → Perfil".</p>

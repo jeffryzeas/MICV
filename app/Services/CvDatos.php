@@ -42,10 +42,22 @@ class CvDatos
         'impacto'=>'Impacto',
         'editorial'=>'Editorial',
         'trayectoria'=>'Trayectoria',
+        'aurora'=>'Aurora',
+        'marea'=>'Marea',
+        'azulejo'=>'Azulejo',
+        'coral'=>'Coral',
+        'oliva'=>'Oliva',
+        'zafiro'=>'Zafiro',
+        'amatista'=>'Amatista',
+        'ocre'=>'Ocre',
+        'petalo'=>'Pétalo',
+        'bosque'=>'Bosque',
         'ats'=>'ATS · Texto limpio',
     ];
 
-    public const NUEVOS = ['balance','directivo','portafolio','consultor','tecnico','cronologia','sereno','impacto','editorial','trayectoria'];
+    public const NUEVOS = ['aurora','marea','azulejo','coral','oliva','zafiro','amatista','ocre','petalo','bosque','balance','directivo','portafolio','consultor','tecnico','cronologia','sereno','impacto','editorial','trayectoria'];
+    public const PALETAS_NUEVAS = ['aurora'=>'lavanda','marea'=>'oceano','azulejo'=>'indigo','coral'=>'coral','oliva'=>'oliva','zafiro'=>'marino','amatista'=>'lavanda','ocre'=>'terracota','petalo'=>'rosa','bosque'=>'esmeralda'];
+    public const COLORIDOS = ['aurora','marea','azulejo','coral','oliva','zafiro','amatista','ocre','petalo','bosque'];
     public const SENCILLOS = ['clasico','elegante','esencial','lineal','folio','ejecutivo','directivo','consultor','ats'];
 
     /** Descripción corta para los selectores. */
@@ -80,6 +92,16 @@ class CvDatos
         'impacto'=>'Encabezado de alto contraste y nombre destacado',
         'editorial'=>'Tipografía serif y composición de revista',
         'trayectoria'=>'Bloques profesionales y jerarquía de experiencia',
+        'aurora'=>'Cabecera lavanda y lateral de color con retrato',
+        'marea'=>'Azul petróleo, contacto lateral y tarjetas de experiencia',
+        'azulejo'=>'Composición geométrica en índigo y bloques suaves',
+        'coral'=>'Cabecera cálida y lateral con bordes orgánicos',
+        'oliva'=>'Tonos naturales, tipografía editorial y líneas finas',
+        'zafiro'=>'Contraste azul profundo y experiencia en tarjetas',
+        'amatista'=>'Lateral violeta, títulos amplios y fotografía ovalada',
+        'ocre'=>'Acentos mostaza y composición editorial asimétrica',
+        'petalo'=>'Rosa empolvado con bloques redondeados y letra serif',
+        'bosque'=>'Verde intenso, doble columna y cabecera enmarcada',
         'ats'=>'Una columna, sin foto ni tablas; pensado para postulaciones en línea',
     ];
 
@@ -102,7 +124,7 @@ class CvDatos
             'primario'   => $cyber?->color_primario ?: $cfg->color_primario,
             'secundario' => $cyber?->color_secundario ?: $cfg->color_secundario,
         ];
-        $clavePaleta = $paleta ?: $cv['pro_paleta'];
+        $clavePaleta = $paleta ?: (self::PALETAS_NUEVAS[$diseno] ?? $cv['pro_paleta']);
         $paletaFinal = $clavePaleta === 'cyber'
             ? ['nombre' => 'Colores del Cyber', 'lateral' => $colores['primario'], 'acento' => $colores['secundario'], 'suave' => $colores['secundario'] . '22']
             : Configuracion::paleta($clavePaleta);

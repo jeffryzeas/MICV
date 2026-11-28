@@ -15,6 +15,9 @@ $lat=$paleta['lateral'];$ac=$paleta['acento'];$suave=$paleta['suave'];
 .impacto .cab{background:{{ $lat }};border:0;padding:.22in .24in;border-bottom:8px solid {{ $ac }}}.impacto .nombre{font-size:30pt;text-transform:uppercase;color:white;letter-spacing:-.03em}.impacto .contactos{color:white}.impacto .puesto{color:#f8e8b8}.impacto .contenido{grid-template-columns:minmax(0,1fr) 2in}.impacto .lateral{border:0;background:#f0f3f7;padding:.15in}.impacto .sec h2{border-bottom-width:3px}
 .editorial .nombre{font-family:Georgia,serif;font-size:31pt;font-weight:400}.editorial .puesto{letter-spacing:.14em;font-size:9pt;text-transform:uppercase}.editorial .cab{border-bottom:1px solid #0f172a}.editorial .sec h2{font:700 12pt Georgia,serif;letter-spacing:0;text-transform:none;border-bottom:1px solid #cbd5e1}.editorial .contenido{grid-template-columns:minmax(0,1fr) 2.2in;gap:.32in}.editorial .foto{border-radius:0;filter:grayscale(1)}.editorial .iniciales{display:none}
 .trayectoria .cab{border-top:7px solid {{ $lat }};border-bottom:0;padding-top:.18in}.trayectoria .sec h2{border:0;border-bottom:1px solid {{ $lat }};padding:7px 0}.trayectoria .contenido{grid-template-columns:minmax(0,1fr) 2.1in}.trayectoria .lateral{border:0;padding-left:.18in;border-left:3px solid {{ $ac }}}.trayectoria .experiencia .item{padding:8px;background:#f5f7fa;border-radius:5px}.trayectoria .nombre{font-size:28pt}
+@if(in_array($estilo,\App\Services\CvDatos::COLORIDOS,true))
+@include('cv._color-estilos')
+@endif
 </style></head><body><div class="hoja"><div class="fit {{ $estilo }}"><div class="cab"><div class="txt"><h1 class="nombre">{{ $c->nombreCompleto() }}</h1>
 @if($vt['profesion'])<div class="puesto">{{ $vt['profesion'] }}</div>
 @endif<div class="contactos">

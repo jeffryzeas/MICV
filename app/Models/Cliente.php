@@ -24,7 +24,7 @@ class Cliente extends Model
         // Los demás países (HN, SV, GT, MX, CO, ES, US) están en App\Support\Pais.
     ];
 
-    protected $fillable = ['pais_residencia', 'autorizacion_laboral', 'disponibilidad', 'cualidades', 
+    protected $fillable = ['cv_preferencias','pais_residencia', 'autorizacion_laboral', 'disponibilidad', 'cualidades',
         'user_id', 'pais', 'tipo_documento', 'numero_documento', 'inss_nss',
         'primer_nombre', 'segundo_nombre', 'primer_apellido', 'segundo_apellido',
         'fecha_nacimiento', 'edad_calculada', 'municipio_nacimiento', 'departamento_nacimiento',
@@ -47,6 +47,7 @@ class Cliente extends Model
     protected function casts(): array
     {
         return [
+            'cv_preferencias' => 'array',
             'fecha_nacimiento' => 'date',
             'numero_hijos'     => 'integer',
             'edad_calculada'   => 'integer',

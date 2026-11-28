@@ -1,3 +1,7 @@
+# Solicitudes por enlace, diez diseños y tarjetas por Telegram
+
+Versión **2026.11-solicitudes.1**. Consulte [LEAME-SOLICITUDES-CV.md](LEAME-SOLICITUDES-CV.md) para activar el módulo y actualizar el VPS.
+
 > **Instalador general y PDF temporales.** La entrega actual reúne los servicios del VPS, selector de CV para Telegram y registros de envío sin PDF archivados. Consulte [LEAME-INSTALADOR-GENERAL.md](LEAME-INSTALADOR-GENERAL.md).
 
 > **Video promocional de Mi CV.** Consulte [LEAME-VIDEO-PROMOCIONAL.md](LEAME-VIDEO-PROMOCIONAL.md) para habilitar el generador.

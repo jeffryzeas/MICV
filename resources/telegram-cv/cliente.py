@@ -99,12 +99,12 @@ async def operacion(client, d):
         raise Fallo("destino")
     to = types.InputPeerUser(user_id=int(peer["id"]), access_hash=int(peer["access_hash"]))
     texto = d.get("mensaje", "")
-    if not isinstance(texto, str) or not texto or len(texto.encode("utf-16-le")) // 2 > (1024 if d.get("tipo") == "cv" else 4096):
+    if not isinstance(texto, str) or not texto or len(texto.encode("utf-16-le")) // 2 > (1024 if d.get("tipo") in ("cv", "tarjeta") else 4096):
         raise Fallo("archivo")
     rid = int(d.get("random_id", 0))
     if not 0 < rid < 2**63:
         raise Fallo("servicio")
-    if d.get("tipo") == "cv":
+    if d.get("tipo") in ("cv", "tarjeta"):
         path = Path(d.get("archivo", ""))
         if not path.is_absolute() or not path.is_file() or path.stat().st_size > 18 * 1024 * 1024:
             raise Fallo("archivo")

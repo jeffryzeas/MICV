@@ -53,6 +53,15 @@ class TelegramCvEnvio extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function contenidoVisiblePara(User $u): bool
+    {
+        if ($this->tipo === 'mensaje') return $u->esAdmin();
+        if (!in_array($this->tipo,['cv','tarjeta'],true)) return false;
+        $permiso = $this->tipo === 'tarjeta' ? 'tarjetas' : 'cv';
+        return ($u->esAdmin() || $u->esCliente() || $u->tienePermiso($permiso))
+            && $this->cliente?->activo && $this->cliente->esVisiblePara($u);
+    }
+
     public function comprobarTiempo(): void
     {
         if ($this->estado === 'enviando' && $this->iniciado_en?->lt(now()->subMinutes(5))) {

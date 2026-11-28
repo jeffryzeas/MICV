@@ -149,6 +149,12 @@ class Menu
                 "label" => "Fotos carné y pasaporte",
             ],
             [
+                "id" => "solicitudes-cv",
+                "url" => route("solicitudes-cv.index"),
+                "icon" => "link",
+                "label" => "Solicitudes de CV",
+            ],
+            [
                 "id" => "autoservicio",
                 "url" => route("autoservicio.panel"),
                 "icon" => "qr-code",
@@ -361,6 +367,7 @@ class Menu
             "cartas" => "cartas",
             "fotos" => "fotos",
             "autoservicio" => "autoservicio",
+            "solicitudes-cv" => "autoservicio",
             "marca" => "marca",
             "equipo" => "personal",
             "documentos" => "documentos",
@@ -386,7 +393,7 @@ class Menu
         }
         unset($item);
         // Daily work first, administrative settings last; permission filtering stays below.
-        $orden = array_flip(['dashboard', 'clientes', 'clientes-nuevo', 'autoservicio', 'pos', 'contabilidad', 'documentos', 'fotos', 'tarjetas', 'cartas', 'postulaciones', 'correos', 'chat', 'equipo', 'marca', 'cybers', 'usuarios', 'configuracion', 'seguridad', 'perfil']);
+        $orden = array_flip(['dashboard', 'clientes', 'clientes-nuevo', 'autoservicio', 'solicitudes-cv', 'pos', 'contabilidad', 'documentos', 'fotos', 'tarjetas', 'cartas', 'postulaciones', 'correos', 'chat', 'equipo', 'marca', 'cybers', 'usuarios', 'configuracion', 'seguridad', 'perfil']);
         usort($items, fn ($a, $b) => ($orden[$a['id']] ?? 16) <=> ($orden[$b['id']] ?? 16));
 
         return array_values(

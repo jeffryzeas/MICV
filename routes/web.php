@@ -95,6 +95,15 @@ Route::post("activar-acceso/{token}", [
     ->name("acceso.guardar")
     ->middleware("throttle:10,1");
 
+// Solicitudes privadas por enlace temporal. Nunca crean una ficha sin revisión.
+Route::get('solicitud-cv/recibida', [\App\Http\Controllers\CvSolicitudController::class, 'listo'])->name('cv-enlace.listo');
+Route::prefix('solicitud-cv/{token}')->name('cv-enlace.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\CvSolicitudController::class, 'abrir'])->middleware('throttle:60,1,micv-enlace-abrir-')->name('abrir');
+    Route::post('acceder', [\App\Http\Controllers\CvSolicitudController::class, 'entrar'])->middleware('throttle:10,1,micv-enlace-acceso-')->name('entrar');
+    Route::get('ejemplo/{diseno}', [\App\Http\Controllers\CvSolicitudController::class, 'ejemplo'])->middleware('throttle:90,1,micv-enlace-ejemplo-')->name('ejemplo');
+    Route::post('/', [\App\Http\Controllers\CvSolicitudController::class, 'recibir'])->middleware('throttle:10,1,micv-enlace-recibir-')->name('recibir');
+});
+
 // Autoservicio por QR (público: lo abre el cliente en su celular, con o sin sesión)
 Route::get("a/{codigo}", [AutoservicioController::class, "formulario"])->name(
     "autoservicio.formulario",
@@ -481,6 +490,14 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
             ])
                 ->name("fotos.cv")
                 ->middleware("throttle:guardar");
+
+            Route::prefix('solicitudes-cv')->name('solicitudes-cv.')->group(function () {
+                Route::get('/', [\App\Http\Controllers\CvSolicitudController::class,'index'])->name('index');
+                Route::post('/', [\App\Http\Controllers\CvSolicitudController::class,'crear'])->middleware('throttle:20,1,micv-enlace-crear-')->name('crear');
+                Route::post('{id}/revocar', [\App\Http\Controllers\CvSolicitudController::class,'revocar'])->whereUuid('id')->name('revocar');
+                Route::post('{id}/descartar', [\App\Http\Controllers\CvSolicitudController::class,'descartar'])->whereUuid('id')->name('descartar');
+                Route::get('{id}/foto', [\App\Http\Controllers\CvSolicitudController::class,'foto'])->whereUuid('id')->name('foto');
+            });
 
             // ── Autoservicio por QR (pantalla del Cyber)
             Route::get("autoservicio", [

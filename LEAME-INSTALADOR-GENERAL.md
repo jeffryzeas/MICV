@@ -1,6 +1,6 @@
 # Mi CV · Instalación general, selector de CV y PDF temporales
 
-Versión de código: **2026.11-integral**. El paquete contiene el proyecto para Git y un VPS nuevo, sin .env, bases de datos, sesiones, documentos de usuarios ni dependencias instaladas. Los scripts quedan versionados: no hace falta repetir los parches Python de las entregas anteriores.
+Versión de código: **2026.11-solicitudes.1**. El paquete contiene el proyecto para Git y un VPS nuevo, sin .env, bases de datos, sesiones, documentos de usuarios ni dependencias instaladas. Los scripts quedan versionados: no hace falta repetir los parches Python de las entregas anteriores.
 
 ## Actualizar el VPS existente
 
@@ -93,6 +93,6 @@ systemctl list-timers 'micv-*' --no-pager
 journalctl -u micv-postulaciones -u micv-video -u micv-telegram-cv -n 80 --no-pager
 ```
 
-Verificación: **250 pruebas PHP (2405 aserciones)**, **4 pruebas del instalador**, **19 del adaptador Telegram/QR** y **37 del capturador TikTok**.
+Verificación: **269 pruebas PHP (2645 aserciones)**, **4 pruebas del instalador**, **20 del adaptador Telegram/QR** y **37 del capturador TikTok**.
 
 El código y las pruebas están preparados localmente. Se verificaron sintaxis de scripts, plantillas de servicios, modo plan sin cambios, conservación de claves/configuración, eliminación limitada de PDF, estados/colas y regeneración con permisos. Chromium comprobó selector, colores/idioma/foto, acciones del perfil, móvil/oscuro y envíos simulados con PDF real. No se enviaron mensajes reales ni se aprovisionó un VPS nuevo desde este entorno; las descargas, systemd, Nginx, DNS y certificados se comprueban al ejecutar en el servidor.

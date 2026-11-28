@@ -1,0 +1,5 @@
+/* Solo comportamiento del asistente y tamaño del documento. Los controles usan tema.css. */
+#scv-form [hidden]{display:none!important}
+#scv-progress .btn:disabled{opacity:.45;cursor:not-allowed}
+#scv-frame{display:block;width:816px;height:1056px;border:0;transform-origin:top left}
+#scv-dialog::backdrop{background:rgba(0,0,0,.5)}

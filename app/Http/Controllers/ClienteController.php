@@ -116,8 +116,19 @@ class ClienteController extends Controller
             }
         }
 
+        $solicitudEnlace = null;
+        if ($request->filled('solicitud_cv')) {
+            abort_unless($u->tienePermiso('autoservicio'), 403);
+            $solicitudEnlace = \App\Models\CvSolicitud::de($u)->findOrFail($request->query('solicitud_cv'));
+            abort_unless($solicitudEnlace->recibido_en && !$solicitudEnlace->atendida_en && !$solicitudEnlace->descartada_en, 409, 'La solicitud ya fue atendida.');
+            if ($request->session()->getOldInput('solicitud_cv_id') !== $solicitudEnlace->id) {
+                $request->session()->now('_old_input', ['solicitud_cv_id'=>$solicitudEnlace->id,'cyber_id'=>$solicitudEnlace->cyber_id] + $solicitudEnlace->datos);
+            }
+        }
+
         return view('clientes.create', [
             'solicitud'    => $solicitud,
+            'solicitudEnlace' => $solicitudEnlace,
             'clienteNuevo' => new Cliente(),
             'cybers'       => $u->esAdmin() ? Cyber::where('activo', true)->orderBy('nombre')->get() : collect(),
         ]);
@@ -125,21 +136,36 @@ class ClienteController extends Controller
 
     public function store(Request $request, ClienteGuardar $guardar)
     {
-        $request->validate(['autoservicio_id' => 'nullable|integer|min:1']);
+        $request->validate(['autoservicio_id' => 'nullable|integer|min:1', 'solicitud_cv_id'=>'nullable|uuid']);
+        $enlace = $request->input('solicitud_cv_id');
         $turno = $request->integer('autoservicio_id');
         $user = $request->user();
-        abort_if($turno && !$user->tienePermiso('autoservicio'), 403);
+        abort_if(($turno || $enlace) && !$user->tienePermiso('autoservicio'), 403);
+        abort_if($turno && $enlace, 422);
 
-        $r = DB::transaction(function () use ($request, $guardar, $turno, $user) {
+        $r = DB::transaction(function () use ($request, $guardar, $turno, $user, $enlace) {
             $solicitud = $turno
                 ? AutoservicioSolicitud::bloquearPendiente($turno, $user)
                 : null;
             if ($solicitud && $user->esAdmin()) {
                 $request->merge(['cyber_id' => $solicitud->cyber_id]);
             }
+            $entrada = $enlace ? \App\Models\CvSolicitud::bloquearPendiente($enlace,$user) : null;
+            if ($entrada) $request->merge(['cyber_id'=>$entrada->cyber_id]);
             $resultado = $guardar->registrar($request);
             $cliente = $resultado['cliente'];
             $solicitud?->resolver($user, $cliente);
+            if ($entrada) {
+                $cliente->update(['cv_preferencias'=>['diseno'=>$entrada->diseno,'paleta'=>$entrada->paleta,'idioma'=>$entrada->idioma]]);
+                if ($entrada->foto && !$request->hasFile('foto')) {
+                    $cliente->update(['foto'=>$entrada->foto]);
+                } elseif ($entrada->foto) {
+                    $fotoRecibida = $entrada->foto;
+                    DB::afterCommit(fn()=>\App\Support\Archivos::borrar($fotoRecibida));
+                }
+                $entrada->update(['cliente_id'=>$cliente->id,'atendida_por'=>$user->id,'atendida_en'=>now(),'datos'=>null,'foto'=>null]);
+                $request->session()->flash('cv_solicitud_opciones', ['diseno'=>$entrada->diseno,'paleta'=>$entrada->paleta,'idioma'=>$entrada->idioma]);
+            }
             return $resultado;
         });
         $c = $r['cliente'];

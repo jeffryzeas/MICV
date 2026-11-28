@@ -29,7 +29,7 @@ class CvEnvioRetencion
         }
 
         return match (true) {
-            $r instanceof Postulacion => 'postulaciones/'.$r->id.'/cv.pdf',$r instanceof TelegramCvEnvio && $r->tipo === 'cv' => 'telegram-cv/envios/'.$r->id.'/cv.pdf',default => null
+            $r instanceof Postulacion => 'postulaciones/'.$r->id.'/cv.pdf',$r instanceof TelegramCvEnvio && in_array($r->tipo,['cv','tarjeta'],true) => 'telegram-cv/envios/'.$r->id.'/cv.pdf',default => null
         };
     }
 
@@ -123,12 +123,12 @@ class CvEnvioRetencion
         $cliente = $r->cliente;
         abort_unless($cliente && $cliente->activo && $cliente->esVisiblePara($actor), 403, 'No tiene acceso al perfil actual para regenerar el CV.');
         try {
-            $bytes = app(PostulacionPdf::class)->generar($cliente, $actor, $r->cv_opciones);
+            $bytes = $r instanceof TelegramCvEnvio && $r->tipo === 'tarjeta' ? app(TarjetaPdf::class)->generar($cliente,$r->cv_opciones) : app(PostulacionPdf::class)->generar($cliente, $actor, $r->cv_opciones);
         } catch (\Throwable) {
             abort(503, 'No se pudo regenerar el CV. Revise el motor de PDF del servidor.');
         }
         abort_unless(str_starts_with($bytes, '%PDF-') && strlen($bytes) <= 18 * 1024 * 1024, 503, 'No se pudo generar un PDF válido.');
 
-        return response($bytes, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => HeaderUtils::makeDisposition($descargar ? 'attachment' : 'inline', 'CV_actual_'.Str::limit(Str::slug($cliente->nombreCompleto(), '_'), 90, '').'_'.$r->cv_opciones['diseno'].'.pdf', 'CV.pdf'), 'Cache-Control' => 'private, no-store', 'X-MiCV-CV' => 'regenerado-datos-actuales']);
+        return response($bytes, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => HeaderUtils::makeDisposition($descargar ? 'attachment' : 'inline', ($r instanceof TelegramCvEnvio && $r->tipo === 'tarjeta' ? 'Tarjeta_actual_' : 'CV_actual_').Str::limit(Str::slug($cliente->nombreCompleto(), '_'), 90, '').'_'.$r->cv_opciones['diseno'].'.pdf', 'CV.pdf'), 'Cache-Control' => 'private, no-store', 'X-MiCV-CV' => 'regenerado-datos-actuales']);
     }
 }

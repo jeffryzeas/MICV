@@ -39,7 +39,7 @@ class EnviarTelegramCv implements ShouldQueue
                 return null;
             }$c = TelegramCvCuenta::whereKey($e->telegram_cuenta_id)->lockForUpdate()->first();
             $actor = $e->user;
-            if (! $c?->sistema || ! $c->lista() || ! $actor?->activo || ! ($actor->esAdmin() || $actor->esCliente() || $actor->tienePermiso('cv')) || $c->revision !== $e->cuenta_revision || $c->telegram_id !== $e->remitente_id) {
+            if (! $c?->sistema || ! $c->lista() || ! $actor?->activo || ! ($actor->esAdmin() || $actor->esCliente() || ($actor->tienePermiso('cv') || $actor->tienePermiso('tarjetas'))) || $c->revision !== $e->cuenta_revision || $c->telegram_id !== $e->remitente_id) {
                 $e->update(['estado' => 'fallido', 'detalle' => 'La cuenta cambió o dejó de estar disponible. Prepare un nuevo borrador.']);
 
                 return null;
@@ -49,8 +49,8 @@ class EnviarTelegramCv implements ShouldQueue
 
                 return null;
             }
-            if ((! $actor->esAdmin() && $e->tipo !== 'cv') || ($e->tipo === 'cv' && (! $e->cliente?->activo || ! $e->cliente->esVisiblePara($actor)))) {
-                $e->update(['estado' => 'fallido', 'detalle' => 'El CV ya no está disponible para esta cuenta.']);
+            if (!$e->contenidoVisiblePara($actor)) {
+                $e->update(['estado' => 'fallido', 'detalle' => 'El documento ya no está disponible para esta cuenta.']);
 
                 return null;
             }
@@ -68,7 +68,7 @@ class EnviarTelegramCv implements ShouldQueue
             return;
         }
         $datos = ['peer' => $e->peer, 'mensaje' => $e->mensaje, 'random_id' => $e->random_id, 'tipo' => $e->tipo];
-        if ($e->tipo === 'cv') {
+        if (in_array($e->tipo,['cv','tarjeta'],true)) {
             $ruta = 'telegram-cv/envios/'.$e->id.'/cv.pdf';
             $d = Storage::disk('local');
             if ($e->cv_ruta !== $ruta || ! $d->exists($ruta) || ! hash_equals((string) $e->cv_sha256, hash_file('sha256', $d->path($ruta))) || $d->size($ruta) > 18 * 1024 * 1024) {

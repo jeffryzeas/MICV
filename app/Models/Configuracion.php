@@ -109,6 +109,11 @@ class Configuracion extends Model
 
     /** Paletas del diseño Pro: [barra lateral, acento, fondo suave del acento]. */
     public const PALETAS_PRO = [
+        'oceano' => ['nombre'=>'Océano', 'lateral'=>'#134652','acento'=>'#16827F','suave'=>'#E3F1EF'],
+        'indigo' => ['nombre'=>'Índigo', 'lateral'=>'#28366B','acento'=>'#6779C6','suave'=>'#E9EDFA'],
+        'coral' => ['nombre'=>'Coral', 'lateral'=>'#773C3B','acento'=>'#C66B59','suave'=>'#F8E7DE'],
+        'oliva' => ['nombre'=>'Oliva', 'lateral'=>'#37472F','acento'=>'#78804D','suave'=>'#EEF0DF'],
+        'rosa' => ['nombre'=>'Rosa empolvado', 'lateral'=>'#66364D','acento'=>'#B06D88','suave'=>'#F7E8EE'],
         'cyber'     => ['nombre' => 'Colores de la marca', 'lateral' => '#0B3C74', 'acento' => '#C9971F', 'suave' => '#F6EEDC'],
         'marino'    => ['nombre' => 'Azul marino',  'lateral' => '#14284B', 'acento' => '#E0A526', 'suave' => '#F6EEDC'],
         'esmeralda' => ['nombre' => 'Esmeralda',    'lateral' => '#0F3D3E', 'acento' => '#2BB58F', 'suave' => '#E2F5EF'],
