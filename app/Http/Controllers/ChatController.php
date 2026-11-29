@@ -39,6 +39,9 @@ class ChatController extends Controller
     {
         $u = $r->user();
         abort_unless(ChatAcceso::habilitado($u), 403);
+        if (! $r->expectsJson() && ! $r->ajax()) {
+            return redirect()->route('chat.index');
+        }
         $chats = JzChat::with(["uno.cyber", "dos.cyber"])
             ->where(
                 fn($q) => $q

@@ -27,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Va antes que la sesión: si la BD no responde se muestra un aviso claro.
         $middleware->web(
+            replace: [\Illuminate\Session\Middleware\StartSession::class => \App\Http\Middleware\SesionWeb::class],
             prepend: [\App\Http\Middleware\RequiereInstalacion::class],
             append: [
                 \App\Http\Middleware\CabecerasSeguridad::class,

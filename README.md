@@ -2,7 +2,7 @@
 
 # Mi CV · Interfaz de gestión, envíos directos y verificación por código
 
-Versión **2026.11-empresarial.1**. **Dashboards restaurados y botones visibles:** consulte [LEAME-RESTAURACION-DASHBOARDS.md](LEAME-RESTAURACION-DASHBOARDS.md). Consulte [LEAME-EMPRESARIAL.md](LEAME-EMPRESARIAL.md) para los cambios y la actualización del VPS. Incluye solicitudes por enlace, diez diseños nuevos y tarjetas por Telegram; véase [LEAME-SOLICITUDES-CV.md](LEAME-SOLICITUDES-CV.md).
+Versión **2026.11-empresarial.2**. **Corregido el regreso al revocar enlaces y la apertura directa del chat:** consulte [LEAME-CORRECCION-REDIRECCIONES.md](LEAME-CORRECCION-REDIRECCIONES.md). **Dashboards restaurados y botones visibles:** consulte [LEAME-RESTAURACION-DASHBOARDS.md](LEAME-RESTAURACION-DASHBOARDS.md). Consulte [LEAME-EMPRESARIAL.md](LEAME-EMPRESARIAL.md) para los cambios y la actualización del VPS. Incluye solicitudes por enlace, diez diseños nuevos y tarjetas por Telegram; véase [LEAME-SOLICITUDES-CV.md](LEAME-SOLICITUDES-CV.md).
 
 > **Instalador general y PDF temporales.** La entrega actual reúne los servicios del VPS, selector de CV para Telegram y registros de envío sin PDF archivados. Consulte [LEAME-INSTALADOR-GENERAL.md](LEAME-INSTALADOR-GENERAL.md).
 

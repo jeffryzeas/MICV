@@ -75,7 +75,7 @@ class CvSolicitudController extends Controller
         }
         $d = $r->validate(['etiqueta' => 'required|string|max:100', 'minutos' => 'required|integer|min:15|max:43200', 'cyber_id' => 'nullable|integer|exists:cybers,id']);
         if (! Recaptcha::activo()) {
-            return back()->withInput()->withErrors(['seguridad' => 'Configure reCAPTCHA en el sistema antes de crear enlaces.']);
+            return redirect()->route('solicitudes-cv.nuevo')->withInput()->withErrors(['seguridad' => 'Configure reCAPTCHA en el sistema antes de crear enlaces.']);
         }
         $cyber = $r->user()->esAdmin() ? ($d['cyber_id'] ?? null) : $r->user()->cyber_id;
         if ($cyber) {
@@ -101,7 +101,7 @@ class CvSolicitudController extends Controller
         });
         Actividad::registrar('cv_enlace_revocar', '#'.$s->id);
 
-        return back()->with('mensaje', 'Enlace revocado. Los datos ya recibidos siguen disponibles para revisión.');
+        return redirect()->route('solicitudes-cv.index')->with('mensaje', 'Enlace revocado. Los datos ya recibidos siguen disponibles para revisión.');
     }
 
     public function abrir(Request $r, string $token)
@@ -115,7 +115,7 @@ class CvSolicitudController extends Controller
     {
         $s = $this->publico($token);
         if (AntiBot::esRobot($r) || ($error = Recaptcha::verificar($r->input('recaptcha_token'), 'cv_enlace', true))) {
-            return back()->withErrors(['seguridad' => $error ?? 'Revise la verificación de seguridad.']);
+            return redirect()->route('cv-enlace.abrir', $token)->withErrors(['seguridad' => $error ?? 'Revise la verificación de seguridad.'])->withHeaders($this->cabeceras());
         }
         $r->session()->put('cv_enlace.'.$s->id, $s->vence_en->timestamp);
 
@@ -138,7 +138,7 @@ class CvSolicitudController extends Controller
         $s = $this->publico($token);
         abort_unless($this->acceso($r, $s), 403, 'La verificación venció. Abra de nuevo el enlace.');
         if (AntiBot::esRobot($r) || ($error = Recaptcha::verificar($r->input('recaptcha_token'), 'cv_solicitud', true))) {
-            return back()->withInput($r->except(['recaptcha_token', '_token']))->withErrors(['seguridad' => $error ?? 'Revise la verificación de seguridad.']);
+            return redirect()->route('cv-enlace.abrir', $token)->withInput($r->except(['recaptcha_token', '_token']))->withErrors(['seguridad' => $error ?? 'Revise la verificación de seguridad.'])->withHeaders($this->cabeceras());
         }
         $op = $r->validate(['diseno' => ['required', Rule::in(array_keys(CvDatos::DISENOS))], 'paleta' => ['required', Rule::in(array_keys(Configuracion::PALETAS_PRO))], 'idioma' => 'required|in:es,en', 'acepto' => 'accepted']);
         unset($op['acepto']);
@@ -185,6 +185,6 @@ class CvSolicitudController extends Controller
         });
         Actividad::registrar('cv_solicitud_descartar','#'.$id);
 
-        return back()->with('mensaje','Solicitud descartada y datos recibidos eliminados.');
+        return redirect()->route('solicitudes-cv.index')->with('mensaje','Solicitud descartada y datos recibidos eliminados.');
     }
 }
