@@ -1,4 +1,4 @@
-# Solicitudes de CV por enlace · 2026.11-solicitudes.1
+# Solicitudes de CV por enlace · 2026.11-solicitudes.2
 
 El paquete incluye el sistema completo y los cambios anteriores. No contiene .env, datos de usuarios, credenciales, sesiones, bases de datos ni dependencias instaladas.
 

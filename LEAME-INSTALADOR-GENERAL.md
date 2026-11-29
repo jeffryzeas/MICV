@@ -1,6 +1,6 @@
 # Mi CV · Instalación general, selector de CV y PDF temporales
 
-Versión de código: **2026.11-solicitudes.1**. El paquete contiene el proyecto para Git y un VPS nuevo, sin .env, bases de datos, sesiones, documentos de usuarios ni dependencias instaladas. Los scripts quedan versionados: no hace falta repetir los parches Python de las entregas anteriores.
+Versión de código: **2026.11-solicitudes.2**. El paquete contiene el proyecto para Git y un VPS nuevo, sin .env, bases de datos, sesiones, documentos de usuarios ni dependencias instaladas. Los scripts quedan versionados: no hace falta repetir los parches Python de las entregas anteriores.
 
 ## Actualizar el VPS existente
 

@@ -77,6 +77,30 @@ class TelegramSistemaQrTest extends TestCase
         $this->getJson(route('admin.telegram-cv.qr.estado', $a))->assertOk()->assertJsonPath('qr_url', null);
     }
 
+    public function test_codigo_pendiente_puede_cambiar_a_qr_sin_exponer_hash_guardado(): void
+    {
+        $this->c->update(['estado'=>'codigo','codigo_en'=>now(),'codigo_hash'=>'hash-pendiente','api_id'=>12345,'api_hash'=>str_repeat('a',32),'sesion'=>'sesion-pendiente']);
+        $this->get(route('admin.telegram-cv.cuenta'))->assertOk()->assertSee('Conectar con QR en lugar de código')->assertDontSee(str_repeat('a',32),false);
+        $this->post(route('admin.telegram-cv.qr.crear'),['tg_api_id'=>12345,'confirmar'=>1])->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame('qr',$this->c->fresh()->estado);
+        $this->assertNull($this->c->fresh()->codigo_hash);
+        $this->assertNull($this->c->fresh()->sesion);
+        Queue::assertPushed(ConectarTelegramQr::class,1);
+        $this->get(route('admin.telegram-cv.cuenta'))->assertOk()->assertSee('id="tgcv-qr-status"',false)->assertSee('data-qr-status',false)->assertDontSee('Conexión pendiente para');
+    }
+
+    public function test_diagnostico_no_depende_de_tinker_ni_expone_credenciales_y_no_modifica_la_vinculacion(): void
+    {
+        $a=$this->solicitud();$s=app(TelegramCvQr::class);$s->recibir($a->id,$this->qr());
+        config(['telegram_cv.python'=>PHP_BINARY]);
+        mkdir(config('telegram_cv.directorio'),0700,true);
+        $antes=$a->fresh()->getRawOriginal();
+        $this->artisan('micv:telegram-diagnostico')->expectsOutputToContain('Última vinculación QR: esperando')->doesntExpectOutputToContain(str_repeat('a',32))->doesntExpectOutputToContain('tg://login')->assertExitCode(0);
+        $this->assertSame($antes,$a->fresh()->getRawOriginal());
+        $s->fallar($a->id,'conexion',0,'CONEXION');
+        $this->artisan('micv:telegram-diagnostico')->expectsOutputToContain('Última vinculación QR: error')->expectsOutputToContain('CONEXION')->assertExitCode(1);
+    }
+
     public function test_token_cifrado_privado_y_cancelacion_lo_retira(): void
     {
         $a = $this->solicitud();
