@@ -140,6 +140,7 @@ Route::middleware("guest")->group(function () {
     Route::post("registro", [RegistroController::class, "guardar"])
         ->name("registro.guardar")
         ->middleware("throttle:registro");
+    Route::get("registro/codigo/estado",[RegistroController::class,"codigoEstado"])->middleware("throttle:60,1,micv-registro-estado-")->name("registro.codigo.estado");
     Route::get("registro/codigo", [
         RegistroController::class,
         "codigoMostrar",
@@ -492,6 +493,7 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
                 ->middleware("throttle:guardar");
 
             Route::prefix('solicitudes-cv')->name('solicitudes-cv.')->group(function () {
+                Route::get('nuevo',[\App\Http\Controllers\CvSolicitudController::class,'nuevo'])->name('nuevo');
                 Route::get('/', [\App\Http\Controllers\CvSolicitudController::class,'index'])->name('index');
                 Route::post('/', [\App\Http\Controllers\CvSolicitudController::class,'crear'])->middleware('throttle:20,1,micv-enlace-crear-')->name('crear');
                 Route::post('{id}/revocar', [\App\Http\Controllers\CvSolicitudController::class,'revocar'])->whereUuid('id')->name('revocar');
@@ -605,6 +607,7 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
                         $P . "ProductoController",
                         "sugeridos",
                     ])->name("productos.sugeridos");
+                    Route::get("categorias/nueva", [$P."ProductoController","categoriaCrear"])->name("categorias.crear");
                     Route::post("categorias", [
                         $P . "ProductoController",
                         "categoria",
@@ -637,6 +640,8 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
                         $P . "ProductoController",
                         "kardex",
                     ])->name("productos.kardex");
+                    Route::get("proveedores/nuevo", [$P."ProveedorController","crear"])->name("proveedores.crear");
+                    Route::get("proveedores/{proveedor}/editar", [$P."ProveedorController","editar"])->name("proveedores.editar");
                     Route::get("proveedores", [
                         $P . "ProveedorController",
                         "index",
@@ -872,6 +877,7 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
                     "rechazar",
                 ])->name("solicitudes.rechazar");
 
+                Route::get("lista-privada/nuevo", [BloqueoController::class,"nuevo"])->name("bloqueos.nuevo");
                 Route::get("lista-privada", [
                     BloqueoController::class,
                     "index",

@@ -2,6 +2,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\TikTok\MonitorController as T;
 Route::prefix('admin/tiktok')->name('admin.tiktok.')->middleware('rol:admin')->group(function(){
+    Route::get('nuevo',[T::class,'nuevo'])->name('nuevo');
     Route::get('/',[T::class,'index'])->name('index');
     Route::get('telegram',[\App\Http\Controllers\Admin\TikTok\TelegramController::class,'index'])->name('telegram.index');
     Route::post('telegram',[\App\Http\Controllers\Admin\TikTok\TelegramController::class,'guardar'])->name('telegram.guardar')->middleware('throttle:guardar');

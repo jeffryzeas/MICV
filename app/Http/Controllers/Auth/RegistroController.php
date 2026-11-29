@@ -10,8 +10,11 @@ use App\Models\RegistroPendiente;
 use App\Models\User;
 use App\Services\Correo;
 use App\Services\Recaptcha;
+use App\Services\RegistroTelegram;
 use App\Services\Verificacion;
+use App\Support\AntiBot;
 use App\Support\Pais;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +29,8 @@ class RegistroController extends Controller
     public function mostrar()
     {
         abort_unless(Configuracion::actual()->registro_abierto, 404);
-        return response()->view('auth.registro')->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+
+        return response()->view('auth.registro', ['telegramDisponible' => RegistroTelegram::disponible()])->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     }
 
     public function guardar(Request $request)
@@ -35,44 +39,59 @@ class RegistroController extends Controller
 
         $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
         $d = $request->validate([
-            'pais'            => ['required', Rule::in(Pais::codigos())],
-            'primer_nombre'   => ['required', 'string', 'max:60'],
+            'canal' => ['nullable', 'in:correo,telegram'],
+            'telefono_telegram' => ['nullable', 'required_if:canal,telegram', 'string', 'regex:/^\+[1-9][0-9]{7,14}$/D'],
+            'pais' => ['required', Rule::in(Pais::codigos())],
+            'primer_nombre' => ['required', 'string', 'max:60'],
             'primer_apellido' => ['required', 'string', 'max:60'],
-            'email'           => ['required', 'email', 'max:150', Rule::unique('users', 'email')],
-            'password'        => ['required', 'confirmed', Password::min(8)],
-            'acepto'          => ['accepted'],
+            'email' => ['required', 'email', 'max:150', Rule::unique('users', 'email')],
+            'password' => ['required', 'confirmed', Password::min(8)],
+            'acepto' => ['accepted'],
         ], [
-            'email.unique'    => 'Ya existe una cuenta con ese correo. Inicie sesión.',
+            'email.unique' => 'Ya existe una cuenta con ese correo. Inicie sesión.',
             'acepto.accepted' => 'Debe aceptar los Términos y condiciones y la Política de privacidad.',
         ], ['pais' => 'país del documento', 'primer_nombre' => 'nombre', 'primer_apellido' => 'apellido', 'email' => 'correo', 'password' => 'contraseña']);
 
-        if (\App\Support\AntiBot::esRobot($request)) {
-            \App\Models\Actividad::registrar('robot_bloqueado', 'registro · ' . $request->ip());
+        if (AntiBot::esRobot($request)) {
+            Actividad::registrar('robot_bloqueado', 'registro · '.$request->ip());
+
             return back()->withInput($request->except('password', 'password_confirmation'))->withErrors(['general' => 'No pudimos procesar el formulario. Espere unos segundos e intente de nuevo.']);
         }
-        if ($error = Recaptcha::verificar($request->input('recaptcha_token'), 'registro')) {
+        if ($error = Recaptcha::verificar($request->input('recaptcha_token'), 'registro', ($d['canal'] ?? 'correo') === 'telegram')) {
             return back()->withInput($request->except('password', 'password_confirmation'))->withErrors(['general' => $error]);
+        }
+
+        $canal = $d['canal'] ?? 'correo';
+        if ($canal === 'telegram') {
+            if (! RegistroTelegram::disponible()) {
+                return back()->withInput($request->except(['password', 'password_confirmation']))->withErrors(['canal' => 'Telegram del sistema no está disponible para verificar registros. Elija correo electrónico.']);
+            }
+            if (User::where('telegram_telefono_hash', RegistroTelegram::huella($d['telefono_telegram']))->exists()) {
+                return back()->withErrors(['telefono_telegram' => 'Ese número ya tiene una cuenta. Inicie sesión.']);
+            }
         }
 
         // La cuenta NO se crea todavía: queda en espera hasta que la persona
         // confirme su correo con el código.
         RegistroPendiente::limpiarViejos();
-        RegistroPendiente::where('email', $d['email'])->delete();
+        $this->pendiente($request)?->delete();
         $codigo = (string) random_int(100000, 999999);
         $pendiente = RegistroPendiente::create([
-            'token'      => Str::random(48),
-            'email'      => $d['email'],
-            'datos'      => [
-                'pais'            => $d['pais'],
-                'primer_nombre'   => trim($d['primer_nombre']),
+            'token' => Str::random(48),
+            'canal' => $canal, 'entrega_revision' => (string) Str::uuid(),
+            'email' => $d['email'],
+            'datos' => [
+                'telefono_telegram' => $canal === 'telegram' ? $d['telefono_telegram'] : null,
+                'pais' => $d['pais'],
+                'primer_nombre' => trim($d['primer_nombre']),
                 'primer_apellido' => trim($d['primer_apellido']),
-                'password'        => Hash::make($d['password']),
-                'terminos'        => Configuracion::actual()->legal_version ?: '1.0',
+                'password' => Hash::make($d['password']),
+                'terminos' => Configuracion::actual()->legal_version ?: '1.0',
             ],
-            'codigo'     => Hash::make($codigo),
-            'expira_en'  => now()->addMinutes(Verificacion::MINUTOS),
+            'codigo' => Hash::make($codigo),
+            'expira_en' => now()->addMinutes(Verificacion::MINUTOS),
             'enviado_en' => now(),
-            'ip'         => $request->ip(),
+            'ip' => $request->ip(),
         ]);
         $request->session()->put('registro_token', $pendiente->token);
         Actividad::registrar('registro_iniciado', $d['email']);
@@ -84,84 +103,124 @@ class RegistroController extends Controller
     public function codigoMostrar(Request $request)
     {
         $p = $this->pendiente($request);
-        if (!$p) {
+        if (! $p) {
             return redirect()->route('registro.mostrar')->withErrors(['general' => 'Su registro venció o no se encontró. Llénelo otra vez, por favor.']);
         }
         $espera = max(0, (int) ceil(Verificacion::ESPERA_REENVIO - $p->enviado_en->diffInSeconds(now())));
+
         return view('auth.registro-codigo', ['p' => $p, 'espera' => $espera]);
     }
 
     public function codigoGuardar(Request $request)
     {
-        $request->validate(['codigo' => ['required', 'string', 'max:10']]);
-        $p = $this->pendiente($request);
-        if (!$p) {
+        $request->validate(['codigo' => ['required', 'string', 'regex:/^[0-9]{6}$/D']]);
+        $pendiente = $this->pendiente($request);
+        if (! $pendiente) {
             return redirect()->route('registro.mostrar')->withErrors(['general' => 'Su registro venció. Llénelo otra vez, por favor.']);
         }
-        if ($p->expira_en->isPast()) {
-            return back()->withErrors(['codigo' => 'El código venció. Pida uno nuevo.']);
-        }
-        if ($p->intentos >= Verificacion::INTENTOS) {
-            return back()->withErrors(['codigo' => 'Demasiados intentos con este código. Pida uno nuevo.']);
-        }
-        if (!Hash::check(preg_replace('/\D/', '', (string) $request->input('codigo')), $p->codigo)) {
-            $p->increment('intentos');
-            Actividad::registrar('verificacion_fallida', $p->email);
-            return back()->withErrors(['codigo' => 'Código incorrecto. Le quedan ' . (Verificacion::INTENTOS - $p->intentos) . ' intento(s).']);
-        }
-        if (User::where('email', $p->email)->exists()) {
-            $p->delete();
-            return redirect()->route('login')->withErrors(['general' => 'Ya existe una cuenta con ese correo. Inicie sesión.']);
-        }
+        try {
+            $resultado = DB::transaction(function () use ($pendiente, $request) {
+                $p = RegistroPendiente::whereKey($pendiente->id)->lockForUpdate()->first();
+                if (! $p) {
+                    return ['error' => 'Este registro ya fue atendido. Inicie sesión.'];
+                }
+                if ($p->expira_en->isPast()) {
+                    return ['error' => 'El código venció. Pida uno nuevo.'];
+                }
+                if ($p->intentos >= Verificacion::INTENTOS) {
+                    return ['error' => 'Demasiados intentos con este código. Pida uno nuevo.'];
+                }
+                if (! Hash::check($request->input('codigo'), $p->codigo)) {
+                    $p->increment('intentos');
 
-        $d = $p->datos;
-        $pais = Pais::de($d['pais']);
-        $user = DB::transaction(function () use ($p, $d, $pais) {
-            $user = User::create([
-                'usuario'  => $this->usuarioLibre($p->email),
-                'name'     => trim($d['primer_nombre'] . ' ' . $d['primer_apellido']),
-                'email'    => $p->email,
-                'password' => $d['password'], // ya viene con hash
-                'rol'      => 'cliente',
-                'activo'   => true,
-                'terminos_version'      => $d['terminos'],
-                'terminos_aceptados_en' => $p->created_at,
-            ]);
-            $user->forceFill(['email_verified_at' => now()])->save();
-            Cliente::create([
-                'user_id'              => $user->id,
-                'pais'                 => $d['pais'],
-                'tipo_documento'       => array_key_first($pais['documentos']),
-                'numero_documento'     => null,
-                'primer_nombre'        => $d['primer_nombre'],
-                'primer_apellido'      => $d['primer_apellido'],
-                'nacionalidad'         => null,
-                'telefono_codigo_pais' => $pais['telefono'] ?: null,
-                'correo'               => $p->email,
-                'activo'               => true,
-                'creado_por'           => $user->id,
-            ]);
-            $p->delete();
-            return $user;
-        });
+                    return ['error' => 'Código incorrecto. Le quedan '.(Verificacion::INTENTOS - $p->intentos).' intento(s).'];
+                }
+                if (User::where('email', $p->email)->exists()) {
+                    return ['error' => 'Ya existe una cuenta con ese correo. Inicie sesión.'];
+                }
+                $d = $p->datos;
+                $pais = Pais::de($d['pais']);
+                if ($p->canal === 'telegram') {
+                    if (empty($d['telegram_id'])) {
+                        return ['error' => 'El código aún se está enviando. Espere un momento.'];
+                    }
+                    if (User::where('telegram_telefono_hash', RegistroTelegram::huella($d['telefono_telegram']))->orWhere('telegram_verificado_id', $d['telegram_id'])->exists()) {
+                        return ['error' => 'Ese número de Telegram ya tiene una cuenta. Inicie sesión.'];
+                    }
+                }
+                $user = User::create([
+                    'usuario' => $this->usuarioLibre($p->email),
+                    'name' => trim($d['primer_nombre'].' '.$d['primer_apellido']),
+                    'email' => $p->email,
+                    'password' => $d['password'], // ya viene con hash
+                    'rol' => 'cliente',
+                    'activo' => true,
+                    'terminos_version' => $d['terminos'],
+                    'terminos_aceptados_en' => $p->created_at,
+                ]);
+                if ($p->canal === 'telegram') {
+                    abort_unless(! empty($d['telegram_id']), 409, 'El envío del código aún no se ha iniciado. Espere un momento.');
+                    $user->forceFill(['telegram_telefono' => $d['telefono_telegram'], 'telegram_telefono_hash' => RegistroTelegram::huella($d['telefono_telegram']), 'telegram_verificado_id' => $d['telegram_id'], 'telegram_verificado_en' => now()])->save();
+                } else {
+                    $user->forceFill(['email_verified_at' => now()])->save();
+                }
+                [$prefijo,$numero] = $p->canal === 'telegram' ? RegistroTelegram::dividirTelefono($d['telefono_telegram']) : [$pais['telefono'] ?: null, null];
+                Cliente::create([
+                    'user_id' => $user->id,
+                    'pais' => $d['pais'],
+                    'tipo_documento' => array_key_first($pais['documentos']),
+                    'numero_documento' => null,
+                    'primer_nombre' => $d['primer_nombre'],
+                    'primer_apellido' => $d['primer_apellido'],
+                    'nacionalidad' => null,
+                    'telefono_codigo_pais' => $prefijo,
+                    'telefono' => $numero,
+                    'correo' => $p->email,
+                    'activo' => true,
+                    'creado_por' => $user->id,
+                ]);
+                $p->delete();
 
+                return ['user' => $user, 'datos' => $d];
+            });
+        } catch (QueryException $e) {
+            if (in_array((string) $e->getCode(), ['23000', '23505'], true)) {
+                return back()->withErrors(['codigo' => 'La cuenta ya fue registrada. Inicie sesión.']);
+            }
+            throw $e;
+        }
+        if (isset($resultado['error'])) {
+            return back()->withErrors(['codigo' => $resultado['error']]);
+        }
+        $user = $resultado['user'];
+        $d = $resultado['datos'];
         Auth::login($user);
         $request->session()->forget('registro_token');
         $request->session()->regenerate();
-        Actividad::registrar('registro_publico', $user->email);
-        try {
-            Correo::enviar($user->email, '¡Bienvenido(a) a ' . Configuracion::actual()->nombre_negocio . '!', 'correos.bienvenida', ['nombre' => $d['primer_nombre']]);
-        } catch (\Throwable $e) {
-            report($e); // la bienvenida es opcional: la cuenta ya está creada
+        Actividad::registrar('registro_publico', 'Usuario #'.$user->id);
+        if ($user->email_verified_at) {
+            try {
+                Correo::enviar($user->email, 'Bienvenido(a) a '.Configuracion::actual()->nombre_negocio, 'correos.bienvenida', ['nombre' => $d['primer_nombre']]);
+            } catch (\Throwable $e) {
+                report($e);
+            }
         }
 
-        return redirect()->route('mi-cv.panel')->with('mensaje', '¡Cuenta creada y verificada! Ya puede llenar sus datos y descargar su CV.');
+        return redirect()->route('mi-cv.panel')->with('mensaje', 'Cuenta creada y verificada. Su usuario es '.$user->usuario.'. Ya puede llenar sus datos y descargar su CV.');
+    }
+
+    public function codigoEstado(Request $r)
+    {
+        $p = $this->pendiente($r);
+        abort_unless($p, 404);
+
+        return response()->json(['estado' => $p->entrega_estado, 'detalle' => $p->entrega_error, 'vencido' => $p->expira_en->isPast()])->header('Cache-Control', 'private, no-store');
     }
 
     public function codigoReenviar(Request $request)
     {
         $p = $this->pendiente($request);
-        if (!$p) {
+        if (! $p) {
             return redirect()->route('registro.mostrar');
         }
         $espera = (int) ceil(Verificacion::ESPERA_REENVIO - $p->enviado_en->diffInSeconds(now()));
@@ -169,7 +228,8 @@ class RegistroController extends Controller
             return back()->withErrors(['codigo' => "Espere $espera segundos para pedir otro código."]);
         }
         $codigo = (string) random_int(100000, 999999);
-        $p->update(['codigo' => Hash::make($codigo), 'expira_en' => now()->addMinutes(Verificacion::MINUTOS), 'intentos' => 0, 'enviado_en' => now()]);
+        $p->update(['entrega_revision' => (string) Str::uuid(), 'entrega_estado' => null, 'entrega_error' => null, 'codigo' => Hash::make($codigo), 'expira_en' => now()->addMinutes(Verificacion::MINUTOS), 'intentos' => 0, 'enviado_en' => now()]);
+
         return back()->with($this->enviarCodigo($p, $codigo));
     }
 
@@ -178,6 +238,7 @@ class RegistroController extends Controller
     {
         $this->pendiente($request)?->delete();
         $request->session()->forget('registro_token');
+
         return redirect()->route('registro.mostrar');
     }
 
@@ -190,17 +251,23 @@ class RegistroController extends Controller
         $p = RegistroPendiente::where('token', $token)->first();
         if ($p && $p->created_at->lt(now()->subHours(RegistroPendiente::HORAS_VIGENCIA))) {
             $p->delete();
+
             return null;
         }
+
         return $p;
     }
 
     protected function enviarCodigo(RegistroPendiente $p, string $codigo): array
     {
+        if ($p->canal === 'telegram') {
+            return app(RegistroTelegram::class)->enviar($p, $codigo);
+        }
         try {
             Correo::enviar($p->email, "Su código de verificación: $codigo", 'correos.codigo', [
                 'nombre' => $p->nombre(), 'codigo' => $codigo, 'minutos' => Verificacion::MINUTOS, 'tipo' => 'verificacion',
             ]);
+
             return ['mensaje' => 'Le enviamos un código de 6 dígitos a su correo. Revise también la carpeta de spam.'];
         } catch (\Throwable $e) {
             return ['aviso_correo' => $e->getMessage(), 'codigo_debug' => (config('app.debug') && app()->environment('local')) ? $codigo : null];
@@ -210,9 +277,10 @@ class RegistroController extends Controller
     public function verificarMostrar(Request $request)
     {
         $u = $request->user();
-        if (!$u->esCliente() || $u->verificado()) {
+        if (! $u->esCliente() || $u->email_verified_at) {
             return redirect()->route('dashboard');
         }
+
         return view('auth.verificar', ['user' => $u, 'espera' => Verificacion::puedeReenviar($u)]);
     }
 
@@ -223,23 +291,26 @@ class RegistroController extends Controller
 
         if ($error = Verificacion::comprobar($u, (string) $request->input('codigo'))) {
             Actividad::registrar('verificacion_fallida', $u->email);
+
             return back()->withErrors(['codigo' => $error]);
         }
 
         Actividad::registrar('correo_verificado', $u->email);
+
         return redirect()->route('mi-cv.panel')->with('mensaje', '¡Cuenta verificada! Ya puede completar sus datos y descargar su CV.');
     }
 
     public function reenviar(Request $request)
     {
         $u = $request->user();
-        if ($u->verificado()) {
+        if ($u->email_verified_at) {
             return redirect()->route('dashboard');
         }
         if ($falta = Verificacion::puedeReenviar($u)) {
             return back()->withErrors(['codigo' => "Espere $falta segundos para pedir otro código."]);
         }
         $r = Verificacion::enviar($u);
+
         return back()->with($this->flashEnvio($r));
     }
 
@@ -248,6 +319,7 @@ class RegistroController extends Controller
         if ($r['enviado']) {
             return ['mensaje' => 'Le enviamos un código de 6 dígitos a su correo. Revise también la carpeta de spam.'];
         }
+
         return ['aviso_correo' => $r['error'], 'codigo_debug' => $r['codigo_debug']];
     }
 
@@ -256,8 +328,9 @@ class RegistroController extends Controller
         $base = Str::upper(Str::limit(preg_replace('/[^A-Za-z0-9]/', '', Str::before($email, '@')) ?: 'CLIENTE', 24, ''));
         $u = $base;
         while (User::where('usuario', $u)->exists()) {
-            $u = $base . random_int(10, 9999);
+            $u = $base.random_int(10, 9999);
         }
+
         return $u;
     }
 }

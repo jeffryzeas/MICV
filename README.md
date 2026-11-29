@@ -1,8 +1,8 @@
 > **Corrección del QR de Telegram:** consulte [LEAME-TELEGRAM-QR.md](LEAME-TELEGRAM-QR.md) para actualizar y diagnosticar sin Tinker.
 
-# Solicitudes por enlace, diez diseños y tarjetas por Telegram
+# Mi CV · Interfaz de gestión, envíos directos y verificación por código
 
-Versión **2026.11-solicitudes.2**. Consulte [LEAME-SOLICITUDES-CV.md](LEAME-SOLICITUDES-CV.md) para activar el módulo y actualizar el VPS.
+Versión **2026.11-empresarial**. Consulte [LEAME-EMPRESARIAL.md](LEAME-EMPRESARIAL.md) para los cambios y la actualización del VPS. Incluye solicitudes por enlace, diez diseños nuevos y tarjetas por Telegram; véase [LEAME-SOLICITUDES-CV.md](LEAME-SOLICITUDES-CV.md).
 
 > **Instalador general y PDF temporales.** La entrega actual reúne los servicios del VPS, selector de CV para Telegram y registros de envío sin PDF archivados. Consulte [LEAME-INSTALADOR-GENERAL.md](LEAME-INSTALADOR-GENERAL.md).
 

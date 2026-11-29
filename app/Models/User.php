@@ -44,7 +44,7 @@ class User extends Authenticatable
         "terminos_aceptados_en",
     ];
 
-    protected $hidden = ["password", "remember_token"];
+    protected $hidden = ["telegram_telefono","telegram_telefono_hash","telegram_verificado_id","password", "remember_token"];
 
     protected function casts(): array
     {
@@ -52,6 +52,8 @@ class User extends Authenticatable
             "permisos" => "array",
             "edicion_cliente" => "array",
             "email_verified_at" => "datetime",
+            "telegram_telefono"=>"encrypted",
+            "telegram_verificado_en"=>"datetime",
             "ultimo_acceso" => "datetime",
             "terminos_aceptados_en" => "datetime",
             "password" => "hashed",
@@ -154,7 +156,7 @@ class User extends Authenticatable
 
     public function verificado(): bool
     {
-        return $this->email_verified_at !== null;
+        return $this->email_verified_at !== null || $this->telegram_verificado_en !== null;
     }
 
     public function rolLegible(): string

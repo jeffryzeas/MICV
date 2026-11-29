@@ -1,1 +1,16 @@
-/* Archivo de compatibilidad. El tema compartido está compilado en tema.css. */
+/* Ajustes comunes de la interfaz de gestión. No se aplican a CV, correos ni informes impresos. */
+#appMain{min-width:0;font-size:14px}
+#appMain .page-title{font-size:20px;font-weight:600;line-height:1.4}
+#appMain .page-heading{margin-bottom:20px;gap:16px;align-items:center}
+#appMain .panel,#appMain .gestion-surface{border-radius:8px;box-shadow:none;border:1px solid #dce1e8}
+#appMain .tt-metric-icon,#appMain .tt-export-icon{display:none}
+#appMain .tt-eyebrow{display:none}
+#appMain .au-shell{grid-template-columns:minmax(0,1fr)}
+#appMain table:not(.doc-table) th{font-size:12px;text-align:left;font-weight:600}
+#appMain table:not(.doc-table) td{vertical-align:top}
+#appMain .gestion-table td>small{display:block;color:#667085;font-size:12px;margin-top:4px}
+#appMain details>summary::marker{content:''}
+#appMain details>div a[aria-current=page]{background:#eff4fa;color:#0b3c74;font-weight:600}
+.dark #appMain .panel,.dark #appMain .gestion-surface{border-color:#374151}
+.dark #appMain details>div a[aria-current=page]{background:#1e3049;color:#c7dbf7}
+@media(max-width:640px){#appMain{padding:16px}#appMain .page-title{font-size:18px}#appMain .tt-page-heading{align-items:flex-start}}

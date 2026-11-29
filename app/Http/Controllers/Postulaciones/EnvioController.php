@@ -10,6 +10,8 @@ use App\Models\Configuracion;
 use App\Models\GmailCuenta;
 use App\Models\Postulacion;
 use App\Models\PostulacionEmpresa;
+use App\Models\User;
+use App\Services\ConfirmacionEnvio;
 use App\Services\CvDatos;
 use App\Services\CvEnvioRetencion;
 use App\Services\PostulacionPdf;
@@ -84,7 +86,55 @@ class EnvioController extends Controller
         return $this->privado(response()->json($redaccion->generar($this->candidato($r, (int) $r->cliente_id), $this->empresa($r, (int) $r->empresa_id), ($r->exists('cargo') ? (string) $r->input('cargo') : null))));
     }
 
-    public function preparar(Request $r, PostulacionPdf $pdf)
+    public function destino(Request $r, ConfirmacionEnvio $confirmacion)
+    {
+        $r->validate(['cliente_id' => 'required|integer', 'empresa_id' => 'required|integer', 'gmail_cuenta_id' => 'required|integer']);
+        $c = $this->candidato($r, $r->integer('cliente_id'));
+        $e = $this->empresa($r, $r->integer('empresa_id'));
+        $g = $this->cuenta($r, $r->integer('gmail_cuenta_id'));
+
+        return $this->privado(response()->json(['titulo' => '¿Enviar este correo?', 'resumen' => 'Para: '.$e->correo.' · '.$e->nombre.'. CV de '.$c->nombreCompleto().'. Remitente: '.$g->correo.'.', 'confirmacion' => $confirmacion->emitir($r, 'correo', ['cuenta' => $g->id, 'revision' => $g->revision, 'empresa' => $e->id, 'correo' => $e->correo])]));
+    }
+
+    public function enviar(Request $r, PostulacionPdf $pdf, ConfirmacionEnvio $confirmacion)
+    {
+        $u = $this->actor($r);
+        $d = $confirmacion->leer($r, 'correo');
+        $g = $this->cuenta($r, $r->integer('gmail_cuenta_id'));
+        $e = $this->empresa($r, $r->integer('empresa_id'));
+        if ($d['destino'] !== ['cuenta' => $g->id, 'revision' => $g->revision, 'empresa' => $e->id, 'correo' => $e->correo]) {
+            throw ValidationException::withMessages(['general' => 'El destinatario o Gmail cambió. Confirme otra vez el correo.']);
+        }
+        try {
+            [$respuesta,$nuevo] = DB::transaction(function () use ($r, $pdf, $d, $u) {
+                User::whereKey($u->id)->lockForUpdate()->firstOrFail();
+                $p = Postulacion::find($d['id']);
+                if ($p) {
+                    abort_unless($p->creado_por === $u->id, 403);
+
+                    return [redirect()->route('postulaciones.ver', $p), false];
+                }
+
+                return [$this->preparar($r, $pdf, true, $d['id']), true];
+            });
+        } catch (\Throwable $error) {
+            if (! Postulacion::whereKey($d['id'])->exists()) {
+                Storage::disk('local')->deleteDirectory('postulaciones/'.$d['id']);
+            }
+            throw $error;
+        }
+        if ($nuevo && ($p = Postulacion::find($d['id']))) {
+            try {
+                EnviarPostulacion::dispatch($p->id);
+            } catch (\Throwable) {
+                $p->update(['estado' => 'fallido', 'detalle_estado' => 'No se pudo registrar el envío. Revise el trabajador de correo.']);
+            }
+        }
+
+        return $respuesta;
+    }
+
+    public function preparar(Request $r, PostulacionPdf $pdf, bool $directo = false, ?string $solicitudId = null)
     {
         $u = $this->actor($r);
         $d = $r->validate([
@@ -110,14 +160,14 @@ class EnvioController extends Controller
         if (! str_starts_with($bytes, '%PDF-') || strlen($bytes) > 18 * 1024 * 1024) {
             throw ValidationException::withMessages(['cv' => 'El CV debe ser un PDF válido y pesar hasta 18 MB.']);
         }
-        $id = (string) Str::uuid();
+        $id = $solicitudId ?? (string) Str::uuid();
         $ruta = 'postulaciones/'.$id.'/cv.pdf';
         $nombre = 'CV_'.Str::limit(Str::slug($c->nombreCompleto(), '_'), 90, '').'_'.$d['diseno'].'_'.substr($id, 0, 8).'.pdf';
         $p = new Postulacion([
             'user_id' => $cuenta->user_id, 'creado_por' => $u->id, 'cliente_id' => $c->id, 'empresa_id' => $e->id, 'gmail_cuenta_id' => $cuenta->id, 'cuenta_revision' => $cuenta->revision,
             'remitente' => $cuenta->correo, 'remitente_nombre' => $cuenta->nombre, 'candidato' => mb_substr($c->nombreCompleto(), 0, 200),
             'empresa' => $e->nombre, 'destinatario' => $e->correo, 'contacto' => $e->contacto, 'cargo' => $d['cargo'] ?? null,
-            'asunto' => $d['asunto'], 'mensaje' => $d['mensaje'], 'cv_ruta' => $ruta, 'cv_nombre' => $nombre, 'cv_sha256' => hash('sha256', $bytes), 'cv_bytes' => strlen($bytes), 'cv_opciones' => $op, 'estado' => 'borrador',
+            'asunto' => $d['asunto'], 'mensaje' => $d['mensaje'], 'cv_ruta' => $ruta, 'cv_nombre' => $nombre, 'cv_sha256' => hash('sha256', $bytes), 'cv_bytes' => strlen($bytes), 'cv_opciones' => $op, 'estado' => $directo ? 'en_cola' : 'borrador', 'encolado_en' => $directo ? now() : null, 'confirmado_por' => $directo ? $u->id : null,
         ]);
         $p->id = $id;
         $p->correo_html = view('postulaciones.correo', ['p' => $p])->render();
@@ -130,9 +180,9 @@ class EnvioController extends Controller
             Storage::disk('local')->delete($ruta);
             throw $error;
         }
-        Actividad::registrar('postulacion_preparar', '#'.$p->id.' / cliente #'.$c->id.' / remitente #'.$cuenta->user_id);
+        Actividad::registrar($directo ? 'postulacion_confirmar' : 'postulacion_preparar', '#'.$p->id.' / cliente #'.$c->id.' / remitente #'.$cuenta->user_id);
 
-        return redirect()->route('postulaciones.ver', $p)->with('mensaje', 'Borrador preparado. Revise el mensaje y el PDF antes de confirmar el envío.');
+        return redirect()->route('postulaciones.ver', $p)->with('mensaje', $directo ? 'Correo confirmado. Puede seguir el estado del envío.' : 'Borrador preparado. Revise el mensaje y el PDF antes de confirmar el envío.');
     }
 
     public function ver(Request $r, string $id)
@@ -201,7 +251,7 @@ class EnvioController extends Controller
         abort_unless($p->estado === 'borrador', 409, 'Solo se pueden descartar borradores sin enviar.');
         $deleted = DB::transaction(function () use ($p) {
             $actual = Postulacion::lockForUpdate()->findOrFail($p->id);
-            abort_unless($actual->estado === 'borrador',409);
+            abort_unless($actual->estado === 'borrador', 409);
 
             return $actual->delete();
         });

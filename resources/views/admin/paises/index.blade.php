@@ -1,26 +1,5 @@
 <x-layout titulo="Países y documentos" activo="paises">
-    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
-        <p class="text-gray-500 text-sm max-w-2xl">Aquí puede crear países nuevos con su escudo y sus documentos. En los que ya vienen con el sistema puede cambiar el escudo, agregar tipos de documento o desactivarlos (dejan de salir en el registro).</p>
-        <a href="{{ route('admin.paises.create') }}" class="inline-flex items-center gap-2 bg-azul-800 hover:bg-oro-500 text-white text-sm font-semibold px-4 py-2.5 rounded-lg"><x-icono name="plus" class="size-4" /> Nuevo país</a>
-    </div>
-    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-        @foreach($paises as $cod => $p)
-            @continue($cod === 'OT')
-            @php $tieneEscudo = !empty($p['escudo']) || !empty($p['escudo_subido']); $activo = $p['activo'] ?? true; @endphp
-            <a href="{{ route('admin.paises.edit', $cod) }}" class="group bg-white rounded-xl shadow hover:shadow-lg transition p-4 flex gap-4 items-center {{ $activo ? '' : 'opacity-60' }}">
-                <div class="size-16 shrink-0 rounded-lg bg-gray-50 border border-gray-100 flex items-center justify-center overflow-hidden">
-                    @if($tieneEscudo)<img src="{{ route('admin.paises.escudo', $cod) }}" class="max-h-14 max-w-14 object-contain" alt="Escudo" loading="lazy">@else<x-icono name="globe" class="size-10"/>@endif
-                </div>
-                <div class="min-w-0 flex-1">
-                    <div class="font-semibold text-azul-950 flex items-center gap-2">{{ $p['nombre'] }}
-                        @if(!empty($p['personalizado']))<span class="text-[10px] font-bold uppercase bg-blue-50 text-azul-800 rounded px-1.5 py-0.5">Creado</span>@endif
-                        @unless($activo)<span class="text-[10px] font-bold uppercase bg-gray-100 text-gray-500 rounded px-1.5 py-0.5">Inactivo</span>@endunless
-                    </div>
-                    <div class="text-xs text-gray-500 truncate">{{ implode(' · ', $p['documentos']) }}</div>
-                    <div class="text-[11px] text-gray-400 mt-0.5">{{ $p['telefono'] ?: '—' }} · {{ $uso[$cod] ?? 0 }} persona(s){{ $tieneEscudo ? '' : ' · sin escudo' }}</div>
-                </div>
-                <x-icono name="chevron-right" class="size-4 text-gray-300 group-hover:text-azul-800" />
-            </a>
-        @endforeach
-    </div>
-</x-layout>
+<div class="gestion"><div class="page-heading"><p class="text-sm text-gray-500">Países disponibles para los documentos y currículums.</p><x-ui.button :href="route('admin.paises.create')" icon="plus">Registrar país</x-ui.button></div>
+<x-form-panel titulo="Países registrados"><div class="gestion-table-scroll"><table class="gestion-table"><thead><tr><th>País</th><th>Código</th><th>Documentos</th><th>Estado</th><th>Personas</th><th>Acciones</th></tr></thead><tbody>
+@foreach($paises as $cod=>$p)@continue($cod==='OT')<tr><td>{{ $p['nombre'] }}</td><td class="font-mono">{{ $cod }}</td><td>{{ implode(' · ',$p['documentos']) }}</td><td>{{ ($p['activo']??true)?'Activo':'Inactivo' }}</td><td>{{ $uso[$cod]??0 }}</td><td><x-ui.button :href="route('admin.paises.edit',$cod)" variant="secondary">Editar</x-ui.button></td></tr>@endforeach
+</tbody></table></div></x-form-panel></div></x-layout>

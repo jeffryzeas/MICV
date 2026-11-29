@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Cliente;
 use App\Models\TelegramCvAcceso;
 use App\Models\TelegramCvCuenta;
 use App\Models\User;
@@ -28,4 +29,10 @@ $a = new TelegramCvAcceso(['telegram_cuenta_id' => $c->id, 'user_id' => $u->id, 
 $a->id = '00000000-0000-4000-8000-000000000123';
 $a->save();
 View::share('errors', new ViewErrorBag);
+if (($argv[1] ?? '') === 'envio') {
+    $c->update(['estado' => 'conectada', 'sesion' => str_repeat('s', 100), 'telefono' => '+50688887777', 'telegram_id' => '700001']);
+    $persona = Cliente::create(['user_id' => $u->id, 'primer_nombre' => 'Ana', 'primer_apellido' => 'Prueba', 'activo' => true]);
+    echo view('telegram-cv.crear', ['cuenta' => $c->fresh(), 'clientes' => collect([$persona])])->render();
+    exit;
+}
 echo view('telegram-cv.cuenta', ['cuenta' => $c->fresh(), 'qr' => $a])->render();

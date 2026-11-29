@@ -1,6 +1,6 @@
 <x-publico titulo="Crear mi cuenta" ancho="max-w-lg">
     <h2 class="font-bold text-lg text-[#061a33] mb-1">Cree su cuenta y haga su CV</h2>
-    <p class="text-sm text-gray-500 mb-5">Es gratis. Le enviaremos un <b>código de 6 dígitos</b> a su correo para verificar la cuenta.</p>
+    <p class="text-sm text-gray-500 mb-5">Es gratis. Le enviaremos un <b>código de 6 dígitos</b> por el medio que elija para verificar la cuenta.</p>
     <form method="POST" action="{{ route('registro.guardar') }}" class="space-y-4">
         @csrf @include('partials.antibot')
         <div>
@@ -19,6 +19,11 @@
             
             <p class="text-[11px] text-gray-400 mt-1">Con esto adaptamos sus documentos, el seguro social, el código de teléfono y el CV. Si su país no está, elija "Otro país".</p>
         </div>
+        <fieldset class="border-t border-gray-200 pt-4">
+            <legend class="text-xs font-semibold uppercase text-gray-500 mb-2">Recibir código por</legend>
+            <div class="flex flex-wrap gap-4 text-sm"><label class="flex items-center gap-2"><input type="radio" name="canal" value="correo" @checked(old('canal','correo')==='correo')>Correo electrónico</label>@if($telegramDisponible ?? false)<label class="flex items-center gap-2"><input type="radio" name="canal" value="telegram" @checked(old('canal')==='telegram')>Telegram</label>@endif</div>
+            <div id="registro-telegram" class="mt-4" @if(old('canal')!=='telegram') hidden @endif><label class="block text-xs font-semibold uppercase text-gray-500 mb-1" for="registro-numero">Número de Telegram</label><input class="campo" type="tel" id="registro-numero" name="telefono_telegram" value="{{ old('telefono_telegram') }}" placeholder="+50688887777" pattern="\+[1-9][0-9]{7,14}"><p class="text-xs text-gray-500 mt-1">Incluya + y código de país. El número debe permitir localizar su cuenta de Telegram. Confirmar este número no verifica el correo.</p></div>
+        </fieldset>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div><label class="block text-xs font-semibold uppercase text-gray-500 mb-1">Primer nombre</label>
                 <input type="text" name="primer_nombre" value="{{ old('primer_nombre') }}" required autocomplete="given-name" maxlength="60" placeholder="Ej: María" class="w-full border border-gray-300 rounded-lg px-3 py-2.5"></div>
@@ -50,6 +55,8 @@
     <p class="text-center text-sm text-gray-500 mt-5">¿Ya tiene cuenta? <a href="{{ route('login') }}" class="font-semibold text-[#0B3C74] underline">Inicie sesión</a></p>
 <script>
 (function () {
+    const canal=document.querySelectorAll('[name=canal]'), caja=document.getElementById('registro-telegram'), numero=document.getElementById('registro-numero');
+    function medio(){const tg=document.querySelector('[name=canal]:checked')?.value==='telegram';caja.hidden=!tg;numero.disabled=!tg;numero.required=tg;}canal.forEach(c=>c.addEventListener('change',medio));medio();
     const p1 = document.getElementById('regPass'), p2 = document.getElementById('regPass2');
     const barra = document.getElementById('regFuerza'), txt = document.getElementById('regFuerzaTxt'), igual = document.getElementById('regIgual');
     function fuerza() {

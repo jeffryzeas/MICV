@@ -14,7 +14,7 @@
     </div>
 
     <div class="bg-white rounded-xl shadow p-6 mb-5">
-        <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"><x-icono name="file-text" class="size-[18px] text-oro-500" /> CV — opciones generales</h2>
+        <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"> CV — opciones generales</h2>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div><label class="{{ $lb }}">Diseño por defecto</label>
                 <select name="cv[diseno_defecto]" class="{{ $in }}">
@@ -34,7 +34,7 @@
     </div>
 
     <div class="bg-white rounded-xl shadow p-6 mb-5">
-        <h2 class="font-semibold text-azul-950 mb-1 flex items-center gap-2"><x-icono name="ruler" class="size-[18px] text-oro-500" /> Medidas del CV Clásico</h2>
+        <h2 class="font-semibold text-azul-950 mb-1 flex items-center gap-2"> Medidas del CV Clásico</h2>
         <p class="text-xs text-gray-500 mb-4">Todas las medidas en puntos (pt). 72 pt = 1 pulgada.</p>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div><label class="{{ $lb }}">Título "Currículum Vítae"</label>{!! $num('fuente_titulo_tam', 20, 80, .5) !!}</div>

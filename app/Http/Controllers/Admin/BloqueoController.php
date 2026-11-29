@@ -13,13 +13,15 @@ use Illuminate\Support\Facades\DB;
 /** Lista privada: documentos que ningún Cyber puede registrar, consultar ni ver. */
 class BloqueoController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request,bool $nuevo=false)
     {
         $q = DocumentoBloqueado::normalizar($request->query('q'));
         $lista = DocumentoBloqueado::with('autor')->when($q !== '', fn ($w) => $w->where('numero', 'like', "%$q%"))
             ->latest()->paginate(30)->withQueryString();
-        return view('admin.bloqueos', compact('lista'));
+        return view('admin.bloqueos', compact('lista','nuevo'));
     }
+
+    public function nuevo(Request $request){return $this->index($request,true);}
 
     public function store(Request $request)
     {

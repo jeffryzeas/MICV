@@ -51,7 +51,7 @@ class UsuarioController extends Controller
             ->when($estado !== '', fn ($query) => $query->where('activo', $estado === 'activo'))
             ->when($verificacion !== '', fn ($query) => $query
                 ->where('rol', 'cliente')
-                ->whereNull('email_verified_at', 'and', $verificacion === 'verificado'))
+                ->where(fn($w)=>$verificacion==='verificado'?$w->whereNotNull('email_verified_at')->orWhereNotNull('telegram_verificado_en'):$w->whereNull('email_verified_at')->whereNull('telegram_verificado_en')))
             ->orderByRaw("CASE WHEN rol = 'admin' THEN 0 WHEN rol = 'cyber' THEN 1 ELSE 2 END")
             ->orderBy('name')
             ->orderBy('id')
@@ -214,7 +214,7 @@ class UsuarioController extends Controller
             if (isset($datos['email']) && $datos['email'] !== $cuenta->email) {
                 throw ValidationException::withMessages(['general' => 'El correo cambió. Actualice la lista y vuelva a confirmar.']);
             }
-            if ($cuenta->verificado()) {
+            if ($cuenta->email_verified_at) {
                 return 'El correo ya estaba verificado.';
             }
 

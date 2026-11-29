@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('telegram-cv')->name('admin.telegram-cv.')->group(function () {
     Route::get('/', [EnvioController::class, 'index'])->name('index');
     Route::get('cuenta', [CuentaController::class, 'index'])->middleware('rol:admin')->name('cuenta');
+    Route::post('confirmar-destinatario', [EnvioController::class,'destino'])->name('destino')->middleware('throttle:10,1,micv-destino-tg-');
+    Route::post('enviar', [EnvioController::class,'enviar'])->name('enviar')->middleware('throttle:10,1,micv-enviar-tg-');
     Route::post('cuenta/qr', [QrController::class, 'crear'])->middleware(['rol:admin', 'throttle:5,5,micv-tg-qr-crear-'])->name('qr.crear');
     Route::get('cuenta/qr/{id}', [QrController::class, 'estado'])->whereUuid('id')->middleware(['rol:admin', 'throttle:60,1,micv-tg-qr-estado-'])->name('qr.estado');
     Route::post('cuenta/qr/{id}/cancelar', [QrController::class, 'cancelar'])->whereUuid('id')->middleware('rol:admin')->name('qr.cancelar');

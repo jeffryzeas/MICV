@@ -15,7 +15,7 @@ class RegistroPendiente extends Model
 
     public const HORAS_VIGENCIA = 24;
 
-    protected $fillable = ['token', 'email', 'datos', 'codigo', 'expira_en', 'intentos', 'enviado_en', 'ip'];
+    protected $fillable = ['canal','entrega_revision','entrega_estado','entrega_error','token', 'email', 'datos', 'codigo', 'expira_en', 'intentos', 'enviado_en', 'ip'];
 
     protected $hidden = ['datos', 'codigo'];
 

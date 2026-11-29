@@ -54,7 +54,7 @@ class RecuperarController extends Controller
                 ->withErrors(["general" => $error]);
         }
         $email = mb_strtolower(trim($request->input("email")));
-        $u = User::where("email", $email)->where("activo", true)->first();
+        $u = User::where("email", $email)->where("activo", true)->where(fn($q)=>$q->whereNull("telegram_verificado_en")->orWhereNotNull("email_verified_at"))->first();
         $debug = null;
         if ($u && Verificacion::puedeReenviar($u, "recuperar") === 0) {
             $r = Verificacion::enviar($u, "recuperar");
@@ -98,7 +98,7 @@ class RecuperarController extends Controller
             [],
             ["email" => "correo", "password" => "nueva contraseña"],
         );
-        $u = User::where("email", mb_strtolower(trim($d["email"])))->first();
+        $u = User::where("email", mb_strtolower(trim($d["email"])))->where(fn($q)=>$q->whereNull("telegram_verificado_en")->orWhereNotNull("email_verified_at"))->first();
         $error = $u
             ? Verificacion::comprobar($u, $d["codigo"], "recuperar")
             : "El código no es válido.";

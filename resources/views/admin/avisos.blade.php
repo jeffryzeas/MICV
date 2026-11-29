@@ -5,7 +5,7 @@
     @endunless
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div class="lg:col-span-2 bg-white rounded-xl shadow p-5 sm:p-6">
-            <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"><x-icono name="megaphone" class="size-[18px] text-oro-500" /> Enviar un aviso</h2>
+            <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"> Enviar un aviso</h2>
             <form method="GET" id="fGrupo" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4 p-3 bg-gray-50 rounded-lg">
                 <div class="sm:col-span-2"><label class="{{ $lb }}">¿A quién?</label>
                     <select name="grupo" class="{{ $in }}" onchange="this.form.submit()">

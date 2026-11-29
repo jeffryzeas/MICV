@@ -1,7 +1,7 @@
 <x-layout titulo="Privacidad y cuenta" activo="cuenta">
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div class="bg-white rounded-xl shadow p-6">
-            <h2 class="font-semibold text-azul-950 mb-2 flex items-center gap-2"><x-icono name="download" class="size-[18px] text-oro-500" /> Descargar mis datos</h2>
+            <h2 class="font-semibold text-azul-950 mb-2 flex items-center gap-2"> Descargar mis datos</h2>
             <p class="text-sm text-gray-500 mb-4">Reciba una copia de toda la información que guardamos de usted, en un archivo (JSON).</p>
             <a href="{{ route('mi-cuenta.descargar') }}" class="inline-flex items-center gap-2 bg-azul-800 hover:bg-oro-500 text-white text-sm font-semibold px-4 py-2.5 rounded-lg"><x-icono name="download" class="size-4" /> Descargar mis datos</a>
             <hr class="my-5">
@@ -15,7 +15,7 @@
         </div>
 
         <div class="bg-white rounded-xl shadow p-6 border-t-4 border-red-500">
-            <h2 class="font-semibold text-azul-950 mb-2 flex items-center gap-2"><x-icono name="user-x" class="size-[18px] text-red-500" /> Eliminar mi cuenta</h2>
+            <h2 class="font-semibold text-azul-950 mb-2 flex items-center gap-2"> Eliminar mi cuenta</h2>
             @if($pendiente)
                 <div class="rounded-lg bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 text-sm mb-4">
                     Su solicitud del {{ $pendiente->created_at->format('d/m/Y') }} está <b>pendiente de aprobación</b> por un administrador. Le avisaremos por correo.

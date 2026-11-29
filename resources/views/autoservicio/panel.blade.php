@@ -1,4 +1,4 @@
-@php $card = 'bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5'; $yo = auth()->user(); @endphp
+@php $card = 'bg-white rounded-xl border border-gray-200 shadow-sm'; $yo = auth()->user(); @endphp
 <x-layout titulo="Autoservicio por QR" activo="autoservicio">
     <p class="text-gray-500 text-sm mb-4">Ponga el afiche en el mostrador. La gente escanea el QR, llena sus datos desde su celular y le da un número de turno. Aquí le aparecen al instante: toque <b>Atender</b>, revise y guarde la ficha.</p>
 
@@ -32,7 +32,7 @@
 
         <section class="{{ $card }} p-4 sm:p-5 lg:col-span-2">
             <div class="flex items-center justify-between mb-3">
-                <h2 class="font-semibold text-azul-950 flex items-center gap-2"><x-icono name="list-ordered" class="size-[18px] text-oro-500" /> Turnos de hoy y ayer</h2>
+                <h2 class="font-semibold text-azul-950 flex items-center gap-2"> Turnos de hoy y ayer</h2>
                 <span class="text-[11px] text-gray-400 flex items-center gap-1.5"><span class="size-2 rounded-full bg-emerald-500 animate-pulse"></span> Se actualiza sola</span>
             </div>
             <ul id="turnos" class="divide-y divide-gray-100"><li class="py-8 text-center text-gray-400 text-sm">Cargando…</li></ul>

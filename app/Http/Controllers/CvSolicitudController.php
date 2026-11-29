@@ -55,15 +55,17 @@ class CvSolicitudController extends Controller
         return (int) $r->session()->get('cv_enlace.'.$s->id, 0) > now()->timestamp;
     }
 
-    public function index(Request $r)
+    public function index(Request $r, bool $nuevo=false)
     {
         $this->staff($r);
         $estado = $r->query('estado');
         $solicitudes = CvSolicitud::de($r->user())->with(['cyber','creador'])->when($estado === 'pendientes', fn ($q) => $q->whereNotNull('recibido_en')->whereNull('atendida_en')->whereNull('descartada_en'))->latest()->paginate(20)->withQueryString();
         $cybers = $r->user()->esAdmin() ? Cyber::where('activo', true)->orderBy('nombre')->get() : collect();
 
-        return response()->view('solicitudes-cv.index', compact('solicitudes', 'cybers'))->withHeaders($this->cabeceras());
+        return response()->view('solicitudes-cv.index', compact('solicitudes', 'cybers', 'nuevo'))->withHeaders($this->cabeceras());
     }
+
+    public function nuevo(Request $r) { return $this->index($r,true); }
 
     public function crear(Request $r)
     {

@@ -32,7 +32,9 @@ class LoginController extends Controller
         $campo = str_contains($login, '@') ? 'email' : 'usuario';
         $valor = $campo === 'email' ? mb_strtolower($login) : mb_strtoupper($login);
 
-        $user = User::where($campo, $valor)->first();
+        $user = preg_match('/^\+[1-9][0-9]{7,14}$/D',$login)
+            ? User::where('telegram_telefono_hash',\App\Services\RegistroTelegram::huella($login))->whereNotNull('telegram_verificado_en')->first()
+            : User::where($campo,$valor)->when($campo==='email',fn($q)=>$q->where(fn($w)=>$w->whereNull('telegram_verificado_en')->orWhereNotNull('email_verified_at')))->first();
 
         // Se compara siempre una contraseña (aunque el usuario no exista) para que el
         // tiempo de respuesta no revele qué usuarios existen.

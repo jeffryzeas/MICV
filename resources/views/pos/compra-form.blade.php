@@ -9,13 +9,13 @@
     @endif
     <form method="POST" action="{{ route('pos.compras.guardar') }}" id="fCompra" class="space-y-4">
         @csrf
-        <div class="bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5 p-5 grid grid-cols-1 sm:grid-cols-4 gap-4">
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 grid grid-cols-1 sm:grid-cols-4 gap-4">
             <div class="sm:col-span-2"><label class="{{ $lb }}">Proveedor</label><select name="proveedor_id" id="prov" class="{{ $in }}"><option value="">— Sin proveedor —</option>@foreach($proveedores as $p)<option value="{{ $p->id }}" @selected(old('proveedor_id', $reponer['proveedor_id'] ?? null) == $p->id)>{{ $p->nombre }}</option>@endforeach</select>
                 <a href="{{ route('pos.proveedores') }}" class="text-[11px] text-azul-800 hover:underline">+ Agregar proveedor</a></div>
             <div><label class="{{ $lb }}">N.º de factura</label><input name="numero_factura" maxlength="60" value="{{ old('numero_factura') }}" class="{{ $in }}"></div>
             <div><label class="{{ $lb }}">Fecha</label><input type="date" name="fecha" value="{{ old('fecha', today()->format('Y-m-d')) }}" max="{{ today()->format('Y-m-d') }}" class="{{ $in }}"></div>
         </div>
-        <div class="bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5 p-5">
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
             <div class="relative max-w-md">
                 <x-icono name="search" class="size-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input type="search" id="buscaProd" autocomplete="off" placeholder="Buscar producto o escanear código" class="{{ $in }} pl-9">

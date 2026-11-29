@@ -55,7 +55,7 @@ class Menu
         if ($u->esCliente()) {
             return [
                 self::postulaciones(),
-                ['id'=>'telegram-cv','url'=>route('admin.telegram-cv.crear'),'icon'=>'send','label'=>'Mi CV por Telegram'],
+                ['id'=>'telegram-cv','url'=>route('admin.telegram-cv.index'),'icon'=>'send','label'=>'Mi CV por Telegram'],
                 [
                     "id" => "chat",
                     "url" => route("chat.index"),

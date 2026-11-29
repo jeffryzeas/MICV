@@ -1,6 +1,6 @@
 <x-layout :titulo="'Compra #' . $compra->id" activo="pos-compras">
     @include('pos._barra')
-    <div class="bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5 p-5 max-w-3xl">
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 max-w-3xl">
         <div class="flex flex-wrap justify-between gap-2">
             <div><p class="text-lg font-bold text-azul-950">Compra #{{ $compra->id }} @if($compra->estado === 'anulada')<span class="text-xs px-2 py-0.5 rounded-full bg-red-50 text-red-600 align-middle">Anulada</span>@endif</p>
                 <p class="text-sm text-gray-500">{{ $compra->fecha->format('d/m/Y') }} · {{ $compra->proveedor?->nombre ?? 'Sin proveedor' }}{{ $compra->numero_factura ? ' · Factura ' . $compra->numero_factura : '' }} · registró {{ $compra->usuario?->name }}</p></div>

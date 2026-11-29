@@ -1,4 +1,4 @@
-@php $card = 'bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5'; $in = 'border border-gray-300 rounded-lg px-3 py-2 text-sm'; $cant = fn ($n) => rtrim(rtrim(number_format((float) $n, 2, '.', ''), '0'), '.'); @endphp
+@php $card = 'bg-white rounded-xl border border-gray-200 shadow-sm'; $in = 'border border-gray-300 rounded-lg px-3 py-2 text-sm'; $cant = fn ($n) => rtrim(rtrim(number_format((float) $n, 2, '.', ''), '0'), '.'); @endphp
 <x-layout titulo="Productos e inventario" activo="pos-productos">
     @include('pos._barra')
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
@@ -62,11 +62,7 @@
                         <form method="POST" action="{{ route('pos.categorias.borrar', $c) }}" class="jz-confirmar" data-msg="Los productos de «{{ $c->nombre }}» quedan sin categoría.">@csrf @method('DELETE')<button class="opacity-0 group-hover:opacity-100 text-gray-400 hover:text-red-600" title="Borrar"><x-icono name="x" class="size-3.5" /></button></form></li>
                 @endforeach
             </ul>
-            <form method="POST" action="{{ route('pos.categorias.guardar') }}" class="flex gap-2">@csrf
-                <input type="color" name="color" value="#0B3C74" class="h-9 w-10 border border-gray-300 rounded-lg shrink-0">
-                <input type="text" name="nombre" required maxlength="60" placeholder="Nueva categoría" class="{{ $in }} flex-1 min-w-0">
-                <button class="bg-gray-100 hover:bg-gray-200 rounded-lg px-3"><x-icono name="plus" class="size-4" /></button>
-            </form>
+            <x-ui.button :href="route('pos.categorias.crear',['cyber'=>$cyberPos->id])" variant="secondary">Registrar categoría</x-ui.button>
         </aside>
     </div>
 

@@ -7,6 +7,7 @@
         </div>
     @endunless
 
+    @if($nuevo ?? false)
     <x-form-panel titulo="Crear enlace temporal" icono="link" class="mb-5">
         <form method="POST" action="{{ route('solicitudes-cv.crear') }}">
             @csrf
@@ -39,7 +40,10 @@
         </form>
     </x-form-panel>
 
+    <x-ui.button :href="route('solicitudes-cv.index')" variant="secondary">Volver al listado</x-ui.button>
+    @else
     <x-form-panel titulo="Solicitudes recibidas y enlaces" icono="inbox">
+        <div class="flex justify-end mb-4"><x-ui.button :href="route('solicitudes-cv.nuevo')" icon="plus">Registrar solicitud</x-ui.button></div>
         <form method="GET" class="flex flex-wrap items-end gap-3 mb-5">
             <div class="w-full sm:w-56">
                 <label class="label-campo" for="solicitudes-estado">Mostrar</label>
@@ -87,6 +91,7 @@
         </div>
         <div class="mt-4">{{ $solicitudes->links() }}</div>
     </x-form-panel>
+    @endif
     @push('scripts')
     <script>
     document.querySelectorAll('[data-copiar-enlace]').forEach(b=>b.addEventListener('click',async()=>{

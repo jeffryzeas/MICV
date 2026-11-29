@@ -71,6 +71,7 @@ class CvController extends Controller
     {
         $u = $request->user();
         abort_unless($cliente->esVisiblePara($u), 403, 'No tiene acceso a este CV.');
+        if($u->esCliente() && $u->telegram_verificado_en && !$u->email_verified_at)return response()->json(['ok'=>false,'mensaje'=>'Verifique su correo antes de enviar documentos a esa dirección. Puede hacerlo desde Mi cuenta.'],422);
         $para = $u->esCliente() ? $u->email : $cliente->correo;
         if (!$para) {
             return response()->json(['ok' => false, 'mensaje' => 'Esta persona no tiene correo registrado. Agréguelo en sus datos.'], 422);

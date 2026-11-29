@@ -46,7 +46,7 @@
 {{-- ========== PERFIL PROFESIONAL ========== --}}
 <div class="jz-seccion border-t border-gray-200 pt-5 mt-5" data-titulo="Perfil" id="sec-perfil">
     <h3 class="text-sm font-bold uppercase text-azul-800 flex items-center gap-2 mb-2">
-        <x-icono name="user-round-pen" class="size-4 text-oro-500" /> Perfil profesional
+         Perfil profesional
     </h3>
     <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
         <p class="text-xs text-gray-500">Un párrafo corto sobre la persona. Sale destacado en el CV Pro (opcional).</p>
@@ -70,7 +70,7 @@
 <div class="jz-seccion border-t border-gray-200 pt-5 mt-5" data-titulo="Estudios" id="bloque-estudios">
     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <h3 class="text-sm font-bold uppercase text-azul-800 flex items-center gap-2">
-            <x-icono name="graduation-cap" class="size-4 text-oro-500" /> Información académica
+             Información académica
         </h3>
         <button type="button" onclick="agregarFila('estudios')"
                 class="inline-flex items-center gap-1.5 text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-azul-800 px-3 py-1.5 rounded-lg">
@@ -125,7 +125,7 @@
 <div class="jz-seccion border-t border-gray-200 pt-5 mt-5" data-titulo="Experiencia" id="bloque-experiencias">
     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <h3 class="text-sm font-bold uppercase text-azul-800 flex items-center gap-2">
-            <x-icono name="briefcase" class="size-4 text-oro-500" /> Experiencia laboral
+             Experiencia laboral
         </h3>
         <button type="button" onclick="agregarFila('experiencias')"
                 class="inline-flex items-center gap-1.5 text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-azul-800 px-3 py-1.5 rounded-lg">
@@ -177,7 +177,7 @@
 <div class="jz-seccion border-t border-gray-200 pt-5 mt-5" data-titulo="Idiomas" id="bloque-idiomas">
     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <h3 class="text-sm font-bold uppercase text-azul-800 flex items-center gap-2">
-            <x-icono name="languages" class="size-4 text-oro-500" /> Idiomas
+             Idiomas
         </h3>
         <button type="button" onclick="agregarFila('idiomas')"
                 class="inline-flex items-center gap-1.5 text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-azul-800 px-3 py-1.5 rounded-lg">
@@ -207,7 +207,7 @@
 <div class="jz-seccion border-t border-gray-200 pt-5 mt-5" data-titulo="Habilidades" id="bloque-habilidades">
     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <h3 class="text-sm font-bold uppercase text-azul-800 flex items-center gap-2">
-            <x-icono name="sparkles" class="size-4 text-oro-500" /> Habilidades
+             Habilidades
         </h3>
         <button type="button" onclick="agregarFila('habilidades')"
                 class="inline-flex items-center gap-1.5 text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-azul-800 px-3 py-1.5 rounded-lg">
@@ -236,7 +236,7 @@
 <div class="jz-seccion border-t border-gray-200 pt-5 mt-5" data-titulo="Referencias" id="bloque-referencias">
     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <h3 class="text-sm font-bold uppercase text-azul-800 flex items-center gap-2">
-            <x-icono name="contact" class="size-4 text-oro-500" /> Referencias
+             Referencias
         </h3>
         <button type="button" onclick="agregarFila('referencias')"
                 class="inline-flex items-center gap-1.5 text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-azul-800 px-3 py-1.5 rounded-lg">

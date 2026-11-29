@@ -6,7 +6,7 @@
     $lb = 'block text-xs font-semibold uppercase text-azul-800 mb-1';
 @endphp
 <section class="jz-seccion" data-titulo="Documento" id="sec-documento">
-    <h3 class="text-sm font-bold uppercase text-azul-800 flex items-center gap-2 mb-3"><x-icono name="id-card" class="size-4 text-oro-500" /> Documento de identidad</h3>
+    <h3 class="text-sm font-bold uppercase text-azul-800 flex items-center gap-2 mb-3"> Documento de identidad</h3>
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div>
             <label class="{{ $lb }}">País del documento</label>

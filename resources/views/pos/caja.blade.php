@@ -1,4 +1,4 @@
-@php $card = 'bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5'; $in = 'w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm'; @endphp
+@php $card = 'bg-white rounded-xl border border-gray-200 shadow-sm'; $in = 'w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm'; @endphp
 <x-layout titulo="Caja" activo="pos-caja">
     @include('pos._barra')
     <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -42,7 +42,7 @@
         </section>
 
         <section class="{{ $card }} p-4 sm:p-5">
-            <h2 class="font-semibold text-azul-950 mb-1 flex items-center gap-2"><x-icono name="lock" class="size-[18px] text-oro-500" /> Cerrar caja</h2>
+            <h2 class="font-semibold text-azul-950 mb-1 flex items-center gap-2"> Cerrar caja</h2>
             <p class="text-xs text-gray-500 mb-3">Cuente los billetes y monedas. El sistema compara con lo que debería haber.</p>
             <form method="POST" action="{{ route('pos.caja.cerrar') }}" id="fCierre" onsubmit="return jzCerrar(event)" @if(!auth()->user()->tienePermiso('pos.caja.cerrar')) hidden style="display:none" @endif>
                 @csrf

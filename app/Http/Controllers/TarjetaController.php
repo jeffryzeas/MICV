@@ -124,6 +124,7 @@ class TarjetaController extends Controller
     {
         $this->autorizar($request, $cliente);
         $u = $request->user();
+        if($u->esCliente() && $u->telegram_verificado_en && !$u->email_verified_at)return response()->json(['ok'=>false,'mensaje'=>'Verifique su correo antes de enviar documentos a esa dirección. Puede hacerlo desde Mi cuenta.'],422);
         $para = $u->esCliente() ? $u->email : $cliente->correo;
         if (!$para) {
             return response()->json(

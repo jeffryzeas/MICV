@@ -36,7 +36,7 @@
         {{-- Formulario --}}
         <div class="lg:col-span-3 lg:order-1 space-y-5">
             <section class="bg-white rounded-xl shadow p-4 sm:p-5">
-                <h2 class="font-semibold text-azul-950 mb-3 flex items-center gap-2"><x-icono name="palette" class="size-[18px] text-oro-500" /> 1. Elija un diseño</h2>
+                <h2 class="font-semibold text-azul-950 mb-3 flex items-center gap-2"> 1. Elija un diseño</h2>
                 <div class="flex gap-2 overflow-x-auto pb-2 mb-3 -mx-1 px-1" id="filtrosCat">
                     <button type="button" data-cat="" class="jz-cat shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border border-azul-800 bg-azul-800 text-white">Todos</button>
                     @foreach(\App\Support\TarjetaDisenos::categorias() as $c)
@@ -76,7 +76,7 @@
 
             <section class="bg-white rounded-xl shadow p-4 sm:p-5">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                    <h2 class="font-semibold text-azul-950 flex items-center gap-2"><x-icono name="contact" class="size-[18px] text-oro-500" /> 2. Sus datos</h2>
+                    <h2 class="font-semibold text-azul-950 flex items-center gap-2"> 2. Sus datos</h2>
                     <button type="button" id="btnDelCv" class="text-xs font-semibold text-azul-800 underline">Traer los datos de mi CV</button>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -93,7 +93,7 @@
             </section>
 
             <section class="bg-white rounded-xl shadow p-4 sm:p-5">
-                <h2 class="font-semibold text-azul-950 mb-3 flex items-center gap-2"><x-icono name="image" class="size-[18px] text-oro-500" /> 3. Foto o logo</h2>
+                <h2 class="font-semibold text-azul-950 mb-3 flex items-center gap-2"> 3. Foto o logo</h2>
                 <div class="grid grid-cols-3 gap-2 mb-3">
                     @foreach(['foto' => ['user-round', 'Mi foto'], 'logo' => ['badge-check', 'Mi logo'], 'ninguna' => ['shapes', 'Ícono del oficio']] as $k => [$ic, $tx])
                         <label class="cursor-pointer"><input type="radio" name="imagen" value="{{ $k }}" class="peer sr-only" @checked($t->imagen === $k)>
@@ -113,7 +113,7 @@
             </section>
 
             <section class="bg-white rounded-xl shadow p-4 sm:p-5">
-                <h2 class="font-semibold text-azul-950 mb-3 flex items-center gap-2"><x-icono name="qr-code" class="size-[18px] text-oro-500" /> 4. Código QR</h2>
+                <h2 class="font-semibold text-azul-950 mb-3 flex items-center gap-2"> 4. Código QR</h2>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     @foreach(['whatsapp' => ['message-circle', 'Abre WhatsApp'], 'contacto' => ['contact', 'Guarda mi contacto'], 'web' => ['globe', 'Abre mi sitio'], 'ninguno' => ['x', 'Sin QR']] as $k => [$ic, $tx])
                         <label class="cursor-pointer"><input type="radio" name="qr" value="{{ $k }}" class="peer sr-only" @checked($t->qr === $k)>

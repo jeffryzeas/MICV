@@ -1,5 +1,5 @@
 @php
-    $card = 'bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5';
+    $card = 'bg-white rounded-xl border border-gray-200 shadow-sm';
     $lb = 'block text-[11px] font-semibold uppercase text-azul-800 mb-1';
     $in = 'w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm';
 @endphp

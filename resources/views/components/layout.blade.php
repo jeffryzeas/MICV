@@ -127,6 +127,7 @@
 }
 </style>
 @include('partials.iconos-js')
+<link rel="stylesheet" href="{{ asset('css/modulos.css') }}?v={{ filemtime(public_path('css/modulos.css')) }}">
 </head>
 <body class="min-h-screen bg-gray-100 text-gray-800 antialiased">
 <div class="flex min-h-screen">
@@ -431,6 +432,8 @@
             });
         });
         form.addEventListener('submit', () => { enviando = true; });
+        // El envío directo se confirma antes de la navegación y usa submit nativo.
+        form.addEventListener('jz:envio-confirmado', () => { enviando = true; });
         // Cerrar la pestaña o recargar: el navegador obliga a usar su propio aviso.
         window.addEventListener('beforeunload', function (e) {
             if (sucio && !enviando) { e.preventDefault(); e.returnValue = ''; }
@@ -613,5 +616,6 @@
 </script>
 
 <script src="{{ asset('js/chat-notificaciones.js') }}" defer></script>
+<script src="{{ asset('js/envios-directos.js') }}?v={{ filemtime(public_path('js/envios-directos.js')) }}" defer></script>
 </body>
 </html>

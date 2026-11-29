@@ -14,7 +14,7 @@
         @csrf @if($codigo) @method('PUT') @endif
 
         <div class="bg-white rounded-xl shadow p-5 sm:p-6">
-            <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"><x-icono name="globe" class="size-[18px] text-oro-500" /> Datos del país</h2>
+            <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"> Datos del país</h2>
             @if($deFabrica)
                 <p class="text-sm text-gray-600 mb-3">Este país viene con el sistema: sus datos y la verificación de sus documentos ya están programados. Aquí puede cambiar el escudo, agregar documentos o desactivarlo.</p>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
@@ -46,7 +46,7 @@
         </div>
 
         <div class="bg-white rounded-xl shadow p-5 sm:p-6">
-            <h2 class="font-semibold text-azul-950 mb-1 flex items-center gap-2"><x-icono name="shield" class="size-[18px] text-oro-500" /> Escudo del CV Clásico</h2>
+            <h2 class="font-semibold text-azul-950 mb-1 flex items-center gap-2"> Escudo del CV Clásico</h2>
             <p class="text-xs text-gray-500 mb-4">PNG con fondo transparente. Sale arriba y como marca de agua del CV Clásico. Si no hay escudo, el CV sale limpio.</p>
             <div class="flex flex-wrap items-center gap-4">
                 <div class="size-24 rounded-xl bg-gray-50 border border-dashed border-gray-300 flex items-center justify-center overflow-hidden" id="vistaEscudo">
@@ -64,7 +64,7 @@
 
         <div class="bg-white rounded-xl shadow p-5 sm:p-6">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
-                <h2 class="font-semibold text-azul-950 flex items-center gap-2"><x-icono name="id-card" class="size-[18px] text-oro-500" /> {{ $deFabrica ? 'Documentos adicionales' : 'Tipos de documento' }}</h2>
+                <h2 class="font-semibold text-azul-950 flex items-center gap-2"> {{ $deFabrica ? 'Documentos adicionales' : 'Tipos de documento' }}</h2>
                 <button type="button" onclick="jzDocNuevo()" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-azul-800 px-3 py-1.5 rounded-lg"><x-icono name="plus" class="size-3.5" /> Agregar documento</button>
             </div>
             <p class="text-xs text-gray-500 mb-4">El sistema revisa que el número tenga el formato y el largo que indique. {{ $deFabrica ? '' : 'El pasaporte se agrega solo.' }}</p>

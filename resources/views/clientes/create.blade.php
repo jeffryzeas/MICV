@@ -15,7 +15,7 @@
 
     <div class="bg-white rounded-xl shadow p-6" id="boxConsulta">
         <h2 class="font-semibold text-azul-950 flex items-center gap-2 mb-4">
-            <x-icono name="search" class="size-[18px] text-oro-500" /> Consultar documento
+             Consultar documento
         </h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
             <div>
@@ -55,7 +55,7 @@
 
     <div class="bg-white rounded-xl shadow p-4 sm:p-6 mt-5" id="formRegistro" style="display:none;">
         <h2 class="font-semibold text-azul-950 flex items-center gap-2 mb-4">
-            <x-icono name="user-plus" class="size-[18px] text-oro-500" /> Completar datos
+             Completar datos
         </h2>
         <form method="POST" action="{{ route('clientes.store') }}" enctype="multipart/form-data" onsubmit="return confirmarGuardar(event)" data-pasos="no">
             @csrf

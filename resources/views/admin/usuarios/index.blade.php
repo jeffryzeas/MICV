@@ -94,7 +94,7 @@
                         ])>{{ $cuenta->activo ? 'Activo' : 'Inactivo' }}</span>
                         @if($cuenta->esCliente())
                             <p @class(['font-medium', 'text-emerald-700 dark:text-emerald-300' => $cuenta->verificado(), 'text-amber-800 dark:text-amber-200' => !$cuenta->verificado()])>
-                                {{ $cuenta->verificado() ? 'Correo verificado' : 'Correo pendiente' }}
+                                {{ $cuenta->email_verified_at ? 'Correo verificado' : ($cuenta->telegram_verificado_en ? 'Telegram verificado · correo pendiente' : 'Verificación pendiente') }}
                             </p>
                         @endif
                         <p class="text-gray-500">Último acceso

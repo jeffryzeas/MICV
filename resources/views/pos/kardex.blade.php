@@ -2,7 +2,7 @@
 <x-layout :titulo="'Movimientos: ' . $p->nombre" activo="pos-productos">
     @include('pos._barra')
     <p class="text-sm text-gray-500 mb-3">Existencia actual: <b class="text-azul-950">{{ $cant($p->stock) }} {{ $p->unidad }}</b> · Costo promedio: <b class="text-azul-950">{{ $cfg->dinero($p->costo) }}</b> · <a href="{{ route('pos.productos') }}" class="text-azul-800 font-semibold hover:underline">Volver</a></p>
-    <div class="bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5 overflow-x-auto">
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
         <table class="w-full text-sm">
             <thead><tr class="text-left text-xs uppercase text-gray-500 border-b"><th class="p-3">Fecha</th><th class="p-3">Tipo</th><th class="p-3">Detalle</th><th class="p-3 text-right">Entra / sale</th><th class="p-3 text-right">Queda</th><th class="p-3">Usuario</th></tr></thead>
             <tbody>

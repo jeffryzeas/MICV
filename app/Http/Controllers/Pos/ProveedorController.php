@@ -19,12 +19,22 @@ class ProveedorController extends PosBase
         ]);
     }
 
+    public function crear(Request $r)
+    {
+        return view('pos.proveedor-form',$this->comunes($r)+['p'=>new PosProveedor(['activo'=>true])]);
+    }
+    public function editar(Request $r,PosProveedor $proveedor)
+    {
+        $this->delCyber($r,$proveedor);
+        return view('pos.proveedor-form',$this->comunes($r)+['p'=>$proveedor]);
+    }
+
     public function guardar(Request $request)
     {
         $cy = $this->cyber($request);
         $p = $request->filled('id') ? PosProveedor::where('cyber_id',$cy->id)->findOrFail($request->integer('id')) : null;
         CatalogoAuxiliar::guardar($request,$cy->id,'supplier',$p);
-        return back()->with('mensaje', 'Proveedor guardado.');
+        return redirect()->route('pos.proveedores',['cyber'=>$cy->id])->with('mensaje','Proveedor guardado.');
     }
 
     public function borrar(Request $request, PosProveedor $proveedor)

@@ -4,7 +4,7 @@
     <header class="pos-status"><div><strong>{{ $cfg->nombre_comercial ?: $cyberPos->nombre }}</strong><small>Terminal de venta · {{ $cfg->moneda }} · Caja abierta</small></div><span><x-icono name="scan-barcode"/> F2 Buscar · F9 Cobrar</span><button type="button" id="pos-fullscreen" class="btn btn-sec"><x-icono name="maximize"/>Pantalla completa</button></header>
     <div class="pos-workspace grid grid-cols-1 lg:grid-cols-[1fr_390px] gap-4 lg:h-[calc(100vh-128px)]" id="pos">
         {{-- Productos --}}
-        <section class="bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5 flex flex-col min-h-0">
+        <section class="bg-white rounded-xl border border-gray-200 shadow-sm flex flex-col min-h-0">
             <div class="p-3 border-b border-gray-100 space-y-2">
                 <div class="flex gap-2">
                     <div class="relative flex-1">
@@ -25,7 +25,7 @@
         </section>
 
         {{-- Carrito --}}
-        <section class="bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5 flex flex-col min-h-0" id="carritoCaja">
+        <section class="bg-white rounded-xl border border-gray-200 shadow-sm flex flex-col min-h-0" id="carritoCaja">
             <div class="p-3 border-b border-gray-100 relative" style="flex-shrink:0;z-index:30;background:#f0f7ff;border-radius:16px 16px 0 0"><label for="cliente" style="display:block;color:#173e62;font-size:12px;font-weight:700;margin-bottom:6px">Cliente de la venta · opcional</label>
                 <div class="flex items-center gap-2">
                     <x-icono name="user-round" class="size-5 text-gray-400 shrink-0" />

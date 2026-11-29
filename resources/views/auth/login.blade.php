@@ -2,7 +2,7 @@
     <form method="POST" action="{{ route('login.iniciar') }}" class="space-y-4">
         @csrf
         <div class="relative">
-            <label class="block text-xs font-semibold uppercase text-gray-500 mb-1">Usuario o correo</label>
+            <label class="block text-xs font-semibold uppercase text-gray-500 mb-1">Usuario, correo o Telegram</label>
             <x-icono name="user" class="absolute left-3 top-[30px] size-4 text-gray-400" />
             <input type="text" name="usuario" value="{{ old('usuario') }}" required autofocus autocomplete="username"
                    class="w-full border border-gray-300 rounded-lg pl-9 pr-3 py-2.5 focus:outline-none focus:border-[#0B3C74] focus:ring-1 focus:ring-[#0B3C74]">

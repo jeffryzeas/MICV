@@ -73,7 +73,7 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div class="bg-white rounded-xl shadow p-6">
-            <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"><x-icono name="id-card" class="size-[18px] text-oro-500" /> Datos personales</h2>
+            <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"> Datos personales</h2>
             <table class="w-full text-sm">
                 <tr class="border-b"><td class="py-2 text-gray-500 w-2/5">{{ $cliente->datosPais()['seguro_largo'] }}</td><td class="py-2 font-medium">{{ $cliente->inss_nss ?? '—' }}</td></tr>
                 <tr class="border-b"><td class="py-2 text-gray-500">Fecha nacimiento</td><td class="py-2 font-medium">{{ $cliente->fecha_nacimiento?->format('d/m/Y') ?? '—' }}</td></tr>
@@ -90,7 +90,7 @@
         </div>
 
         <div class="bg-white rounded-xl shadow p-6">
-            <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"><x-icono name="phone" class="size-[18px] text-oro-500" /> Contacto</h2>
+            <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"> Contacto</h2>
             <table class="w-full text-sm">
                 <tr class="border-b"><td class="py-2 text-gray-500 w-2/5">Correo</td><td class="py-2 font-medium">{{ $cliente->correo ?? '—' }}</td></tr>
                 <tr class="border-b"><td class="py-2 text-gray-500">Celular</td><td class="py-2 font-medium">{{ $cliente->celulares() ?? '—' }}</td></tr>
@@ -104,7 +104,7 @@
 
         @if($cliente->nombre_padre || $cliente->nombre_madre)
         <div class="bg-white rounded-xl shadow p-6">
-            <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"><x-icono name="users" class="size-[18px] text-oro-500" /> Familia</h2>
+            <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"> Familia</h2>
             <table class="w-full text-sm">
                 <tr class="border-b"><td class="py-2 text-gray-500 w-2/5">Nombre del padre</td><td class="py-2 font-medium">{{ $cliente->nombre_padre ?? '—' }}</td></tr>
                 <tr><td class="py-2 text-gray-500">Nombre de la madre</td><td class="py-2 font-medium">{{ $cliente->nombre_madre ?? '—' }}</td></tr>
@@ -114,14 +114,14 @@
 
         @if($cliente->perfil_profesional)
         <div class="bg-white rounded-xl shadow p-6">
-            <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"><x-icono name="user-round-pen" class="size-[18px] text-oro-500" /> Perfil profesional</h2>
+            <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"> Perfil profesional</h2>
             <p class="text-sm text-gray-700">{{ $cliente->perfil_profesional }}</p>
         </div>
         @endif
 
         @if($cliente->estudios->isNotEmpty())
         <div class="bg-white rounded-xl shadow p-6">
-            <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"><x-icono name="graduation-cap" class="size-[18px] text-oro-500" /> Formación académica</h2>
+            <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"> Formación académica</h2>
             <ul class="space-y-2 text-sm">
                 @foreach($cliente->estudios as $e)
                     <li><span class="font-semibold text-azul-800">{{ $e->nivelLegible() }}:</span> {{ $e->lineaCv() }}</li>
@@ -132,7 +132,7 @@
 
         @if($cliente->experiencias->isNotEmpty())
         <div class="bg-white rounded-xl shadow p-6">
-            <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"><x-icono name="briefcase" class="size-[18px] text-oro-500" /> Experiencia laboral</h2>
+            <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"> Experiencia laboral</h2>
             <ul class="space-y-2 text-sm">
                 @foreach($cliente->experiencias as $exp)<li>{{ $exp->lineaCv() }}</li>@endforeach
             </ul>
@@ -141,7 +141,7 @@
 
         @if($cliente->habilidades->isNotEmpty())
         <div class="bg-white rounded-xl shadow p-6">
-            <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"><x-icono name="sparkles" class="size-[18px] text-oro-500" /> Habilidades</h2>
+            <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"> Habilidades</h2>
             <div class="flex flex-wrap gap-2">
                 @foreach($cliente->habilidades as $h)<span class="px-2.5 py-1 rounded-full bg-oro-500/15 text-oro-700 text-xs font-semibold">{{ $h->habilidad }}</span>@endforeach
             </div>
@@ -150,7 +150,7 @@
 
         @if($cliente->referencias->isNotEmpty())
         <div class="bg-white rounded-xl shadow p-6">
-            <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"><x-icono name="contact" class="size-[18px] text-oro-500" /> Referencias</h2>
+            <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"> Referencias</h2>
             <ul class="space-y-2 text-sm">
                 @foreach($cliente->referencias as $ref)<li>{{ $ref->lineaCv() }}</li>@endforeach
             </ul>

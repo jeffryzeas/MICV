@@ -28,7 +28,7 @@
 
 {{-- ── Nombre completo ── --}}
 <section class="jz-seccion" data-titulo="Nombre" id="sec-nombre">
-    <h3 class="text-sm font-bold uppercase text-azul-800 flex items-center gap-2 mb-3"><x-icono name="user" class="size-4 text-oro-500" /> Nombre completo</h3>
+    <h3 class="text-sm font-bold uppercase text-azul-800 flex items-center gap-2 mb-3"> Nombre completo</h3>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         @foreach(['primer_nombre' => ['Primer nombre *', 'María', true], 'segundo_nombre' => ['Segundo nombre', 'José', false], 'primer_apellido' => ['Primer apellido *', 'Pérez', true], 'segundo_apellido' => ['Segundo apellido', 'Gómez', false]] as $campo => [$t, $ej, $req])
             <div class="jz-campo">
@@ -52,7 +52,7 @@
 
 {{-- ── Nacimiento y nacionalidad ── --}}
 <section class="jz-seccion border-t border-gray-200 pt-5 mt-5" data-titulo="Nacimiento" id="sec-nacimiento">
-    <h3 class="text-sm font-bold uppercase text-azul-800 flex items-center gap-2 mb-3"><x-icono name="cake" class="size-4 text-oro-500" /> Nacimiento y nacionalidad</h3>
+    <h3 class="text-sm font-bold uppercase text-azul-800 flex items-center gap-2 mb-3"> Nacimiento y nacionalidad</h3>
     <div id="camposExtra" class="{{ $cliente ? '' : 'hidden' }} mb-4">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="jz-campo">
@@ -103,7 +103,7 @@
 
 {{-- ── Contacto ── --}}
 <section class="jz-seccion border-t border-gray-200 pt-5 mt-5" data-titulo="Contacto" id="sec-contacto">
-    <h3 class="text-sm font-bold uppercase text-azul-800 flex items-center gap-2 mb-3"><x-icono name="phone" class="size-4 text-oro-500" /> Contacto</h3>
+    <h3 class="text-sm font-bold uppercase text-azul-800 flex items-center gap-2 mb-3"> Contacto</h3>
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div>
             <label class="{{ $lb }}">Celular</label>
@@ -146,7 +146,7 @@
             <input type="text" name="direccion" placeholder="Ej: Del parque central, 200 m norte" value="{{ $val('direccion') }}" class="{{ $in }}">
         </div>
     </div>
-    <h4 class="text-xs font-bold uppercase text-gray-500 mt-5 mb-2 flex items-center gap-2"><x-icono name="link" class="size-3.5" /> Perfiles en internet <span class="font-normal normal-case">(opcional, salen con su ícono en el CV)</span></h4>
+    <h4 class="text-xs font-bold uppercase text-gray-500 mt-5 mb-2 flex items-center gap-2"> Perfiles en internet <span class="font-normal normal-case">(opcional, salen con su ícono en el CV)</span></h4>
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div class="jz-campo">
             <label class="{{ $lb }}">LinkedIn</label>
@@ -168,7 +168,7 @@
 
 {{-- ── Trabajo y seguro social ── --}}
 <section class="jz-seccion border-t border-gray-200 pt-5 mt-5" data-titulo="Trabajo" id="sec-trabajo">
-    <h3 class="text-sm font-bold uppercase text-azul-800 flex items-center gap-2 mb-3"><x-icono name="briefcase" class="size-4 text-oro-500" /> Trabajo y seguro social</h3>
+    <h3 class="text-sm font-bold uppercase text-azul-800 flex items-center gap-2 mb-3"> Trabajo y seguro social</h3>
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div class="jz-campo">
             <label class="{{ $lb }}">Profesión u oficio</label>
@@ -185,7 +185,7 @@
 
 {{-- ── Familia ── --}}
 <section class="jz-seccion border-t border-gray-200 pt-5 mt-5" data-titulo="Familia" id="sec-familia">
-    <h3 class="text-sm font-bold uppercase text-azul-800 flex items-center gap-2 mb-3"><x-icono name="users" class="size-4 text-oro-500" /> Familia</h3>
+    <h3 class="text-sm font-bold uppercase text-azul-800 flex items-center gap-2 mb-3"> Familia</h3>
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         @foreach(['nombre_padre' => 'Nombre del padre', 'nombre_madre' => 'Nombre de la madre'] as $campo => $t)
             <div class="jz-campo">

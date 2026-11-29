@@ -6,7 +6,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Los clientes que se registraron solos deben verificar su correo con el código. */
+/** Los clientes que se registraron solos deben verificar su correo o su número de Telegram con el código. */
 class CorreoVerificado
 {
     public function handle(Request $request, Closure $next): Response

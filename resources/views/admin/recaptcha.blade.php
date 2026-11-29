@@ -2,7 +2,7 @@
 <x-layout titulo="Google reCAPTCHA v3" activo="recaptcha">
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div class="lg:col-span-2 bg-white rounded-xl shadow p-6">
-            <h2 class="font-semibold text-azul-950 mb-1 flex items-center gap-2"><x-icono name="shield-check" class="size-[18px] text-oro-500" /> Protección contra robots</h2>
+            <h2 class="font-semibold text-azul-950 mb-1 flex items-center gap-2"> Protección contra robots</h2>
             <p class="text-sm text-gray-500 mb-5">
                 Estado:
                 @if($cfg->recaptchaListo())<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">Activo en login y registro</span>

@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 /** Productos, servicios, categorías e inventario (ajustes y kardex). */
 class ProductoController extends PosBase
 {
+    public function categoriaCrear(Request $r){return view('pos.categoria-form',$this->comunes($r));}
     public function foto(Request $request, PosProducto $producto)
     {
         $this->delCyber($request,$producto);

@@ -31,7 +31,7 @@ class ChatPerfilController extends Controller
                 : null,
             "info" => $u->chat_info ?? "",
             "verificado" => $u->verificado() || ($u->activo && ($u->esAdmin() || ($u->esCyber() && $u->cyber?->activo))),
-            "verificacion_tipo" => ($u->activo && ($u->esAdmin() || ($u->esCyber() && $u->cyber?->activo))) ? "Cuenta institucional" : ($u->verificado() ? "Correo verificado" : null),
+            "verificacion_tipo" => ($u->activo && ($u->esAdmin() || ($u->esCyber() && $u->cyber?->activo))) ? "Cuenta institucional" : ($u->email_verified_at ? "Correo verificado" : ($u->telegram_verificado_en ? "Número de Telegram verificado" : null)),
             "online" => (bool) Cache::get("jz-online-" . $u->id),
             "cliente" => $u->esCliente(),
             "plataforma" => $u->esAdmin(),

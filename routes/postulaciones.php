@@ -6,6 +6,8 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('postulaciones')->name('postulaciones.')->group(function () {
     Route::get('/',[EnvioController::class,'index'])->name('index');
     Route::get('nuevo',[EnvioController::class,'create'])->name('crear');
+    Route::post('confirmar-destinatario', [EnvioController::class,'destino'])->name('destino')->middleware('throttle:10,1,micv-destino-correo-');
+    Route::post('enviar', [EnvioController::class,'enviar'])->name('enviar')->middleware('throttle:10,1,micv-enviar-correo-');
     Route::post('redactar',[EnvioController::class,'redactar'])->name('redactar')->middleware('throttle:guardar');
     Route::post('preparar',[EnvioController::class,'preparar'])->name('preparar')->middleware('throttle:pdf');
     Route::get('gmail/{usuario?}',[GmailController::class,'edit'])->name('gmail');
