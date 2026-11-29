@@ -1,6 +1,6 @@
 <x-layout titulo="Cierres de caja" activo="pos-caja">
     @include('pos._barra')
-    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
+    <div class="bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5 overflow-x-auto">
         <table class="w-full text-sm">
             <thead><tr class="text-left text-xs uppercase text-gray-500 border-b"><th class="p-3">Turno</th><th class="p-3">Abrió</th><th class="p-3">Cerró</th><th class="p-3 text-right">Esperado</th><th class="p-3 text-right">Contado</th><th class="p-3 text-right">Diferencia</th><th></th></tr></thead>
             <tbody>

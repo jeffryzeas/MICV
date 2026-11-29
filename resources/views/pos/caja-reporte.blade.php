@@ -6,7 +6,7 @@
         <a href="{{ route('pos.cajas') }}" class="inline-flex items-center gap-2 bg-white border border-gray-300 text-azul-800 text-sm font-semibold px-4 py-2.5 rounded-lg"><x-icono name="history" class="size-4" /> Todos los cierres</a>
         @if($caja->estado === 'cerrada')<a href="{{ route('pos.vender') }}" class="inline-flex items-center gap-2 bg-emerald-600 text-white text-sm font-semibold px-4 py-2.5 rounded-lg"><x-icono name="lock-open" class="size-4" /> Abrir otro turno</a>@endif
     </div>
-    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 sm:p-6 max-w-xl mx-auto print:shadow-none print:ring-0 print:max-w-none">
+    <div class="bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5 p-5 sm:p-6 max-w-xl mx-auto print:shadow-none print:ring-0 print:max-w-none">
         <div class="text-center">
             <p class="text-xs uppercase tracking-widest text-gray-400 font-semibold">Reporte de caja</p>
             <h2 class="text-lg font-bold text-azul-950">{{ $cfg->nombre_comercial ?: $cyberPos->nombre }}</h2>

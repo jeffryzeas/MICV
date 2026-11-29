@@ -1,7 +1,7 @@
 @php
     $in = 'w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm';
     $lb = 'block text-[11px] font-semibold uppercase text-azul-800 mb-1';
-    $card = 'bg-white rounded-xl border border-gray-200 shadow-sm p-5';
+    $card = 'bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5 p-5';
     $v = fn ($k) => old($k, $cfg->{$k});
     $metodos = $cfg->metodos ?: \App\Support\PosPaises::metodos();
 @endphp
@@ -11,7 +11,7 @@
         @csrf @method('PUT')
         <div class="xl:col-span-2 space-y-5">
             <section class="{{ $card }}">
-                <h2 class="font-semibold text-azul-950 mb-1 flex items-center gap-2"> País, moneda e impuesto</h2>
+                <h2 class="font-semibold text-azul-950 mb-1 flex items-center gap-2"><x-icono name="globe" class="size-[18px] text-oro-500" /> País, moneda e impuesto</h2>
                 <p class="text-xs text-gray-500 mb-4">Al cambiar el país se llenan la moneda, el impuesto y la identificación fiscal. Revise la tasa con su contador: las leyes cambian.</p>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
                     <div class="col-span-2"><label class="{{ $lb }}">País</label><select name="pais" id="cPais" class="{{ $in }}">
@@ -28,7 +28,7 @@
             </section>
 
             <section class="{{ $card }}">
-                <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"> Datos del negocio (salen en el comprobante)</h2>
+                <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"><x-icono name="store" class="size-[18px] text-oro-500" /> Datos del negocio (salen en el comprobante)</h2>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div><label class="{{ $lb }}">Nombre comercial</label><input name="nombre_comercial" maxlength="120" value="{{ $v('nombre_comercial') }}" class="{{ $in }}"></div>
                     <div><label class="{{ $lb }}">Razón social / dueño</label><input name="razon_social" maxlength="150" value="{{ $v('razon_social') }}" class="{{ $in }}"></div>
@@ -42,7 +42,7 @@
             </section>
 
             <section class="{{ $card }}">
-                <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"> Formas de pago</h2>
+                <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"><x-icono name="credit-card" class="size-[18px] text-oro-500" /> Formas de pago</h2>
                 <div class="space-y-2">
                     @foreach($metodos as $m)
                         <div class="flex items-center gap-3">
@@ -58,7 +58,7 @@
 
         <div class="space-y-5">
             <section class="{{ $card }}">
-                <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"> Comprobante</h2>
+                <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"><x-icono name="receipt-text" class="size-[18px] text-oro-500" /> Comprobante</h2>
                 <div class="space-y-4">
                     <div><label class="{{ $lb }}">Impresora</label><select name="ancho_tiquete" class="{{ $in }}"><option value="80" @selected($v('ancho_tiquete') == 80)>Térmica de 80 mm (la más común)</option><option value="58" @selected($v('ancho_tiquete') == 58)>Térmica de 58 mm (pequeña)</option></select></div>
                     <div class="grid grid-cols-2 gap-3">

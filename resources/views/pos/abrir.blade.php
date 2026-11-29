@@ -4,7 +4,7 @@
         <a class="btn btn-sec" href="{{ route('pos.pendientes.index') }}"><x-icono name="list"/> Ventas en espera y cotizaciones</a>
     </div>
     <div class="max-w-md mx-auto mt-6">
-        <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6 text-center">
+        <div class="bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5 p-6 text-center">
             <div class="mx-auto size-16 rounded-2xl bg-gradient-to-br from-azul-800 to-[#1d5fa8] text-white flex items-center justify-center shadow"><x-icono name="wallet" class="size-8" /></div>
             <h2 class="text-xl font-bold text-azul-950 mt-4">Abrir caja</h2>
             <p class="text-sm text-gray-500 mt-1">Cuente el efectivo con el que empieza el día (el "fondo" para dar cambio).</p>

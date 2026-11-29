@@ -4,7 +4,7 @@
         <p class="text-sm text-gray-500">Cada compra suma al inventario y actualiza el costo promedio de los productos.</p>
         <a href="{{ route('pos.compras.crear') }}" class="inline-flex items-center gap-2 bg-azul-800 hover:bg-oro-500 text-white text-sm font-semibold px-4 py-2.5 rounded-lg"><x-icono name="plus" class="size-4" /> Registrar compra</a>
     </div>
-    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
+    <div class="bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5 overflow-x-auto">
         <table class="w-full text-sm">
             <thead><tr class="text-left text-xs uppercase text-gray-500 border-b"><th class="p-3">#</th><th class="p-3">Fecha</th><th class="p-3">Proveedor</th><th class="p-3">Factura</th><th class="p-3 text-right">Productos</th><th class="p-3 text-right">Total</th><th></th></tr></thead>
             <tbody>

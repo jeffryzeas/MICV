@@ -1,7 +1,7 @@
 @php $in = 'border border-gray-300 rounded-lg px-3 py-2 text-sm'; @endphp
 <x-layout titulo="Ventas y comprobantes" activo="pos-ventas">
     @include('pos._barra')
-    <form class="bg-white rounded-xl border border-gray-200 shadow-sm p-3 flex flex-wrap items-end gap-2 mb-4">
+    <form class="bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5 p-3 flex flex-wrap items-end gap-2 mb-4">
         <label class="text-xs text-gray-500">Desde<input type="date" name="desde" value="{{ $desde->format('Y-m-d') }}" class="{{ $in }} block"></label>
         <label class="text-xs text-gray-500">Hasta<input type="date" name="hasta" value="{{ $hasta->format('Y-m-d') }}" class="{{ $in }} block"></label>
         <label class="text-xs text-gray-500">Pago<select name="metodo" class="{{ $in }} block"><option value="">Todos</option>@foreach($cfg->metodosActivos() as $m)<option value="{{ $m['clave'] }}" @selected(request('metodo') === $m['clave'])>{{ $m['nombre'] }}</option>@endforeach</select></label>
@@ -10,11 +10,11 @@
         <button class="bg-azul-800 text-white text-sm font-semibold px-4 py-2 rounded-lg">Filtrar</button>
     </form>
     <div class="grid grid-cols-3 gap-3 mb-4">
-        <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4"><p class="text-[11px] uppercase font-bold text-gray-500">Ventas</p><p class="text-2xl font-bold text-azul-950">{{ $totales->n }}</p></div>
-        <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4"><p class="text-[11px] uppercase font-bold text-gray-500">Total</p><p class="text-2xl font-bold text-azul-950 tabular-nums">{{ $cfg->dinero($totales->total) }}</p></div>
-        <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4"><p class="text-[11px] uppercase font-bold text-gray-500">{{ $cfg->impuesto_nombre }}</p><p class="text-2xl font-bold text-azul-950 tabular-nums">{{ $cfg->dinero($totales->impuesto) }}</p></div>
+        <div class="bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5 p-4"><p class="text-[11px] uppercase font-bold text-gray-500">Ventas</p><p class="text-2xl font-bold text-azul-950">{{ $totales->n }}</p></div>
+        <div class="bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5 p-4"><p class="text-[11px] uppercase font-bold text-gray-500">Total</p><p class="text-2xl font-bold text-azul-950 tabular-nums">{{ $cfg->dinero($totales->total) }}</p></div>
+        <div class="bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5 p-4"><p class="text-[11px] uppercase font-bold text-gray-500">{{ $cfg->impuesto_nombre }}</p><p class="text-2xl font-bold text-azul-950 tabular-nums">{{ $cfg->dinero($totales->impuesto) }}</p></div>
     </div>
-    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
+    <div class="bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5 overflow-x-auto">
         <table class="w-full text-sm">
             <thead><tr class="text-left text-xs uppercase text-gray-500 border-b"><th class="p-3">Número</th><th class="p-3">Fecha</th><th class="p-3">Cliente</th><th class="p-3">Pago</th><th class="p-3 text-right">Total</th><th></th></tr></thead>
             <tbody>

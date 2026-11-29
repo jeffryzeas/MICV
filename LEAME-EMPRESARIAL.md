@@ -1,6 +1,6 @@
 # Mi CV · Interfaz de gestión y envíos directos
 
-Versión **2026.11-empresarial**. Proyecto completo para incorporar a Git y actualizar un VPS. Incluye las correcciones anteriores del QR de Telegram, instalador general, solicitudes por enlace, diseños de CV y PDF temporales.
+Versión **2026.11-empresarial.1**. La corrección visual de esta revisión se explica en [LEAME-RESTAURACION-DASHBOARDS.md](LEAME-RESTAURACION-DASHBOARDS.md). Proyecto completo para incorporar a Git y actualizar un VPS. Incluye las correcciones anteriores del QR de Telegram, instalador general, solicitudes por enlace, diseños de CV y PDF temporales.
 
 ## Actualizar el VPS
 
@@ -19,20 +19,20 @@ Después, recargue el navegador con Ctrl+F5. El ZIP no incluye credenciales, bas
 
 ## Interfaz
 
-Se usa el diseño existente de Mi CV con Laravel Blade, Tailwind, campos, botones y alertas compartidos. Se redujeron los iconos decorativos en títulos, tarjetas de presentación y encabezados. Los iconos funcionales de navegación, editar, eliminar, descargar y enviar se conservan.
+Se usa el diseño existente de Mi CV con Laravel Blade, Tailwind, campos, botones y alertas compartidos. Se conserva la identidad visual original de los dashboards, tarjetas y componentes de formulario. Los iconos de cada acción se presentan junto a su texto.
 
-- Correo a empresas y Telegram: menú **Acciones** con historial, nuevo envío, contactos y configuración según los permisos. Las acciones se presentan como enlaces de texto en un desplegable accesible con teclado.
-- TikTok: menú Acciones para cuentas, alta, captura, salas, comentarios, participantes e informes. Se conserva la auditoría sin generar PDF y el acceso exclusivamente administrativo.
+- Correo a empresas y Telegram: botones visibles para historial, nuevo envío, contactos y configuración según los permisos. Enviar queda destacado arriba a la derecha, sin un desplegable de Acciones.
+- TikTok: botones visibles para cuentas, alta, captura, salas, comentarios, participantes e informes. Se conserva la auditoría sin generar PDF y el acceso exclusivamente administrativo.
 - Solicitudes de CV, cuentas de TikTok, lista privada y proveedores: el acceso inicial muestra el listado; **Registrar** abre el formulario separado y permite regresar.
 - Categorías del punto de venta: alta separada del catálogo de productos. Países y municipios: tablas uniformes con acciones por registro.
-- Dashboard y Mi CV: encabezados sencillos, con información y acciones del usuario.
-- Estilos compartidos para tablas, paneles, títulos, menú Acciones, modo oscuro y pantallas pequeñas.
+- Dashboard y Mi CV: diseño original restaurado, con sus colores, tarjetas, iconos e indicadores de avance.
+- Barra de botones adaptable a pantallas pequeñas, conservando los estilos originales del sistema y el modo oscuro.
 
 ### Alcance de la revisión
 
 Se revisaron las vistas interactivas y los componentes compartidos de Usuarios, Clientes, Correos, Empresas, Gmail, Telegram, Solicitudes, TikTok, Países, Municipios, Cybers, Equipo, Contabilidad, Punto de venta, configuración, documentos, fotos, tarjetas, cartas y el portal Mi CV. Los editores, herramientas y pantallas de configuración conservan sus formularios al entrar; la separación listado/alta corresponde a registros y catálogos.
 
-Se comprobaron en Chromium doce listados y los recorridos de alta separados, submenús, envío directo por ambos canales, registro por Telegram y vista móvil/oscura. No se modificó el diseño interno de los CV, tarjetas, correos impresos ni informes forenses por esta normalización de la interfaz.
+Se comprobaron en Chromium doce listados y los recorridos de alta separados, botones visibles, envío directo por ambos canales, registro por Telegram y vista móvil/oscura. No se modificó el diseño interno de los CV, tarjetas, correos impresos ni informes forenses por esta normalización de la interfaz.
 
 ## Enviar sin borradores
 
@@ -65,4 +65,4 @@ Las pruebas locales usan datos ficticios y adaptadores simulados; no se enviaron
 - Chromium automatizado: **9 pruebas correctas** para envío directo, cancelar/reintentar, errores de destinatario, QR y permisos de campos laborales.
 - Instalador: **4 pruebas correctas** de generación de servicios y programación de limpieza.
 - Vistas Blade, registro de rutas, sintaxis JavaScript y CSS compilados correctamente.
-- Recorrido adicional en navegador: doce listados, altas separadas, desplegables, correo y Telegram con PDF real de Chromium, código de registro por Telegram y revisión móvil/oscura. Las conexiones externas de envío se simularon.
+- Recorrido adicional en navegador: doce listados, altas separadas, botones visibles, correo y Telegram con PDF real de Chromium, código de registro por Telegram y revisión móvil/oscura. Las conexiones externas de envío se simularon.

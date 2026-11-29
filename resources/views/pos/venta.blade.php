@@ -1,4 +1,4 @@
-@php $f = fn ($n) => $cfg->dinero($n); $card = 'bg-white rounded-xl border border-gray-200 shadow-sm'; @endphp
+@php $f = fn ($n) => $cfg->dinero($n); $card = 'bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5'; @endphp
 <x-layout :titulo="'Venta ' . $v->numero" activo="pos-ventas">
     @include('pos._barra')
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">

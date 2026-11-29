@@ -1,7 +1,7 @@
 <x-layout titulo="Mi perfil y contraseña" activo="perfil">
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div class="bg-white rounded-xl shadow p-6">
-            <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"> Mis datos</h2>
+            <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"><x-icono name="user-circle" class="size-[18px] text-oro-500" /> Mis datos</h2>
             <form method="POST" action="{{ route('perfil.update') }}" class="space-y-4">
                 @csrf @method('PUT')
                 <div><label class="block text-xs font-semibold uppercase text-azul-800 mb-1">Usuario</label>
@@ -22,7 +22,7 @@
             </form>
         </div>
         <div class="bg-white rounded-xl shadow p-6">
-            <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"> Cambiar contraseña</h2>
+            <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"><x-icono name="lock" class="size-[18px] text-oro-500" /> Cambiar contraseña</h2>
             <form method="POST" action="{{ route('perfil.password') }}" class="space-y-4">
                 @csrf @method('PUT')
                 <div><label class="block text-xs font-semibold uppercase text-azul-800 mb-1">Contraseña actual</label>

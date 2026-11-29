@@ -12,7 +12,7 @@
     <form method="POST" action="{{ route('admin.legal.update') }}" class="space-y-5">
         @csrf @method('PUT')
         <div class="bg-white rounded-xl shadow p-5 sm:p-6">
-            <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"> Responsable de los datos</h2>
+            <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"><x-icono name="building-2" class="size-[18px] text-oro-500" /> Responsable de los datos</h2>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div class="sm:col-span-1"><label class="{{ $lb }}">Nombre o razón social *</label>
                     <input type="text" name="legal_responsable" value="{{ old('legal_responsable', $cfg->legal_responsable ?: $cfg->nombre_negocio) }}" required maxlength="160" class="{{ $in }}"></div>

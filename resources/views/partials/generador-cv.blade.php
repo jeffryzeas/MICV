@@ -6,7 +6,7 @@
     $correoDestino = $esUsuario ? auth()->user()->email : $cliente->correo;
 @endphp
 <div id="generar-cv" class="bg-white rounded-xl shadow p-4 sm:p-6 mb-5" data-vista="{{ route('cv.vista', $cliente) }}" data-pdf="{{ route('cv.pdf', $cliente) }}" data-word="{{ route('cv.word', $cliente) }}" data-enviar="{{ route('cv.enviar', $cliente) }}">
-    <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"> Currículum en PDF</h2>
+    <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"><x-icono name="file-text" class="size-[18px] text-oro-500" /> Currículum en PDF</h2>
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div class="space-y-4">
             <div>

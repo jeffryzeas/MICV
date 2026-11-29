@@ -4,13 +4,33 @@
     $saludo = $h < 12 ? 'Buenos días' : ($h < 19 ? 'Buenas tardes' : 'Buenas noches');
     $nombreCorto = \Illuminate\Support\Str::of($yo->name)->explode(' ')->first();
     $maxSerie = max(1, max($serieClientes), max($serieCv));
-    $card = 'bg-white rounded-xl border border-gray-200 shadow-sm';
+    $card = 'bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5';
 @endphp
 <x-layout :titulo="$yo->esAdmin() ? 'Dashboard' : 'Panel del Negocio'" activo="dashboard">
 
     {{-- Bienvenida + búsqueda rápida --}}
-    <section class="bg-white border border-gray-200 rounded-lg p-5">
-      <div class="flex flex-wrap items-center justify-between gap-4"><div><h2 class="text-lg font-semibold text-azul-950">{{ $saludo }}, {{ $nombreCorto }}</h2><p class="text-sm text-gray-500 mt-1">{{ ucfirst(now()->locale('es')->isoFormat('dddd D [de] MMMM')) }}</p></div><form action="{{ route('clientes.index') }}" method="GET" class="flex gap-2"><input class="campo" name="q" placeholder="Buscar cliente"><x-ui.button type="submit" variant="secondary">Buscar</x-ui.button></form></div>
+    <section class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-azul-950 via-azul-800 to-[#1d5fa8] text-white p-5 sm:p-7 shadow-lg">
+        <div class="absolute -right-16 -top-20 size-64 rounded-full bg-white/5"></div>
+        <div class="absolute right-24 -bottom-24 size-56 rounded-full bg-oro-500/15"></div>
+        <div class="relative flex flex-col lg:flex-row lg:items-end gap-5 justify-between">
+            <div>
+                <p class="text-white/70 text-sm">{{ ucfirst(now()->locale('es')->isoFormat('dddd D [de] MMMM')) }}</p>
+                <h2 class="text-2xl sm:text-3xl font-bold mt-1">{{ $saludo }}, {{ \Illuminate\Support\Str::title(mb_strtolower($nombreCorto)) }}</h2>
+                <p class="text-white/80 mt-1 text-sm sm:text-base">
+                    @if($yo->esAdmin()) Así va toda la plataforma este mes.
+                    @elseif($yo->cyber) <b class="text-amber-200">{{ $yo->cyber->nombre }}</b> · ¿A quién atendemos hoy?
+                    @endif
+                </p>
+            </div>
+            <form action="{{ route('clientes.index') }}" method="GET" class="w-full lg:w-[420px]">
+                <label for="buscaRapida" class="sr-only">Buscar cliente</label>
+                <div class="flex items-center bg-white rounded-xl p-1.5 shadow-md">
+                    <x-icono name="search" class="size-5 text-gray-400 ml-2.5 shrink-0" />
+                    <input id="buscaRapida" name="q" type="search" placeholder="Buscar por nombre o documento…" class="flex-1 min-w-0 bg-transparent border-0 focus:ring-0 text-gray-800 text-sm px-2.5 py-2">
+                    <button class="bg-oro-500 hover:bg-oro-700 text-white text-sm font-semibold px-4 py-2 rounded-lg">Buscar</button>
+                </div>
+            </form>
+        </div>
     </section>
 
     {{-- Acciones rápidas --}}
@@ -23,7 +43,7 @@
                            : [route('marca.edit'), 'palette', 'Mi marca', 'Logo y colores en los CV', 'from-oro-500 to-amber-600', false],
         ]) as [$url, $ic, $tx, $sub, $grad, $principal])
             <a href="{{ $url }}" class="group {{ $card }} p-4 flex items-center gap-3 hover:-translate-y-0.5 hover:shadow-md transition">
-
+                <span class="size-11 shrink-0 rounded-xl bg-gradient-to-br {{ $grad }} text-white flex items-center justify-center shadow-sm"><i data-lucide="{{ $ic }}" class="size-5"></i></span>
                 <span class="min-w-0"><span class="block font-semibold text-azul-950 text-sm leading-tight">{{ $tx }}</span><span class="block text-xs text-gray-500 truncate">{{ $sub }}</span></span>
                 <x-icono name="chevron-right" class="size-4 text-gray-300 ml-auto group-hover:text-azul-800 hidden sm:block" />
             </a>
@@ -42,7 +62,7 @@
                            : ['send', 'Enviados por correo', $correosMes, 'CV y tarjetas', 'text-pink-700 bg-pink-50'],
         ]) as [$ic, $tx, $n, $sub, $col])
             <div class="{{ $card }} p-4">
-                <div class="flex items-center justify-between"><span class="text-[11px] uppercase font-bold tracking-wide text-gray-500">{{ $tx }}</span></div>
+                <div class="flex items-center justify-between"><span class="text-[11px] uppercase font-bold tracking-wide text-gray-500">{{ $tx }}</span><span class="size-8 rounded-lg {{ $col }} flex items-center justify-center"><i data-lucide="{{ $ic }}" class="size-4"></i></span></div>
                 <div class="text-3xl font-bold text-azul-950 mt-2 tabular-nums">{{ number_format($n) }}</div>
                 <div class="text-xs text-gray-400">{{ $sub }}</div>
             </div>
@@ -53,7 +73,7 @@
         {{-- Últimos clientes --}}
         <section class="{{ $card }} p-4 sm:p-5 xl:col-span-2">
             <div class="flex items-center justify-between mb-3">
-                <h2 class="font-semibold text-azul-950 flex items-center gap-2"> Últimos clientes</h2>
+                <h2 class="font-semibold text-azul-950 flex items-center gap-2"><x-icono name="users" class="size-[18px] text-oro-500" /> Últimos clientes</h2>
                 <a href="{{ route('clientes.index') }}" class="text-xs font-semibold text-azul-800 hover:text-oro-700">Ver todos →</a>
             </div>
             <ul class="divide-y divide-gray-100">
@@ -91,7 +111,7 @@
         <div class="space-y-5">
             {{-- Gráfica de 6 meses --}}
             <section class="{{ $card }} p-4 sm:p-5">
-                <h2 class="font-semibold text-azul-950 flex items-center gap-2 mb-1"> Últimos 6 meses</h2>
+                <h2 class="font-semibold text-azul-950 flex items-center gap-2 mb-1"><x-icono name="chart-column" class="size-[18px] text-oro-500" /> Últimos 6 meses</h2>
                 <div class="flex gap-4 text-[11px] text-gray-500 mb-3"><span class="flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-azul-800"></span>Clientes nuevos</span><span class="flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-oro-500"></span>CV descargados</span></div>
                 <div class="flex items-end gap-2 h-36" role="img" aria-label="Clientes nuevos y CV descargados por mes">
                     @foreach($meses as $i => $m)
@@ -108,7 +128,7 @@
 
             {{-- Cumpleaños --}}
             <section class="{{ $card }} p-4 sm:p-5">
-                <h2 class="font-semibold text-azul-950 flex items-center gap-2 mb-2"> Cumplen años hoy</h2>
+                <h2 class="font-semibold text-azul-950 flex items-center gap-2 mb-2"><x-icono name="cake" class="size-[18px] text-pink-500" /> Cumplen años hoy</h2>
                 @forelse($cumpleaneros as $c)
                     <a href="{{ route('clientes.show', $c) }}" class="flex items-center justify-between py-1.5 text-sm hover:text-azul-800"><span class="truncate">{{ $c->nombreCompleto() }}</span><span class="text-xs text-pink-600 font-semibold shrink-0 ml-2"><x-icono name="cake" class="size-4"/> {{ $c->edad() }}</span></a>
                 @empty
@@ -118,7 +138,7 @@
 
             {{-- Fichas por completar --}}
             <section class="{{ $card }} p-4 sm:p-5">
-                <h2 class="font-semibold text-azul-950 flex items-center gap-2 mb-2"> Fichas por completar</h2>
+                <h2 class="font-semibold text-azul-950 flex items-center gap-2 mb-2"><x-icono name="list-todo" class="size-[18px] text-red-400" /> Fichas por completar</h2>
                 @forelse($porCompletar as $c)
                     <a href="{{ route('clientes.edit', $c) }}" class="flex items-center gap-2 py-1.5 text-sm hover:text-azul-800">
                         <span class="truncate flex-1">{{ $c->nombreCompleto() }}</span>
@@ -133,7 +153,7 @@
 
     @if($yo->esAdmin())
     <section class="{{ $card }} p-4 sm:p-5 mt-5">
-        <h2 class="font-semibold text-azul-950 flex items-center gap-2 mb-4"> Negocios</h2>
+        <h2 class="font-semibold text-azul-950 flex items-center gap-2 mb-4"><x-icono name="building-2" class="size-[18px] text-oro-500" /> Negocios</h2>
         @if($cybers->isEmpty())
             <p class="text-sm text-gray-500">Aún no hay Negocios. <a href="{{ route('admin.cybers.create') }}" class="font-semibold text-azul-800 underline">Registre el primero</a> y luego créele sus usuarios.</p>
         @else

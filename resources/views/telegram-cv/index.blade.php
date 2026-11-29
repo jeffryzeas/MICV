@@ -9,7 +9,6 @@
     <x-form-panel titulo="Historial de envíos" icono="history">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
             <span class="text-sm text-gray-500">{{ $envios->total() }} registros · {{ auth()->user()->esAdmin()?'Todos los usuarios':'Su historial' }}</span>
-            <x-ui.button :href="route('admin.telegram-cv.crear')" icon="plus">Nuevo envío</x-ui.button>
         </div>
         <div class="overflow-x-auto border border-gray-200 rounded-lg" role="region" aria-label="Historial de Telegram" tabindex="0">
             <table class="w-full text-left text-sm">
@@ -26,7 +25,7 @@
                             <td class="px-4 py-4"><x-ui.button :href="route('admin.telegram-cv.ver',$e)" variant="secondary" icon="eye">Ver envío</x-ui.button></td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="px-4 py-10 text-center text-gray-500">No hay envíos preparados.</td></tr>
+                        <tr><td colspan="5" class="px-4 py-10 text-center text-gray-500">No hay envíos registrados.</td></tr>
                     @endforelse
                 </tbody>
             </table>
