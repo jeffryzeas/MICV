@@ -496,6 +496,8 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
                 Route::get('nuevo',[\App\Http\Controllers\CvSolicitudController::class,'nuevo'])->name('nuevo');
                 Route::get('/', [\App\Http\Controllers\CvSolicitudController::class,'index'])->name('index');
                 Route::post('/', [\App\Http\Controllers\CvSolicitudController::class,'crear'])->middleware('throttle:20,1,micv-enlace-crear-')->name('crear');
+                Route::get('recibidas', [\App\Http\Controllers\CvSolicitudController::class,'recibidas'])->name('recibidas');
+                Route::get('{id}/ver', [\App\Http\Controllers\CvSolicitudController::class,'ver'])->whereUuid('id')->name('ver');
                 Route::post('{id}/revocar', [\App\Http\Controllers\CvSolicitudController::class,'revocar'])->whereUuid('id')->name('revocar');
                 Route::post('{id}/descartar', [\App\Http\Controllers\CvSolicitudController::class,'descartar'])->whereUuid('id')->name('descartar');
                 Route::get('{id}/foto', [\App\Http\Controllers\CvSolicitudController::class,'foto'])->whereUuid('id')->name('foto');

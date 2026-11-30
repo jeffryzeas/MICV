@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="{{ asset('css/tema.css') }}?v={{ @filemtime(public_path('css/tema.css')) }}">
 <script src="{{ asset('vendor/lucide.min.js') }}"></script>
 @include('partials.iconos-js')
+<style>@media(max-width:640px){input,select,textarea{font-size:16px!important;min-width:0}form{min-width:0}label{overflow-wrap:anywhere}button[type=submit]{min-height:44px}}</style>
 </head>
 <body class="min-h-screen flex flex-col items-center justify-center p-4" style="background-color:{{ $pri }};">
 <div class="w-full {{ $ancho }}">
@@ -58,12 +59,14 @@
 <script>
 // Ver / ocultar la contraseña y evitar el doble envío de los formularios.
 document.querySelectorAll('input[type=password]').forEach(function (inp) {
+    const icono = inp.parentElement.querySelector('[data-password-icon]');
     const caja = document.createElement('div'); caja.className = 'relative';
     inp.parentNode.insertBefore(caja, inp); caja.appendChild(inp); inp.classList.add('pr-11');
-    const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.setAttribute('aria-label', 'Ver contraseña');
-    b.className = 'absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-gray-700';
+    if (icono) { caja.appendChild(icono); icono.style.top='50%'; icono.style.transform='translateY(-50%)'; icono.style.pointerEvents='none'; }
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Ver contraseña'); b.setAttribute('aria-pressed','false');
+    b.className = 'absolute right-0 top-1/2 -translate-y-1/2 size-11 flex items-center justify-center text-gray-400 hover:text-gray-700';
     b.innerHTML = '<x-icono name="eye" class="size-4" />';
-    b.addEventListener('click', function () { const ver = inp.type === 'password'; inp.type = ver ? 'text' : 'password'; b.innerHTML = '<i data-lucide="' + (ver ? 'eye-off' : 'eye') + '" class="size-4"></i>'; lucide.createIcons(); });
+    b.addEventListener('click', function () { const ver = inp.type === 'password'; inp.type = ver ? 'text' : 'password'; b.setAttribute('aria-pressed',String(ver));b.setAttribute('aria-label',ver?'Ocultar contraseña':'Ver contraseña'); b.innerHTML = '<i data-lucide="' + (ver ? 'eye-off' : 'eye') + '" class="size-4"></i>'; lucide.createIcons(); });
     caja.appendChild(b);
 });
 document.querySelectorAll('form').forEach(function (f) {

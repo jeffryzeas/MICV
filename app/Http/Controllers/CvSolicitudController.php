@@ -55,17 +55,39 @@ class CvSolicitudController extends Controller
         return (int) $r->session()->get('cv_enlace.'.$s->id, 0) > now()->timestamp;
     }
 
-    public function index(Request $r, bool $nuevo=false)
+    public function index(Request $r, bool $nuevo = false)
     {
         $this->staff($r);
         $estado = $r->query('estado');
-        $solicitudes = CvSolicitud::de($r->user())->with(['cyber','creador'])->when($estado === 'pendientes', fn ($q) => $q->whereNotNull('recibido_en')->whereNull('atendida_en')->whereNull('descartada_en'))->latest()->paginate(20)->withQueryString();
+        $base = CvSolicitud::de($r->user());
+        $conteos = ['pendientes' => (clone $base)->whereNotNull('recibido_en')->whereNull('atendida_en')->whereNull('descartada_en')->count(), 'recibidas' => (clone $base)->whereNotNull('recibido_en')->count()];
+        $solicitudes = $base->with(['cyber', 'creador'])->when($estado === 'pendientes', fn ($q) => $q->whereNotNull('recibido_en')->whereNull('atendida_en')->whereNull('descartada_en'))
+            ->when($estado === 'recibidas', fn ($q) => $q->whereNotNull('recibido_en'))
+            ->when($estado === 'disponibles', fn ($q) => $q->whereNull('recibido_en')->whereNull('revocado_en')->where('vence_en', '>', now()))
+            ->latest()->paginate(20)->withQueryString();
         $cybers = $r->user()->esAdmin() ? Cyber::where('activo', true)->orderBy('nombre')->get() : collect();
 
-        return response()->view('solicitudes-cv.index', compact('solicitudes', 'cybers', 'nuevo'))->withHeaders($this->cabeceras());
+        return response()->view('solicitudes-cv.index', compact('solicitudes', 'cybers', 'nuevo', 'conteos'))->withHeaders($this->cabeceras());
     }
 
-    public function nuevo(Request $r) { return $this->index($r,true); }
+    public function recibidas(Request $r)
+    {
+        $r->query->set('estado', 'recibidas');
+
+        return $this->index($r);
+    }
+
+    public function ver(Request $r, string $id)
+    {
+        $s = $this->registro($r, $id);
+
+        return response()->view('solicitudes-cv.ver', ['s' => $s, 'datos' => $s->datos ?? []])->withHeaders($this->cabeceras());
+    }
+
+    public function nuevo(Request $r)
+    {
+        return $this->index($r, true);
+    }
 
     public function crear(Request $r)
     {
@@ -183,7 +205,7 @@ class CvSolicitudController extends Controller
             $s->update(['descartada_en' => now(), 'atendida_por' => $r->user()->id, 'datos' => null, 'foto' => null]);
             DB::afterCommit(fn () => Archivos::borrar($foto));
         });
-        Actividad::registrar('cv_solicitud_descartar','#'.$id);
+        Actividad::registrar('cv_solicitud_descartar', '#'.$id);
 
         return redirect()->route('solicitudes-cv.index')->with('mensaje','Solicitud descartada y datos recibidos eliminados.');
     }

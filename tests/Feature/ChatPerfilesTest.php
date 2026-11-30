@@ -17,7 +17,7 @@ class ChatPerfilesTest extends TestCase
             \App\Http\Middleware\AceptaTerminos::class,
         ]);
     }
-    private function user(string $rol, Cyber $cy = null): User
+    private function user(string $rol, ?Cyber $cy = null): User
     {
         $n = Str::random(8);
         return User::create([

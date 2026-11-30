@@ -1,0 +1,1 @@
+@include('errors._base', ['codigo'=>$codigo??400,'icono'=>'alert-circle','titulo'=>'No se pudo completar la acción','mensaje'=>'Vuelva al módulo para consultar el estado y continuar. Si el problema se repite, comuníquelo a la administración.'])

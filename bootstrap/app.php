@@ -43,7 +43,15 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn() => route("dashboard"));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(["clave_correo", "gmail_clave", "telegram_token", "tg_api_hash", "tg_codigo", "tg_clave"]);
+        $exceptions->shouldRenderJsonWhen(fn(\Illuminate\Http\Request $r, \Throwable $e)=>$r->expectsJson() && !\App\Support\Navegacion::documento($r));
+        $exceptions->respond(fn(\Symfony\Component\HttpFoundation\Response $response)=>\App\Support\Navegacion::respuesta(request(),$response));
+        $exceptions->render(function(\Illuminate\Validation\ValidationException $e,\Illuminate\Http\Request $r){
+            if(!\App\Support\Navegacion::documento($r))return null;
+            return redirect()->to(\App\Support\Navegacion::formulario($r))
+                ->withInput($r->except(array_merge(\App\Support\Navegacion::SECRETOS,['_token'])))
+                ->withErrors($e->validator,$e->errorBag);
+        });
+        $exceptions->dontFlash(\App\Support\Navegacion::SECRETOS);
         // "Página expirada" (419): la página estuvo abierta mucho tiempo o se volvió
         // con el botón Atrás. En vez de la pantalla de error, se vuelve al formulario
         // con un aviso amable y un token nuevo, sin perder lo escrito.
@@ -56,7 +64,7 @@ return Application::configure(basePath: dirname(__DIR__))
             }
             $aviso =
                 "La página estuvo abierta mucho tiempo y se venció por seguridad. Ya la actualizamos: intente de nuevo.";
-            if ($request->expectsJson()) {
+            if ($request->expectsJson() && !\App\Support\Navegacion::documento($request)) {
                 return response()->json(
                     ["message" => $aviso, "token" => csrf_token()],
                     419,
@@ -67,17 +75,9 @@ return Application::configure(basePath: dirname(__DIR__))
                 return redirect()->route("login");
             }
             return redirect()
-                ->back(fallback: url("/"))
+                ->to(\App\Support\Navegacion::formulario($request))
                 ->withInput(
-                    $request->except([
-                        "password",
-                        "password_confirmation",
-                        "actual",
-                        "clave_correo",
-                        "gmail_clave", "telegram_token", "tg_api_hash", "tg_codigo", "tg_clave",
-                        "_token",
-                        "foto",
-                    ]),
+                    $request->except(array_merge(\App\Support\Navegacion::SECRETOS,['_token','foto'])),
                 )
                 ->withErrors(["general" => $aviso]);
         });

@@ -30,7 +30,7 @@ a.b:hover,button.b:hover{background:{{ $sec }}}.l{display:block;margin-top:14px;
     <h1>{{ $titulo }}</h1>
     <p>{!! $mensaje !!}</p>
     <a class="b" href="{{ url('/') }}">Ir al inicio</a>
-    <a class="l" href="javascript:history.back()">← Volver atrás</a>
+    <a class="l" href="{{ $regreso ?? url('/') }}">Volver al módulo</a>
 </div>
 <div class="m">{{ $marcaE }}</div>
 </div>

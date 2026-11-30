@@ -70,6 +70,25 @@ class CvSolicitudTest extends TestCase
         return $this->withSession(['cv_enlace' => [$s->id => now()->addHour()->timestamp]])->post(route('cv-enlace.recibir', $s->token), array_replace($this->datos(), $extra));
     }
 
+    public function test_bandeja_recibida_y_detalle_muestran_la_informacion_enviada(): void
+    {
+        $s = $this->enlace();
+        $s->update(['etiqueta' => 'Solicitud recibida QA']);
+        $this->recibir($s)->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->get(route('solicitudes-cv.recibidas'))->assertOk()->assertSee('Solicitud recibida QA')->assertSee('Ver solicitud');
+        $this->get(route('solicitudes-cv.ver', $s))->assertOk()->assertSee('María')->assertSee('Instituto')->assertSee('Organización de documentos.')->assertSee('Revisar y guardar como cliente');
+        $this->assertSame(0, Cliente::count());
+    }
+
+    public function test_enlace_disponible_explica_como_enviar_y_recibir_y_no_muestra_datos_ajenos(): void
+    {
+        $s = $this->enlace();
+        $this->actingAs($this->admin)->get(route('solicitudes-cv.ver', $s))->assertOk()->assertSee('Abrir formulario')->assertSee('esperando datos');
+        $cy = Cyber::create(['codigo' => 'LECTOR', 'nombre' => 'Negocio lector', 'activo' => true]);
+        $u = $this->usuario('cyber', $cy, ['autoservicio']);
+        $this->actingAs($u)->get(route('solicitudes-cv.ver', $s))->assertNotFound();
+    }
+
     public function test_admin_y_cyber_generan_enlaces_distintos_con_plazo_y_propietario_sin_exponer_token_en_db(): void
     {
         $cy = Cyber::create(['codigo' => 'ENLACE1', 'nombre' => 'Negocio', 'activo' => true]);
@@ -249,9 +268,9 @@ class CvSolicitudTest extends TestCase
     public function test_cliente_y_operador_sin_permiso_no_gestionan_enlaces(): void
     {
         $cy = Cyber::create(['codigo' => 'NOP', 'nombre' => 'Negocio', 'activo' => true]);
-        foreach ([$this->usuario('cliente'), $this->usuario('cyber',$cy,[])] as $u) {
+        foreach ([$this->usuario('cliente'), $this->usuario('cyber', $cy, [])] as $u) {
             $this->actingAs($u)->get(route('solicitudes-cv.index'))->assertForbidden();
-            $this->post(route('solicitudes-cv.crear'),['etiqueta' => 'X', 'minutos' => 30])->assertForbidden();
+            $this->post(route('solicitudes-cv.crear'), ['etiqueta' => 'X', 'minutos' => 30])->assertForbidden();
         }
     }
 }

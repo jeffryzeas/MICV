@@ -3,3 +3,15 @@
 #scv-progress .btn:disabled{opacity:.45;cursor:not-allowed}
 #scv-frame{display:block;width:816px;height:1056px;border:0;transform-origin:top left}
 #scv-dialog::backdrop{background:rgba(0,0,0,.5)}
+.scv-admin,.scv-recibida{min-width:0}.scv-recibida dd{overflow-wrap:anywhere}
+@media(max-width:640px){
+.scv-admin table,.scv-admin tbody,.scv-admin tr,.scv-admin td{display:block;width:100%}
+.scv-admin thead{display:none}.scv-admin tr{padding:12px 0}.scv-admin td{min-width:0!important;padding:8px 14px;white-space:normal}
+.scv-admin td[data-label]:before{content:attr(data-label);display:block;font-size:11px;font-weight:600;color:#64748b;margin-bottom:5px}
+.scv-admin td>div{min-width:0!important}.scv-admin .btn{white-space:normal;max-width:100%}
+#scv-form .campo{font-size:16px}#scv-progress{max-width:100%;scrollbar-width:thin}
+#scv-progress .btn{min-height:44px;font-size:12px}#scv-form [data-scv-step] h3{line-height:1.5}
+.scv-step-actions{position:sticky;bottom:0;background:white;z-index:20;padding:14px 0 calc(14px + env(safe-area-inset-bottom))}
+.scv-step-actions .btn{min-height:44px}.scv-step-actions #scv-step-count{flex-basis:100%;order:3;text-align:center}
+#scv-dialog{max-height:92svh}#scv-dialog header h3{overflow-wrap:anywhere}
+}

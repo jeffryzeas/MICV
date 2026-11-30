@@ -6,3 +6,5 @@
 .au-shell.au-shell-toolbar{grid-template-columns:minmax(0,1fr)}
 .dark .module-toolbar a.btn-sec[aria-current=page]{border-color:#7fb0e8;box-shadow:inset 0 -2px 0 #7fb0e8}
 @media(max-width:640px){.module-toolbar-links{flex-basis:100%;order:2}.module-toolbar-primary{order:1}.module-toolbar .btn{max-width:100%;white-space:normal;text-align:center}}
+/* Controles táctiles: se conserva el diseño de tarjetas y dashboards. */
+@media(max-width:640px){#appMain .campo{font-size:16px;min-width:0}#appMain .btn{min-height:42px}#appMain input[type=date],#appMain input[type=datetime-local]{max-width:100%}}

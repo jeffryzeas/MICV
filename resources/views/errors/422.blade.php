@@ -1,0 +1,1 @@
+@include('errors._base', ['codigo'=>422,'icono'=>'clipboard-check','titulo'=>'Revise los datos del formulario','mensaje'=>'Hay datos que faltan o no son válidos. Vuelva al módulo y revise los campos antes de continuar.'])

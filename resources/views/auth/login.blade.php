@@ -2,15 +2,15 @@
     <form method="POST" action="{{ route('login.iniciar') }}" class="space-y-4">
         @csrf
         <div class="relative">
-            <label class="block text-xs font-semibold uppercase text-gray-500 mb-1">Usuario, correo o Telegram</label>
+            <label for="login-usuario" class="block text-xs font-semibold uppercase text-gray-500 mb-1">Usuario, correo o Telegram</label>
             <x-icono name="user" class="absolute left-3 top-[30px] size-4 text-gray-400" />
-            <input type="text" name="usuario" value="{{ old('usuario') }}" required autofocus autocomplete="username"
+            <input type="text" id="login-usuario" name="usuario" value="{{ old('usuario') }}" required autofocus autocomplete="username" autocapitalize="none" spellcheck="false"
                    class="w-full border border-gray-300 rounded-lg pl-9 pr-3 py-2.5 focus:outline-none focus:border-[#0B3C74] focus:ring-1 focus:ring-[#0B3C74]">
         </div>
         <div class="relative">
-            <label class="block text-xs font-semibold uppercase text-gray-500 mb-1">Contraseña</label>
-            <x-icono name="lock" class="absolute left-3 top-[30px] size-4 text-gray-400" />
-            <input type="password" name="password" required autocomplete="current-password"
+            <label for="login-password" class="block text-xs font-semibold uppercase text-gray-500 mb-1">Contraseña</label>
+            <x-icono name="lock" class="absolute left-3 top-[30px] size-4 text-gray-400" data-password-icon />
+            <input type="password" id="login-password" name="password" required autocomplete="current-password"
                    class="w-full border border-gray-300 rounded-lg pl-9 pr-3 py-2.5 focus:outline-none focus:border-[#0B3C74] focus:ring-1 focus:ring-[#0B3C74]">
         </div>
         <div class="flex items-center justify-between pt-1">

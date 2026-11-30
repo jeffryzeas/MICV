@@ -13,6 +13,7 @@ use App\Services\Recaptcha;
 use App\Services\RegistroTelegram;
 use App\Services\Verificacion;
 use App\Support\AntiBot;
+use App\Support\Navegacion;
 use App\Support\Pais;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -55,19 +56,19 @@ class RegistroController extends Controller
         if (AntiBot::esRobot($request)) {
             Actividad::registrar('robot_bloqueado', 'registro · '.$request->ip());
 
-            return back()->withInput($request->except('password', 'password_confirmation'))->withErrors(['general' => 'No pudimos procesar el formulario. Espere unos segundos e intente de nuevo.']);
+            return redirect()->to(Navegacion::formulario($request))->withInput($request->except('password', 'password_confirmation'))->withErrors(['general' => 'No pudimos procesar el formulario. Espere unos segundos e intente de nuevo.']);
         }
         if ($error = Recaptcha::verificar($request->input('recaptcha_token'), 'registro', ($d['canal'] ?? 'correo') === 'telegram')) {
-            return back()->withInput($request->except('password', 'password_confirmation'))->withErrors(['general' => $error]);
+            return redirect()->to(Navegacion::formulario($request))->withInput($request->except('password', 'password_confirmation'))->withErrors(['general' => $error]);
         }
 
         $canal = $d['canal'] ?? 'correo';
         if ($canal === 'telegram') {
             if (! RegistroTelegram::disponible()) {
-                return back()->withInput($request->except(['password', 'password_confirmation']))->withErrors(['canal' => 'Telegram del sistema no está disponible para verificar registros. Elija correo electrónico.']);
+                return redirect()->to(Navegacion::formulario($request))->withInput($request->except(['password', 'password_confirmation']))->withErrors(['canal' => 'Telegram del sistema no está disponible para verificar registros. Elija correo electrónico.']);
             }
             if (User::where('telegram_telefono_hash', RegistroTelegram::huella($d['telefono_telegram']))->exists()) {
-                return back()->withErrors(['telefono_telegram' => 'Ese número ya tiene una cuenta. Inicie sesión.']);
+                return redirect()->to(Navegacion::formulario($request))->withErrors(['telefono_telegram' => 'Ese número ya tiene una cuenta. Inicie sesión.']);
             }
         }
 
@@ -185,12 +186,12 @@ class RegistroController extends Controller
             });
         } catch (QueryException $e) {
             if (in_array((string) $e->getCode(), ['23000', '23505'], true)) {
-                return back()->withErrors(['codigo' => 'La cuenta ya fue registrada. Inicie sesión.']);
+                return redirect()->to(Navegacion::formulario($request))->withErrors(['codigo' => 'La cuenta ya fue registrada. Inicie sesión.']);
             }
             throw $e;
         }
         if (isset($resultado['error'])) {
-            return back()->withErrors(['codigo' => $resultado['error']]);
+            return redirect()->to(Navegacion::formulario($request))->withErrors(['codigo' => $resultado['error']]);
         }
         $user = $resultado['user'];
         $d = $resultado['datos'];
@@ -225,12 +226,12 @@ class RegistroController extends Controller
         }
         $espera = (int) ceil(Verificacion::ESPERA_REENVIO - $p->enviado_en->diffInSeconds(now()));
         if ($espera > 0) {
-            return back()->withErrors(['codigo' => "Espere $espera segundos para pedir otro código."]);
+            return redirect()->to(Navegacion::formulario($request))->withErrors(['codigo' => "Espere $espera segundos para pedir otro código."]);
         }
         $codigo = (string) random_int(100000, 999999);
         $p->update(['entrega_revision' => (string) Str::uuid(), 'entrega_estado' => null, 'entrega_error' => null, 'codigo' => Hash::make($codigo), 'expira_en' => now()->addMinutes(Verificacion::MINUTOS), 'intentos' => 0, 'enviado_en' => now()]);
 
-        return back()->with($this->enviarCodigo($p, $codigo));
+        return redirect()->to(Navegacion::formulario($request))->with($this->enviarCodigo($p, $codigo));
     }
 
     /** "Me equivoqué de correo": borra el registro en espera y vuelve al formulario. */
@@ -292,7 +293,7 @@ class RegistroController extends Controller
         if ($error = Verificacion::comprobar($u, (string) $request->input('codigo'))) {
             Actividad::registrar('verificacion_fallida', $u->email);
 
-            return back()->withErrors(['codigo' => $error]);
+            return redirect()->to(Navegacion::formulario($request))->withErrors(['codigo' => $error]);
         }
 
         Actividad::registrar('correo_verificado', $u->email);
@@ -307,11 +308,11 @@ class RegistroController extends Controller
             return redirect()->route('dashboard');
         }
         if ($falta = Verificacion::puedeReenviar($u)) {
-            return back()->withErrors(['codigo' => "Espere $falta segundos para pedir otro código."]);
+            return redirect()->to(Navegacion::formulario($request))->withErrors(['codigo' => "Espere $falta segundos para pedir otro código."]);
         }
         $r = Verificacion::enviar($u);
 
-        return back()->with($this->flashEnvio($r));
+        return redirect()->to(Navegacion::formulario($request))->with($this->flashEnvio($r));
     }
 
     protected function flashEnvio(array $r): array

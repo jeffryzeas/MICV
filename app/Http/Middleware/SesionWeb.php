@@ -19,6 +19,7 @@ class SesionWeb extends StartSession
     {
         return parent::handleStatefulRequest($request, $session, function (Request $request) use ($next) {
             $response = $next($request);
+            $response = \App\Support\Navegacion::respuesta($request, $response);
             $request->attributes->set('micv.pagina_html', $response->isSuccessful()
                 && str_contains(strtolower((string) $response->headers->get('Content-Type')), 'text/html'));
 

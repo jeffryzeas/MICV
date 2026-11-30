@@ -23,7 +23,8 @@ class RequiereInstalacion
             $hayUsuarios = User::query()->exists();
         } catch (\Throwable $e) {
             // Sin BD o sin migrar: mensaje claro en vez de un error 500 críptico.
-            return response()->view('errores.sin-bd', ['error' => $e->getMessage()], 503);
+            report($e);
+            return response()->view('errors.503', ['exception'=>null], 503)->header('Cache-Control','no-store');
         }
 
         if (!$hayUsuarios) {

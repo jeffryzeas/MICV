@@ -42,7 +42,7 @@ class NavegacionSesionTest extends TestCase
         $this->getJson(route($ruta))->assertOk()->assertSessionHas('_previous.url', $pagina);
         if ($ruta !== 'chat.lista') {
             // También preserva el regreso cuando un cliente antiguo omite Accept.
-            $this->get(route($ruta))->assertOk()->assertSessionHas('_previous.url', $pagina);
+            $this->get(route($ruta), ['Accept'=>'*/*','Sec-Fetch-Dest'=>'empty'])->assertOk()->assertSessionHas('_previous.url', $pagina);
         }
     }
 
