@@ -31,7 +31,8 @@ class MonitorController extends Controller {
         $nombres=preg_split('/[\s,;]+/u',trim($d[$campo]??''),-1,PREG_SPLIT_NO_EMPTY);$nombres=array_values(array_unique(array_map(fn($v)=>mb_strtolower(ltrim($v,'@')),$nombres)));
         if(count($nombres)>20||collect($nombres)->contains(fn($v)=>!preg_match('/^[a-z0-9_.]{2,24}$/D',$v)))throw ValidationException::withMessages([$campo=>'Escriba hasta 20 @usuarios válidos, uno por línea o separados por comas.']);
         DB::transaction(function()use($cuenta,$nombres){$cuenta=TikTokCuenta::whereKey($cuenta->id)->lockForUpdate()->firstOrFail();$anteriores=$cuenta->salasPublicas();$esperaInicial=$cuenta->fuentes()->exists()?null:$cuenta->reintentar_ms;
-            foreach($cuenta->fuentes()->whereNotIn('usuario',$nombres)->get()as$f){\App\Services\TikTokFuentes::cerrar($cuenta,$f->id,'fuente_retirada',TikTokConsulta::ahora());$f->delete();}
+            $conservar=$nombres?array_values(array_unique([...$nombres,$cuenta->usuario])):[];
+            foreach($cuenta->fuentes()->whereNotIn('usuario',$conservar)->get()as$f){\App\Services\TikTokFuentes::cerrar($cuenta,$f->id,'fuente_retirada',TikTokConsulta::ahora());$f->delete();}
             foreach($nombres as$i=>$usuario){$f=$cuenta->fuentes()->firstOrCreate(['usuario'=>$usuario],['orden'=>$i,'estado'=>$cuenta->monitorear?'pendiente':'inactivo','reintentar_ms'=>$esperaInicial]);if($f->orden!==$i)$f->update(['orden'=>$i]);}
             $cambio=$anteriores!==$nombres;$cuenta->update(['sala_publica_usuario'=>$nombres[0]??null]);
             if($cambio&&$cuenta->monitorear){if($nombres)\App\Services\TikTokFuentes::resumir($cuenta);else $cuenta->update(['estado'=>'pendiente','detalle'=>'Esperando la búsqueda automática desde el perfil.']);}

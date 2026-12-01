@@ -5,6 +5,15 @@ use Illuminate\Support\Facades\DB;
 
 /** Cada conexión tiene estado propio; la cuenta resume todas sus fuentes. */
 class TikTokFuentes {
+ public static function paraCaptura(TikTokCuenta $c): \Illuminate\Support\Collection {
+  $fs=$c->relationLoaded('fuentes')?$c->fuentes:$c->fuentes()->orderBy('orden')->orderBy('id')->get();
+  if($fs->isEmpty()&&!$c->sala_publica_usuario)return $fs;
+  if($fs->isEmpty())$fs->push($c->fuentes()->firstOrCreate(['usuario'=>$c->sala_publica_usuario],['orden'=>0,'estado'=>$c->monitorear?'pendiente':'inactivo','reintentar_ms'=>$c->reintentar_ms]));
+  $principal=$fs->firstWhere('usuario',$c->usuario);
+  if(!$principal){$principal=$c->fuentes()->firstOrCreate(['usuario'=>$c->usuario],['orden'=>0,'estado'=>$c->monitorear?'pendiente':'inactivo','reintentar_ms'=>$c->estado==='limitado'?$c->reintentar_ms:null]);$fs=$fs->push($principal);}
+  // El perfil que se está monitoreando conserva prioridad sobre las alternativas.
+  return $fs->sortBy(fn($f)=>[$f->usuario===$c->usuario?0:1,$f->orden,$f->id])->values();
+ }
  public static function cerrar(TikTokCuenta $c,?int $fuenteId,string $motivo,int $ms,string $estadoLive='interrumpido'): void {
   $q=DB::table('tiktok_sesiones')->where('cuenta_id',$c->id)->whereNull('fin_ms');$fuenteId===null?$q->whereNull('fuente_id'):$q->where('fuente_id',$fuenteId);
   $ids=(clone $q)->pluck('live_id')->unique();$q->update(['fin_ms'=>$ms,'motivo'=>$motivo]);

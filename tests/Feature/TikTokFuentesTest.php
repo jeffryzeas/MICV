@@ -61,12 +61,20 @@ class TikTokFuentesTest extends TestCase {
   $this->assertFalse($c->fresh()->monitorear);$this->assertSame('inactivo',$c->fresh()->estado);
   $this->getJson(route('admin.tiktok.eventos',$c))->assertOk()->assertJsonPath('fuentes.0.etiqueta','Pausado')->assertJsonPath('estado','inactivo');
  }
+ public function test_perfil_principal_se_captura_aunque_haya_alternativas_y_conserva_sus_esperas():void{
+  $c=TikTokCuenta::create(['usuario'=>'jenygonzalezofc','monitorear'=>true,'estado'=>'error']);$otra=$c->fuentes()->create(['usuario'=>'araselis.rodrguez02','orden'=>0,'estado'=>'error']);
+  $fs=\App\Services\TikTokFuentes::paraCaptura($c);$principal=$fs->first();$this->assertSame($c->usuario,$principal->usuario);$this->assertCount(2,$fs);
+  $espera=TikTokConsulta::ahora()+120000;$principal->update(['estado'=>'error','reintentar_ms'=>$espera]);$nuevas=\App\Services\TikTokFuentes::paraCaptura($c->fresh());$this->assertSame($espera,$nuevas->first()->reintentar_ms);$this->assertSame(2,$c->fuentes()->count());
+  $sala='7777777777777777771';$this->inicio($c,$principal,$sala);$this->comentario($c,$principal,$sala,'principal');app(TikTokRegistro::class)->registrar($c,[$this->evento('estado',['estado'=>'error'])],$otra);
+  $this->assertSame('en_live',$c->fresh()->estado);$this->assertSame($c->usuario,TikTokComentario::first()->datos_publicos['usuario_sala']);
+  $this->post(route('admin.tiktok.sala-publica',$c),['salas_publicas'=>'otra_alternativa'])->assertSessionHasNoErrors();$this->assertTrue($c->fuentes()->whereKey($principal->id)->exists());$this->assertSame(1,TikTokComentario::count());
+ }
  public function test_monitor_inicia_dos_fuentes_y_un_offline_no_impide_guardar_la_otra(): void {
-  config(['tiktok.simultaneos'=>2]);$c=$this->cuenta();$this->fuentes($c);$dir=Storage::disk('local')->path('scripts');mkdir($dir,0700,true);$script=$dir.'/fuentes.py';
+  config(['tiktok.simultaneos'=>3]);$c=$this->cuenta();$this->fuentes($c);$dir=Storage::disk('local')->path('scripts');mkdir($dir,0700,true);$script=$dir.'/fuentes.py';
   $offline=json_encode($this->evento('estado',['estado'=>'sin_live']));$inicio=json_encode($this->evento('inicio'));$mensaje=json_encode($this->evento('comentario',['id'=>'dos-activa','autor'=>'persona','texto'=>'Mensaje de la segunda fuente','publico'=>['usuario_sala'=>'dos'] ]));
-  file_put_contents($script,"import sys,time\nif sys.argv[1]=='uno':\n print(".json_encode($offline).",flush=True)\nelse:\n print(".json_encode($inicio).",flush=True)\n print(".json_encode($mensaje).",flush=True)\n time.sleep(10)\n");
-  $factory=new class($script)extends TikTokProceso {public array $llamadas=[];public function __construct(private string $script){}public function crear(string $usuario,?string $salaPublica=null): Process{$this->llamadas[]=[$usuario,$salaPublica];$p=new Process(['/usr/bin/python3',$this->script,$salaPublica]);$p->setTimeout(null);return$p;}};
+  file_put_contents($script,"import sys,time\nif sys.argv[1] in ('uno','perfil_objetivo'):\n print(".json_encode($offline).",flush=True)\nelse:\n print(".json_encode($inicio).",flush=True)\n print(".json_encode($mensaje).",flush=True)\n time.sleep(10)\n");
+  $factory=new class($script)extends TikTokProceso {public array $llamadas=[];public function __construct(private string $script){}public function crear(string $usuario,?string $salaPublica=null): Process{$this->llamadas[]=[$usuario,$salaPublica];$p=new Process(['/usr/bin/python3',$this->script,$salaPublica??$usuario]);$p->setTimeout(null);return$p;}};
   $this->app->instance(TikTokProceso::class,$factory);$this->artisan('micv:tiktok-monitor',['--duracion'=>1])->assertSuccessful();
-  $this->assertSame([[$c->usuario,'uno'],[$c->usuario,'dos']],$factory->llamadas);$this->assertSame(1,TikTokComentario::count());$this->assertSame('dos',TikTokComentario::first()->datos_publicos['usuario_sala']);$this->assertTrue($c->fresh()->monitorear);
+  $this->assertSame([[$c->usuario,null],[$c->usuario,'uno'],[$c->usuario,'dos']],$factory->llamadas);$this->assertSame(1,TikTokComentario::count());$this->assertSame('dos',TikTokComentario::first()->datos_publicos['usuario_sala']);$this->assertTrue($c->fresh()->monitorear);
  }
 }

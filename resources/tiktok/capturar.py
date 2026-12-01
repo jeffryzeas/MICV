@@ -129,12 +129,12 @@ class InfoSalaPublica:
         if not isinstance(data, dict):
             raise InformacionSalaNoDisponible()
         info = data.get("data")
+        if isinstance(info, dict) and (info.get("status") == 4 or (data.get("status_code") == 30003 and str(info.get("message") or "").lower() == "room has finished")):
+            raise UserOfflineError()
         if isinstance(info, dict) and "prompts" in info:
             raise AgeRestrictedError()
         if data.get("status_code", 0) != 0 or not isinstance(info, dict) or len(info) <= 1:
             raise InformacionSalaNoDisponible()
-        if info.get("status") == 4:
-            raise UserOfflineError()
         return info
 
 
@@ -419,6 +419,24 @@ async def conectar_con_comprobacion(client, listo, usuario, solo_comentarios=Fal
                 enviar("perfil", perfil=perfil_publico(perfil))
             if await intentar(perfil, "perfil_publico"):
                 return
+    # El SDK también expone una consulta pública directa de sala por usuario.
+    # Solo se utiliza una sala activa cuyo propietario coincida; una denegación
+    # o un aviso restrictivo no se convierten en una conexión alternativa.
+    client._micv_etapa = "api_sala"
+    try:
+        info = await InfoSalaPublica(client.web)(unique_id=usuario)
+        owner = info.get("owner")
+        if isinstance(owner, dict):
+            alias = str(owner.get("display_id") or owner.get("unique_id") or owner.get("uniqueId") or "").lower()
+            sala = info.get("id_str") or info.get("id")
+            if alias == usuario and type(sala) in (str, int) and info.get("status") == 2:
+                leido = True
+                perfil = dict(owner, uniqueId=alias, roomId=sala)
+                if await intentar(perfil, "api_sala"):
+                    return
+    except (InformacionSalaNoDisponible, json.JSONDecodeError, KeyError, ValueError, TypeError):
+        if listo.is_set() or getattr(client, "_micv_etapa", None) == "firma":
+            raise
     raise SalaNoDeterminada() if leido else PerfilPublicoNoDisponible()
 
 

@@ -8,10 +8,10 @@ use Illuminate\Support\Facades\{File,DB};
 class TikTokMonitor extends Command {
     protected $signature='micv:tiktok-monitor {--duracion=0}';
     protected $description='Captura salas públicas con conexiones y reintentos independientes';
-    public function handle(TikTokRegistro $registro,TikTokProceso $procesos): int {
+    public function handle(TikTokRegistro $registro,TikTokProceso $procesos,\App\Services\TikTokRetransmision $videos): int {
         $dir=config('tiktok.directorio');File::ensureDirectoryExists($dir,0700);
         $lock=fopen($dir.'/monitor.lock','c');if(!$lock||!flock($lock,LOCK_EX|LOCK_NB)){$this->error('Ya hay un capturador activo.');return 1;}
-        $seguir=true;$duracion=max(0,(int)$this->option('duracion'));$fin=$duracion?microtime(true)+$duracion:INF;$hijos=[];$ultimo=0;
+        $seguir=true;$duracion=max(0,(int)$this->option('duracion'));$fin=$duracion?microtime(true)+$duracion:INF;$hijos=[];$ultimo=0;$ultimoVideo=0;
         if(function_exists('pcntl_async_signals')){pcntl_async_signals(true);pcntl_signal(SIGTERM,function()use(&$seguir){$seguir=false;});pcntl_signal(SIGINT,function()use(&$seguir){$seguir=false;});}
         $leer=function($key)use(&$hijos,$registro){
             $h=&$hijos[$key];$h['buffer'].=$h['p']->getIncrementalOutput();$h['p']->clearOutput();if(strlen($h['buffer'])>2*1024*1024)throw new \RuntimeException('El capturador excedió el búfer permitido.');
@@ -43,10 +43,12 @@ class TikTokMonitor extends Command {
             TikTokFuente::whereIn('estado',['en_live','conectando'])->update(['estado'=>'pendiente']);
             TikTokCuenta::where('monitorear',true)->where('estado','en_live')->update(['estado'=>'pendiente']);
             while($seguir&&microtime(true)<$fin){
+                if(time()-$ultimoVideo>=1){$ultimoVideo=time();try{$videos->tick();}catch(\Throwable){/* El adaptador audiovisual no detiene los chats. */}}
                 foreach(array_keys($hijos)as$key){$leer($key);if(!$hijos[$key]['p']->isRunning()){$leer($key);$terminar($key,'proceso_finalizado',true);}}
                 if(time()-$ultimo>=3){
                     $ultimo=time();$trabajos=[];$cuentas=TikTokCuenta::where('monitorear',true)->with(['fuentes'=>fn($q)=>$q->orderBy('orden')->orderBy('id')])->orderBy('id')->get();
                     foreach($cuentas as$c){
+                        $c->setRelation('fuentes',TikTokFuentes::paraCaptura($c));
                         if($c->fuentes->isEmpty())$trabajos['c:'.$c->id]=['c'=>$c,'f'=>null,'src'=>$c->sala_publica_usuario,'espera'=>$c->reintentar_ms??0];
                         else foreach($c->fuentes as$f)$trabajos['f:'.$f->id]=['c'=>$c,'f'=>$f,'src'=>$f->usuario,'espera'=>$f->reintentar_ms??0];
                     }
@@ -56,7 +58,7 @@ class TikTokMonitor extends Command {
                         if(count($hijos)>=config('tiktok.simultaneos'))break;if(isset($hijos[$key])||$t['espera']>TikTokConsulta::ahora())continue;
                         if(!is_executable(config('tiktok.python')))throw new \RuntimeException('Falta el entorno Python. Ejecute bin/instalar-tiktok.sh.');
                         $control=$t['f']??$t['c'];$control->update(['estado'=>'conectando','detalle'=>null,'reintentar_ms'=>null]);
-                        $p=$t['src']?$procesos->crear($t['c']->usuario,$t['src']):$procesos->crear($t['c']->usuario);$p->start();$hijos[$key]=$t+['p'=>$p,'buffer'=>''];TikTokFuentes::resumir($t['c']);
+                        $p=$t['src']&&$t['src']!==$t['c']->usuario?$procesos->crear($t['c']->usuario,$t['src']):$procesos->crear($t['c']->usuario);$p->start();$hijos[$key]=$t+['p'=>$p,'buffer'=>''];TikTokFuentes::resumir($t['c']);
                     }
                     $tmp=$dir.'/estado.tmp';file_put_contents($tmp,json_encode(['ms'=>TikTokConsulta::ahora(),'procesos'=>count($hijos)]),LOCK_EX);chmod($tmp,0600);rename($tmp,$dir.'/estado.json');
                 }
@@ -64,7 +66,7 @@ class TikTokMonitor extends Command {
             }
             return 0;
         }catch(\Throwable $e){$this->error('Capturador detenido: '.$e->getMessage());return 1;}
-        finally{foreach(array_keys($hijos)as$key){$hijos[$key]['p']->stop(3);try{$leer($key);}catch(\Throwable){}$terminar($key,'servicio_detenido');}File::delete($dir.'/estado.json');flock($lock,LOCK_UN);fclose($lock);}
+        finally{$videos->detener();foreach(array_keys($hijos)as$key){$hijos[$key]['p']->stop(3);try{$leer($key);}catch(\Throwable){}$terminar($key,'servicio_detenido');}File::delete($dir.'/estado.json');flock($lock,LOCK_UN);fclose($lock);}
     }
     private function lote(TikTokRegistro $registro,TikTokCuenta $cuenta,array $eventos,?TikTokFuente $fuente=null): void {
         $n=$registro->registrar($cuenta,$eventos,$fuente);

@@ -44,7 +44,7 @@ class TikTokRegistro {
                     $live->refresh();$videos[$live->id]=[$live,is_string($e['video_hls']??null)?$e['video_hls']:null];
                     $live->update(['estado'=>'en_live','terminado_ms'=>null,'ultimo_ms'=>$ms]+(!$live->perfil_inicio?['perfil_inicio'=>$this->perfil(is_array($e['perfil']??null)?$e['perfil']:[])]:[]));
                     $d=is_array($e['deteccion']??null)?$e['deteccion']:[];
-                    if(!$live->deteccion_inicio&&($d['cuenta_consultada']??null)===$c->usuario&&in_array($d['fuente_sala']??null,['sdk','api_usuario','perfil_publico','sala_publica_indicada'],true))$live->update(['deteccion_inicio'=>['cuenta_consultada'=>$c->usuario,'fuente_sala'=>$d['fuente_sala'],'usuario_sala'=>$this->texto($d['usuario_sala']??'',24)?:null,'solo_comentarios'=>($d['solo_comentarios']??false)===true,'participacion_confirmada'=>false,'observado_ms'=>$ms]]);
+                    if(!$live->deteccion_inicio&&($d['cuenta_consultada']??null)===$c->usuario&&in_array($d['fuente_sala']??null,['sdk','api_usuario','api_sala','perfil_publico','sala_publica_indicada'],true))$live->update(['deteccion_inicio'=>['cuenta_consultada'=>$c->usuario,'fuente_sala'=>$d['fuente_sala'],'usuario_sala'=>$this->texto($d['usuario_sala']??'',24)?:null,'solo_comentarios'=>($d['solo_comentarios']??false)===true,'participacion_confirmada'=>false,'observado_ms'=>$ms]]);
                     $perfil=array_key_exists('perfil_objetivo',$e)?$e['perfil_objetivo']:($e['perfil']??[]);
                     $control->update(['estado'=>'en_live','latido_ms'=>TikTokConsulta::ahora(),'detalle'=>null]+($fuente?['sala'=>$sala,'reintentar_ms'=>null]:[]));if(is_array($perfil)&&$perfil)$c->update(['perfil_publico'=>$this->perfil($perfil)]);continue;
                 }

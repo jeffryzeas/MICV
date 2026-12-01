@@ -8,7 +8,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class Navegacion
 {
-    public const SECRETOS = ['password', 'password_confirmation', 'current_password', 'actual', 'clave_correo', 'gmail_clave', 'smtp_password', 'recaptcha_secret_key', 'telegram_token', 'tg_api_hash', 'tg_codigo', 'tg_clave', 'codigo', 'recaptcha_token'];
+    public const SECRETOS = ['password', 'password_confirmation', 'current_password', 'actual', 'clave_correo', 'gmail_clave', 'smtp_password', 'recaptcha_secret_key', 'telegram_token', 'tg_api_hash', 'tg_codigo', 'tg_clave', 'codigo', 'recaptcha_token', 'video_url'];
 
     private static function conservarCabeceras(Response $original, Response $nueva): Response
     {

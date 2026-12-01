@@ -36,7 +36,7 @@ class ResilienciaTest(unittest.TestCase):
     def test_html_ilegible_no_se_presenta_como_sala_ausente(self):
         async def run():
             class Client:
-                web=S(get=AsyncMock(return_value=respuesta(text='<html>Respuesta sin datos</html>')))
+                web=S(get=AsyncMock(return_value=respuesta({'data':{}})))
                 async def connect(self,**kwargs):raise ValueError('respuesta incorrecta')
             with patch('TikTokLive.client.web.routes.fetch_room_id_api.FetchRoomIdAPIRoute.fetch_user_room_data',new=AsyncMock(return_value=[])),redirect_stdout(io.StringIO()):
                 with self.assertRaises(m.PerfilPublicoNoDisponible):await m.conectar_con_comprobacion(Client(),asyncio.Event(),'demo')
@@ -46,6 +46,31 @@ class ResilienciaTest(unittest.TestCase):
         self.assertIsNone(m.usuario_de_perfil_html(html_live('otro'),'demo'))
         self.assertIsNone(m.usuario_de_perfil_html('<script id="SIGI_STATE">'+json.dumps({'__DEFAULT_SCOPE__':[],'UserModule':[]})+'</script>','demo'))
         self.assertIsNone(m.sala_de_perfil({'uniqueId':'otro','roomId':'7777777777777777777'},'demo'))
+
+    def test_sala_finalizada_con_prompts_no_se_clasifica_como_restriccion(self):
+        from TikTokLive.client.errors import UserOfflineError
+        async def run():
+            web=S(params={},get=AsyncMock(return_value=respuesta({'status_code':30003,'data':{'message':'room has finished','prompts':'This LIVE has ended'}})))
+            with self.assertRaises(UserOfflineError):await m.InfoSalaPublica(web)(unique_id='demo')
+        asyncio.run(run())
+
+    def test_api_directa_recupera_sala_solo_del_propietario_solicitado(self):
+        async def run(alias):
+            listo=asyncio.Event();calls=[]
+            class Client:
+                web=S(get=AsyncMock(side_effect=[respuesta(text='Please wait'),respuesta(text='Please wait'),respuesta({'data':{'owner':{'display_id':alias},'id_str':'7777777777777777777','status':2}})]))
+                async def connect(self,**kwargs):
+                    calls.append(kwargs)
+                    if len(calls)==1:raise ValueError('incompatible')
+                    listo.set()
+            c=Client()
+            with patch('TikTokLive.client.web.routes.fetch_room_id_api.FetchRoomIdAPIRoute.fetch_user_room_data',new=AsyncMock(return_value={})),redirect_stdout(io.StringIO()):
+                if alias=='demo':
+                    await m.conectar_con_comprobacion(c,listo,'demo');self.assertEqual(c._micv_fuente_sala,'api_sala');self.assertTrue(calls[-1]['fetch_live_check'])
+                else:
+                    with self.assertRaises(m.PerfilPublicoNoDisponible):await m.conectar_con_comprobacion(c,listo,'demo')
+                    self.assertEqual(len(calls),1)
+        asyncio.run(run('demo'));asyncio.run(run('otro'))
 
     def test_metadatos_vacios_json_invalido_y_http_503_son_opcionales(self):
         async def run():

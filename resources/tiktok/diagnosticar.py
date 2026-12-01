@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Diagnóstico público acotado: no firma WebSockets, no guarda comentarios ni credenciales."""
+import argparse
+import asyncio
+import hashlib
+import importlib.metadata
+import json
+import math
+import platform
+import re
+import time
+from datetime import datetime, timezone
+from html.parser import HTMLParser
+from urllib.parse import urlsplit, urlunsplit
+
+from capturar import EstadoPublicoHTML, usuario_de_perfil_html, sala_de_perfil
+
+SECRETOS = re.compile(r"token|cookie|password|passwd|secret|signature|authorization|session|verifyfp|nonce|x-bogus|x-gnarly|ttwid|mskey|api_hash|access_hash|api[_-]?key|(^|[_-])sign($|[_-])", re.I)
+
+def sanear(valor, nivel=0):
+    if nivel > 8:
+        return '[profundidad limitada]'
+    if isinstance(valor, dict):
+        return {str(k)[:100]: '[oculto]' if SECRETOS.search(str(k)) else sanear(v, nivel+1) for k,v in list(valor.items())[:80]}
+    if isinstance(valor, list):
+        return [sanear(v, nivel+1) for v in valor[:30]]
+    if isinstance(valor, str):
+        if valor.lstrip().startswith(('{','[')):
+            try:
+                anidado=json.loads(valor)
+                if isinstance(anidado,(dict,list)):return {'_json_anidado':sanear(anidado,nivel+1)}
+            except (ValueError,RecursionError):pass
+        def url(m):
+            try:
+                p=urlsplit(m.group(0));return urlunsplit((p.scheme,p.hostname or '',p.path,'[oculto]' if p.query else '', ''))
+            except ValueError:return '[URL omitida]'
+        texto=re.sub(r'https?://[^\s<>"\']+',url,valor,flags=re.I)
+        texto=re.sub(r'(?i)(token|password|cookie|secret|authorization|session|signature|sign|api_hash|access_hash)\s*[:=]\s*[^\r\n,;]+',r'\1=[oculto]',texto)
+        return texto[:2000]
+    if isinstance(valor,float) and not math.isfinite(valor):return '[numero no finito]'
+    return valor if valor is None or isinstance(valor,(bool,int,float)) else '[tipo omitido]'
+
+class TextoHTML(HTMLParser):
+    def __init__(self):super().__init__();self.ignorar=0;self.textos=[]
+    def handle_starttag(self, tag, attrs):
+        if tag in ('script','style'):self.ignorar+=1
+    def handle_endtag(self, tag):
+        if tag in ('script','style'):self.ignorar=max(0,self.ignorar-1)
+    def handle_data(self,data):
+        if not self.ignorar and len(self.textos)<100:self.textos.append(data.strip())
+
+def analizar(respuesta, usuario):
+    cuerpo=respuesta.content
+    d={'http':respuesta.status_code,'bytes':len(cuerpo),'sha256_respuesta':hashlib.sha256(cuerpo).hexdigest(),
+       'cabeceras':{k:respuesta.headers[k][:200] for k in ('content-type','content-length','date','server','retry-after') if k in respuesta.headers},
+       'json_valido':False,'perfil_coincide':False,'sala_detectada':False}
+    if len(cuerpo)>2*1024*1024:
+        return d|{'resultado':'respuesta_demasiado_grande','mensaje':'No se interpreta un cuerpo de más de 2 MiB.'}
+    try:
+        data=respuesta.json();d['json_valido']=True;d['json']=sanear(data)
+        vista=json.dumps(d['json'],ensure_ascii=True,allow_nan=False)
+        if len(vista)>30000:d['json']={'vista_previa':vista[:30000],'recortado':True}
+        if isinstance(data,dict):
+            info=data.get('data');perfil=info.get('user') if isinstance(info,dict) else None
+            if isinstance(perfil,dict):
+                d['perfil_coincide']=str(perfil.get('uniqueId')or'').lower()==usuario
+                d['sala_detectada']=d['perfil_coincide'] and bool(sala_de_perfil(perfil,usuario))
+                room=info.get('liveRoom')if isinstance(info.get('liveRoom'),dict)else{}
+                d['estado_sala_declarado']=room.get('status',perfil.get('status'))
+            if isinstance(info,dict) and isinstance(info.get('owner'),dict):
+                owner=info['owner'];alias=str(owner.get('display_id')or owner.get('unique_id')or owner.get('uniqueId')or'').lower()
+                d['perfil_coincide']=alias==usuario
+                d['sala_detectada']=d['perfil_coincide'] and bool(re.fullmatch(r'[1-9][0-9]{4,39}',str(info.get('id_str')or info.get('id')or''))) and info.get('status')==2
+    except (ValueError,UnicodeError) as exc:
+        d['error_json']={'clase':type(exc).__name__,'mensaje':getattr(exc,'msg','No se pudo interpretar JSON'),'linea':getattr(exc,'lineno',None),'columna':getattr(exc,'colno',None),'posicion':getattr(exc,'pos',None)}
+        texto=respuesta.text
+        estado=EstadoPublicoHTML();estado.feed(texto)
+        d['estados_html']=len(estado.estados)
+        d['claves_estado']=[[str(k)[:80]for k in list(v)[:15]]for v in estado.estados if isinstance(v,dict)][:3]
+        perfil=usuario_de_perfil_html(texto,usuario);d['perfil_coincide']=bool(perfil);d['sala_detectada']=bool(sala_de_perfil(perfil,usuario))
+        visible=TextoHTML();visible.feed(texto);d['texto_html']=sanear(' '.join(visible.textos))[:1500]
+        d['indicios_verificacion']=any(v in texto.lower()for v in ('captcha_verify_container','secsdk-captcha-wrapper','verify to continue','access denied'))
+    if respuesta.status_code in (401,403):d['resultado']='acceso_denegado';d['mensaje']='El servidor rechazó esta consulta. No se interpreta como perfil privado.'
+    elif respuesta.status_code==429:d['resultado']='limitado';d['mensaje']='El servidor solicitó reducir las peticiones; revise Retry-After.'
+    elif respuesta.status_code>=400:d['resultado']='error_http';d['mensaje']='La consulta devolvió un error HTTP.'
+    elif d.get('estado_sala_declarado')==4:d['resultado']='sala_finalizada_segun_api';d['mensaje']='La API devolvió una sala propia con estado finalizado. No confirma en qué sala podría estar participando ahora como invitado.'
+    elif d['sala_detectada']:d['resultado']='sala_publicada';d['mensaje']='La respuesta publica una sala asociada al usuario; aún no se ha comprobado el chat.'
+    elif not d['json_valido'] and not d['perfil_coincide']:d['resultado']='html_sin_perfil';d['mensaje']='Se recibió HTML sin un perfil legible. HTTP 200 no confirma que se haya recibido la página de LIVE.'
+    else:d['resultado']='sin_sala_confirmada';d['mensaje']='La respuesta no permite confirmar una sala activa para este usuario.'
+    return d
+
+def emitir(tipo,**d):
+    print(json.dumps({'v':1,'tipo':tipo,'utc':datetime.now(timezone.utc).isoformat(),**d},ensure_ascii=True,allow_nan=False),flush=True)
+
+async def diagnosticar(usuario, incluir_video_interno=False):
+    from TikTokLive import TikTokLiveClient
+    from TikTokLive.client.web.web_settings import WebDefaults
+    c=TikTokLiveClient(unique_id=usuario)
+    emitir('inicio',usuario=usuario,python=platform.python_version(),tiktoklive=importlib.metadata.version('TikTokLive'),consultas=4,
+           parametros_base={k:c.web.params[k]for k in ('aid','app_name','device_platform','app_language','browser_language','region')if k in c.web.params})
+    consultas=[('perfil_html',f'https://www.tiktok.com/@{usuario}',{}),('live_html',f'https://www.tiktok.com/@{usuario}/live',{}),
+               ('api_usuario',WebDefaults.tiktok_app_url+'/api-live/user/room/',{'uniqueId':usuario,'sourceType':54}),
+               ('api_sala',WebDefaults.tiktok_webcast_url+'/room/info_by_user/',{'unique_id':usuario})]
+    try:
+        for etapa,url,parametros in consultas:
+            emitir('consulta',etapa=etapa,url=url,parametros=parametros);inicio=time.monotonic()
+            try:
+                r=await asyncio.wait_for(c.web.get(url=url,extra_params=parametros,base_params=etapa.startswith('api_')),8)
+                datos=analizar(r,usuario)
+            except Exception as exc:
+                datos={'resultado':'error_cliente','mensaje':'La consulta no terminó. Revise la clase de error y la conectividad del VPS.','error':{'clase':type(exc).__name__}}
+            emitir('respuesta',etapa=etapa,duracion_ms=round((time.monotonic()-inicio)*1000),**datos)
+            if incluir_video_interno and datos.get('json_valido') and datos.get('http')==200:
+                from traer_video import extraer_flv
+                fuentes=extraer_flv(r.json())
+                if fuentes:emitir('fuentes_video_internas',etapa=etapa,fuentes=fuentes)
+            if datos.get('http') in (401,403,429):
+                emitir('fin',interrumpido=True,mensaje='La comprobación se detuvo para respetar la denegación o el límite del servidor.');return
+        emitir('fin',interrumpido=False,mensaje='Comprobación terminada. No se abrió un WebSocket ni se modificó la captura.')
+    finally:
+        await c.web.close()
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('usuario');p.add_argument('--incluir-video-interno',action='store_true',help=argparse.SUPPRESS);a=p.parse_args();usuario=a.usuario.lower().lstrip('@')
+    if not re.fullmatch(r'[a-z0-9_.]{2,24}',usuario):p.error('Usuario no válido')
+    try:asyncio.run(diagnosticar(usuario,a.incluir_video_interno))
+    except Exception as e:emitir('fallo',mensaje='No se pudo iniciar la comprobación.',clase=type(e).__name__)

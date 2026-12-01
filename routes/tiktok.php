@@ -2,6 +2,13 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\TikTok\MonitorController as T;
 Route::prefix('admin/tiktok')->name('admin.tiktok.')->middleware('rol:admin')->group(function(){
+    $V=\App\Http\Controllers\Admin\TikTok\FlvController::class;
+    Route::post('video-flv',[$V,'crear'])->name('flv.crear')->middleware('throttle:5,1,micv-flv-');
+    Route::post('video-flv/{id}/activar',[$V,'activar'])->name('flv.activar')->whereUuid('id')->middleware('throttle:5,1,micv-flv-');
+    Route::post('video-flv/{id}/detener',[$V,'detener'])->name('flv.detener')->whereUuid('id');
+    Route::get('video-flv/{id}/estado',[$V,'estado'])->name('flv.estado')->whereUuid('id');
+    Route::get('video-flv/{id}/index.m3u8',[$V,'manifiesto'])->name('flv.manifiesto')->whereUuid('id');
+    Route::get('video-flv/{id}/{archivo}',[$V,'segmento'])->name('flv.segmento')->whereUuid('id')->where('archivo','seg-\d{6}\.ts');
     Route::get('nuevo',[T::class,'nuevo'])->name('nuevo');
     Route::get('/',[T::class,'index'])->name('index');
     Route::get('telegram',[\App\Http\Controllers\Admin\TikTok\TelegramController::class,'index'])->name('telegram.index');
@@ -14,6 +21,8 @@ Route::prefix('admin/tiktok')->name('admin.tiktok.')->middleware('rol:admin')->g
     Route::post('cuentas/{cuenta}/lives/{live}/exportar',[T::class,'exportarLive'])->name('exportar-live')->middleware('throttle:10,1');
     Route::get('cuentas/{cuenta}/avatar',[T::class,'avatar'])->name('avatar')->middleware('throttle:60,1');
     Route::get('cuentas/{cuenta}/auditoria',[\App\Http\Controllers\Admin\TikTok\AuditoriaController::class,'index'])->name('auditoria');
+    Route::get('cuentas/{cuenta}/diagnostico',[\App\Http\Controllers\Admin\TikTok\DiagnosticoController::class,'index'])->name('diagnostico');
+    Route::post('cuentas/{cuenta}/diagnostico',[\App\Http\Controllers\Admin\TikTok\DiagnosticoController::class,'ejecutar'])->name('diagnostico.ejecutar')->middleware('throttle:3,1,micv-tt-diagnostico-');
     Route::get('cuentas/{cuenta}/registros/{comentario}',[\App\Http\Controllers\Admin\TikTok\AuditoriaController::class,'registro'])->name('registro');
     Route::get('cuentas/{cuenta}',[T::class,'cuenta'])->name('cuenta');
     Route::post('cuentas/{cuenta}/sala-publica',[T::class,'salaPublica'])->name('sala-publica')->middleware('throttle:guardar');

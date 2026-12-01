@@ -42,7 +42,7 @@ class TikTokMonitorTest extends TestCase {
     public function test_monitor_envia_usuario_objetivo_y_fuente_publica_al_proceso(): void {
         $c=$this->cuenta();$c->update(['sala_publica_usuario'=>'sala_publica']);
         $factory=new class extends TikTokProceso{public array $llamadas=[];public function crear(string $usuario,?string $salaPublica=null): Process{$this->llamadas[]=[$usuario,$salaPublica];$p=new Process(['/usr/bin/python3','-c','pass']);$p->setTimeout(null);return$p;}};
-        $this->app->instance(TikTokProceso::class,$factory);$this->artisan('micv:tiktok-monitor',['--duracion'=>1])->assertSuccessful();$this->assertSame([[$c->usuario,'sala_publica']],$factory->llamadas);
+        $this->app->instance(TikTokProceso::class,$factory);$this->artisan('micv:tiktok-monitor',['--duracion'=>1])->assertSuccessful();$this->assertSame([[$c->usuario,null],[$c->usuario,'sala_publica']],$factory->llamadas);
         $comando=(new TikTokProceso)->crear($c->usuario,'sala_publica')->getCommandLine();$this->assertStringContainsString('--sala-publica',$comando);$this->assertStringContainsString('sala_publica',$comando);
     }
     public function test_solo_admin_accede_a_todas_las_rutas_y_menu(): void {
