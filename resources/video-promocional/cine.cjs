@@ -18,7 +18,7 @@ function fondo(escena, indice, total, marca) {
     .pie{position:absolute;top:1715px;left:84px;right:158px;display:flex;justify-content:space-between;color:#94acbf;font-size:16px}.pista{position:absolute;top:1770px;left:84px;width:840px;height:3px;border-radius:2px;background:#ffffff16}.pista i{display:block;width:${(indice+1)/total*100}%;height:3px;background:#d8bc80;border-radius:2px}
     .cine{position:absolute;left:84px;top:1830px;color:#547083;font-size:11px;letter-spacing:3px}
     </style><body><div class="circulo"></div><div class="marca">${logo}<span>${escapar(marca.nombre)}</span><span class="dominio">${escapar(marca.dominio)}</span></div><div class="linea"></div><div class="numero">${String(indice+1).padStart(2,'0')}</div>
-    <div class="subtitulos"></div><div class="voz">GUÍA PASO A PASO</div><div class="pie"><span>Perfil y foto ficticios · Demostración</span><span>${String(indice+1).padStart(2,'0')} / ${total}</span></div><div class="pista"><i></i></div><div class="cine">${escena.modo === 'fin' && marca.motorSeleccionado === 'pocket' ? 'NARRACIÓN SINTÉTICA · KYUTAI / POCKET TTS · CC BY 4.0' : 'UNA HISTORIA PROFESIONAL EMPIEZA CON USTED'}</div></body></html>`;
+    <div class="subtitulos"></div><div class="voz">${marca.tipo==='oferta_gratis'?'SU CURRÍCULUM GRATIS':'GUÍA PASO A PASO'}</div><div class="pie"><span>Perfil y foto ficticios · Demostración</span><span>${String(indice+1).padStart(2,'0')} / ${total}</span></div><div class="pista"><i></i></div><div class="cine">${escena.modo === 'fin' && marca.motorSeleccionado === 'pocket' ? 'NARRACIÓN SINTÉTICA · KYUTAI / POCKET TTS · CC BY 4.0' : 'UNA HISTORIA PROFESIONAL EMPIEZA CON USTED'}</div></body></html>`;
 }
 function dispositivo(escena, captura) {
     const papel=esPapel(escena);

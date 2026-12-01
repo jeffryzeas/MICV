@@ -190,6 +190,8 @@ class Menu
                         "icon" => "package",
                         "label" => "Productos e inventario",
                     ],
+                    ['id'=>'pos-etiquetas','url'=>route('pos.etiquetas'),'icon'=>'scan-barcode','label'=>'Etiquetas de productos'],
+                    ['id'=>'pos-conteos','url'=>route('pos.conteos.index'),'icon'=>'clipboard-check','label'=>'Conteos de inventario'],
                     [
                         "id" => "pos-compras",
                         "url" => route("pos.compras"),
@@ -220,6 +222,7 @@ class Menu
 
         if ($u->esAdmin()) {
             $items = array_merge($items, [
+                ['id'=>'monitoreo','url'=>route('admin.monitoreo.index'),'icon'=>'activity','label'=>'Monitoreo del VPS'],
                 ['id'=>'telegram-cv','url'=>route('admin.telegram-cv.index'),'icon'=>'smartphone','label'=>'Telegram del sistema'],
                 ['id'=>'tiktok','url'=>route('admin.tiktok.index'),'icon'=>'radio','label'=>'TikTok · Lives y comentarios'],
                 ['id'=>'supervision','url'=>route('admin.chat.supervision'),'icon'=>'shield-check','label'=>'Supervisión de mensajes'],
@@ -375,6 +378,8 @@ class Menu
             "pos-caja" => "pos.caja",
             "pos-ventas" => "pos.ventas",
             "pos-productos" => "pos.productos",
+            "pos-etiquetas" => "pos.productos",
+            "pos-conteos" => "pos.ajustar",
             "pos-compras" => "pos.compras",
             "pos-proveedores" => "pos.proveedores",
             "pos-reportes" => "pos.reportes",

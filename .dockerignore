@@ -1,0 +1,16 @@
+.git
+.env
+.env.*
+!.env.example
+infra/.env
+node_modules
+vendor
+storage
+bootstrap/cache/*.php
+referencias
+tests
+.cache
+database/*.sqlite*
+*.zip
+*.log
+**/__pycache__

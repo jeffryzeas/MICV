@@ -17,6 +17,28 @@ use Tests\TestCase;
 
 class VideoPromocionalTest extends TestCase
 {
+    public function test_oferta_gratis_permite_registro_cerrado_y_conserva_tutorial():void{
+        $carpeta=storage_path('framework/testing/'.Str::uuid());$this->app->useStoragePath($carpeta);
+        try{
+            Queue::fake();Configuracion::actual()->update(['registro_abierto'=>false]);$a=$this->cuenta('ADMIN-OFERTA','admin');$this->actingAs($a);
+            $videos=app(VideosPromocionales::class);$previo=(string)Str::uuid();$videos->actualizar($a->id,$previo,'listo');
+            $this->get(route('admin.video-promocional.index',['tipo'=>'oferta_gratis']))->assertOk()->assertSee('CV gratis')->assertSee('promotor');
+            $this->post(route('admin.video-promocional.store'),['tipo'=>'oferta_gratis','promotor'=>'Jeffry','contacto'=>'Contacto público'])->assertRedirect(route('admin.video-promocional.index',['tipo'=>'oferta_gratis']));
+            Queue::assertPushed(GenerarVideoPromocional::class,fn($j)=>$j->opciones['tipo']==='oferta_gratis'&&$j->opciones['contacto']==='Contacto público');
+            $oferta=$videos->ultimo($a->id,'oferta_gratis');$this->assertSame(5,$oferta['escenas']);$this->assertSame($previo,$videos->ultimo($a->id,'tutorial')['id']);
+            $this->post(route('admin.video-promocional.store'),['tipo'=>'oferta_gratis','promotor'=>'Jeffry','contacto'=>'Contacto público'])->assertRedirect();Queue::assertPushed(GenerarVideoPromocional::class,1);
+            $videos->actualizar($a->id,$oferta['id'],'listo');File::put($videos->carpeta($a->id,$oferta['id']).'/video.mp4','fixture');
+            $this->get(route('admin.video-promocional.archivo',[$oferta['id'],'descargar'=>1]))->assertDownload('Mi-CV-Servicio-Gratis.mp4');
+        }finally{File::deleteDirectory($carpeta);}
+    }
+    public function test_escenas_oferta_con_foto_no_requieren_registro_y_usar_contacto_validado():void{
+        Storage::fake(Archivos::DISCO);Configuracion::actual()->update(['registro_abierto'=>false]);$this->actingAs($this->cuenta('ADMIN-GRATIS','admin'));
+        $carpeta=storage_path('framework/testing/cine-'.Str::uuid());File::ensureDirectoryExists($carpeta);
+        try{$m=new \ReflectionMethod(VideoPromocional::class,'prepararEscenas');$d=$m->invoke(app(VideoPromocional::class),$carpeta,['tipo'=>'oferta_gratis','promotor'=>'Jeffry','contacto'=>'Escríbame aquí']);
+            $this->assertCount(5,$d['escenas']);$this->assertSame('Escríbame aquí',$d['escenas'][4]['subtitulo']);$this->assertStringContainsString('foto-wrap',File::get($carpeta.'/curriculum.html'));
+            $this->assertSame([],Storage::disk(Archivos::DISCO)->allFiles('videos-promocionales'));
+        }finally{File::deleteDirectory($carpeta);}
+    }
     use RefreshDatabase;
 
     public function test_programa_una_sola_generacion_por_administrador(): void

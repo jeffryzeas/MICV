@@ -35,9 +35,10 @@ class TikTokVideo
     }
     public function estado(TikTokCuenta $cuenta,?TikTokLive $live): array
     {
-        if($cuenta->sala_publica_usuario)return ['disponible'=>false,'url'=>null,'mensaje'=>'Modo solo comentarios: no se solicita señal de video.'];
-        $disponible=$live&&$this->activo($cuenta,$live)&&$this->fuente($live);
-        return ['disponible'=>(bool)$disponible,'url'=>$disponible?route('admin.tiktok.video',[$cuenta,$live]):null,
+        if($cuenta->sala_publica_usuario)return ['disponible'=>false,'url'=>null,'diagnostico'=>null,'mensaje'=>'Modo solo comentarios: no se solicita señal de video.'];
+        $fuente=$live?$this->fuente($live):null;
+        $disponible=$live&&$this->activo($cuenta,$live)&&$fuente;
+        return ['disponible'=>(bool)$disponible,'url'=>$disponible?route('admin.tiktok.video',[$cuenta,$live,'v'=>substr(hash('sha256',$fuente),0,16)]):null,'diagnostico'=>$live?route('admin.tiktok.video.diagnostico',[$cuenta,$live]):null,
             'mensaje'=>$disponible?'Señal pública disponible. Pulse Reproducir para verla.':($live&&$this->activo($cuenta,$live)?'TikTok no entregó una señal HLS pública compatible. Puede abrir el LIVE en TikTok; la captura de comentarios continúa.':'La reproducción estará disponible cuando se conecte a un LIVE público compatible.')];
     }
     protected function resolver(string $host): array {return dns_get_record($host,DNS_A|DNS_AAAA)?:[];}
@@ -57,7 +58,7 @@ class TikTokVideo
     private function contenido(string $url,?string $rango,int $maximo=16777216): array
     {
         abort_unless($this->urlValida($url)&&extension_loaded('curl'),502,'El servidor no admite este origen de video.');
-        $headers=['Accept'=>'*/*','User-Agent'=>'MiCV-PublicLive/1.0'];if($rango)$headers['Range']=$rango;
+        $headers=['Accept'=>'*/*','User-Agent'=>'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36','Referer'=>'https://www.tiktok.com/','Origin'=>'https://www.tiktok.com'];if($rango)$headers['Range']=$rango;
         try{
             for($salto=0;$salto<=2;$salto++){
                 abort_unless($this->urlValida($url),502,'El origen de video no es compatible.');
@@ -86,6 +87,15 @@ class TikTokVideo
         return response($bytes,200,['Content-Type'=>$tipo,'Cache-Control'=>'private, max-age=300','Referrer-Policy'=>'no-referrer']);
     }
     public function eliminar(array $ids): void {foreach($ids as$id)File::delete(config('tiktok.directorio').'/reproduccion/'.(int)$id.'.enc');}
+    public function diagnostico(TikTokCuenta $cuenta,TikTokLive $live): array
+    {
+        if(!$this->activo($cuenta,$live)||!($url=$this->fuente($live)))return ['ok'=>false,'codigo'=>'sin_senal','mensaje'=>'No hay una señal pública activa. La captura de comentarios puede continuar sin video.'];
+        try{
+            [$bytes,,,$contentRange,$origen]=$this->contenido($url,null,262144);
+            $manifiesto=$this->manifiesto($bytes,$origen,$cuenta,$live);
+            return ['ok'=>true,'codigo'=>'hls_recibido','mensaje'=>'El VPS recibió un manifiesto HLS válido. Pulse Reproducir; si no llegan imágenes, el códec o los segmentos pueden no estar disponibles para este navegador.'];
+        }catch(HttpException $e){return ['ok'=>false,'codigo'=>'origen_no_disponible','mensaje'=>$e->getMessage()?:'No se pudo leer la señal pública desde el VPS.'];}
+    }
     private function manifiesto(string $texto,string $base,TikTokCuenta $cuenta,TikTokLive $live): string
     {
         abort_if(strlen($texto)>262144||!str_starts_with(ltrim($texto), '#EXTM3U'),502,'La señal no contiene un manifiesto HLS válido.');

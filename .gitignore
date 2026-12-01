@@ -35,3 +35,6 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .venv/
+
+# Credenciales del despliegue Docker (clave persistente de cifrado)
+/infra/.env

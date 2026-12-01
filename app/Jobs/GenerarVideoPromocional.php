@@ -19,10 +19,12 @@ class GenerarVideoPromocional implements ShouldQueue
     public int $tries = 1;
 
     public bool $failOnTimeout = true;
+    public array $opciones=[];
 
-    public function __construct(public int $usuario, public string $id)
+    public function __construct(public int $usuario, public string $id,array $opciones=[])
     {
         $this->onConnection(VideoPromocional::COLA);
+        $this->opciones=$opciones;
         $this->onQueue(VideoPromocional::COLA);
     }
 
@@ -38,7 +40,7 @@ class GenerarVideoPromocional implements ShouldQueue
         $videos->actualizar($this->usuario, $this->id, 'procesando');
         $carpeta = $videos->carpeta($this->usuario, $this->id);
         $temporal = $carpeta.'/video-temporal.mp4';
-        $motor->generar($temporal);
+        if($this->opciones)$motor->generar($temporal,$this->opciones);else $motor->generar($temporal);
         if (! File::move($temporal, $carpeta.'/video.mp4')) {
             throw new RuntimeException('No se pudo publicar el archivo MP4.');
         }

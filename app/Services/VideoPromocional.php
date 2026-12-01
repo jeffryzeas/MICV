@@ -22,13 +22,13 @@ class VideoPromocional
 
     public const ORIGEN_CAPTURA = 'http://micv-video.test';
 
-    public function generar(string $salida): void
+    public function generar(string $salida,array $opciones=[]): void
     {
         $carpeta = dirname($salida).'/render';
         File::ensureDirectoryExists($carpeta, 0700);
 
         try {
-            $datos = $this->prepararEscenas($carpeta);
+            $datos = $this->prepararEscenas($carpeta,$opciones);
             Nodo::correr(resource_path('video-promocional/generar.cjs'), [], 540, json_encode(
                 $datos + [
                     'carpeta' => $carpeta,
@@ -56,10 +56,11 @@ class VideoPromocional
         }
     }
 
-    private function prepararEscenas(string $carpeta): array
+    private function prepararEscenas(string $carpeta,array $opciones=[]): array
     {
         $configuracion = Configuracion::actual();
-        if (! $configuracion->registro_abierto) {
+        $oferta=($opciones['tipo']??'tutorial')==='oferta_gratis';
+        if (! $oferta && ! $configuracion->registro_abierto) {
             throw new RuntimeException('El registro público está cerrado.');
         }
 
@@ -158,7 +159,8 @@ class VideoPromocional
             $this->guardarEscena($carpeta, 'curriculum', 'cv.pro', $datosCv);
             $this->guardarEscena($carpeta, 'vista-curriculum', 'cv.pro', $datosCv + ['modoPantalla' => true]);
 
-            return [
+            $datos = [
+                'tipo'=>$oferta?'oferta_gratis':'tutorial',
                 'nombre' => $configuracion->nombre_negocio ?: 'Mi CV',
                 'dominio' => $dominio,
                 'logo' => $logo,
@@ -183,6 +185,19 @@ class VideoPromocional
                     ['archivo' => 'curriculum', 'modo' => 'fin', 'capitulo' => 'SU SIGUIENTE OPORTUNIDAD', 'titulo' => 'Su próximo paso empieza hoy', 'subtitulo' => $dominio, 'detalle' => 'CREE SU CUENTA · HAGA SU CV', 'voz' => 'Una buena presentación puede abrir una conversación. Prepare su currículum, manténgalo actualizado y dé el siguiente paso con confianza.'],
                 ],
             ];
+            if($oferta){
+                $promotor=trim((string)($opciones['promotor']??$configuracion->nombre_negocio));
+                $contacto=trim((string)($opciones['contacto']??$dominio));
+                $datos['nombre']=$promotor?:$datos['nombre'];
+                $datos['escenas']=[
+                    ['archivo'=>'curriculum','modo'=>'hero','capitulo'=>'SERVICIO GRATUITO','titulo'=>'Yo le preparo su CV gratis','subtitulo'=>'Un currículum claro, profesional y listo para enviar.','detalle'=>'SU EXPERIENCIA MERECE DESTACAR','voz'=>'¿Busca trabajo y necesita un currículum? Yo le preparo su ce uve gratis, con una presentación clara y profesional.'],
+                    ['archivo'=>'curriculum','modo'=>'vista','capitulo'=>'ATENCIÓN PERSONAL','titulo'=>'Usted pone su historia','subtitulo'=>'Comparta sus datos, estudios y experiencia.','detalle'=>'PASO A PASO, CON ACOMPAÑAMIENTO','voz'=>'Compártame sus datos de contacto, sus estudios y su experiencia. Si es su primer empleo, también podemos preparar su perfil.'],
+                    ['archivo'=>'curriculum','modo'=>'vista','capitulo'=>'DISEÑO A SU MEDIDA','titulo'=>'Un diseño que le represente','subtitulo'=>'Con foto opcional, colores y una lectura ordenada.','detalle'=>'DATOS REVISADOS · INFORMACIÓN VERDADERA','voz'=>'Le ayudo a elegir un diseño y ordenar la información. Su foto es opcional. Revisamos los datos para presentar su experiencia con claridad.'],
+                    ['archivo'=>'curriculum','modo'=>'hero','capitulo'=>'LISTO PARA COMPARTIR','titulo'=>'Su currículum en PDF','subtitulo'=>'Para enviar por correo o compartir con una empresa.','detalle'=>'SIN COBRO POR PREPARAR SU CV','voz'=>'Reciba su currículum en pe de efe, listo para enviarlo a una empresa. Prepararlo es gratis. Su información queda organizada para que una empresa pueda conocer mejor su perfil.'],
+                    ['archivo'=>'curriculum','modo'=>'fin','capitulo'=>'SOLICITE EL SUYO','titulo'=>'Demos el siguiente paso','subtitulo'=>$contacto,'detalle'=>$promotor,'voz'=>'Escríbame y solicite su currículum gratis. Le acompaño para que pueda dar el siguiente paso.','caption'=>'Escríbame: '.$contacto.'. Solicite su CV gratis.'],
+                ];
+            }
+            return $datos;
         } finally {
             Storage::disk(Archivos::DISCO)->delete($fotoTemporal);
             view()->share('errors', $erroresAnteriores);

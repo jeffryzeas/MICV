@@ -17,31 +17,35 @@ class VideoPromocionalController extends Controller
     public function index(Request $request, VideosPromocionales $videos)
     {
         $usuario = (int) $request->user()->getKey();
-        $actual = $videos->ultimo($usuario);
+        $tipo=$request->validate(['tipo'=>'nullable|in:tutorial,oferta_gratis'])['tipo']??'tutorial';
+        $actual = $videos->ultimo($usuario,$tipo);
+        $enCurso=$videos->enCurso($usuario);
+        $ocupado=$enCurso && in_array($enCurso['estado'],['pendiente','procesando'],true) && $enCurso['actualizado']>=now()->subMinutes(20)->getTimestamp();
         $abierto = (bool) Configuracion::actualSegura()?->registro_abierto;
 
-        return response()->view('admin.video-promocional.index', compact('actual', 'abierto'))
+        return response()->view('admin.video-promocional.index', compact('actual', 'abierto','tipo','ocupado'))
             ->header('Cache-Control', 'private, no-store');
     }
 
     public function store(Request $request, VideosPromocionales $videos)
     {
-        if (!Configuracion::actualSegura()?->registro_abierto) {
+        $opciones=$request->validate(['tipo'=>'nullable|in:tutorial,oferta_gratis','promotor'=>'nullable|required_if:tipo,oferta_gratis|string|max:80','contacto'=>'nullable|required_if:tipo,oferta_gratis|string|max:120']);
+        if (($opciones['tipo']??'tutorial')==='tutorial' && !Configuracion::actualSegura()?->registro_abierto) {
             throw ValidationException::withMessages(['general' => 'Abra el registro público antes de generar el tutorial.']);
         }
 
         $usuario = (int) $request->user()->getKey();
-        Cache::lock('video-promocional:'.$usuario, 20)->block(3, function () use ($usuario, $videos) {
-            $ultimo = $videos->ultimo($usuario);
+        Cache::lock('video-promocional:'.$usuario, 20)->block(3, function () use ($usuario, $videos,$opciones) {
+            $ultimo = $videos->enCurso($usuario);
             if ($ultimo && in_array($ultimo['estado'], ['pendiente', 'procesando'], true)
                 && $ultimo['actualizado'] >= now()->subMinutes(20)->getTimestamp()) {
                 return;
             }
 
             $id = (string) Str::uuid();
-            $videos->actualizar($usuario, $id, 'pendiente');
+            $videos->actualizar($usuario, $id, 'pendiente',$opciones);
             try {
-                Bus::dispatch(new GenerarVideoPromocional($usuario, $id));
+                Bus::dispatch(new GenerarVideoPromocional($usuario, $id,$opciones));
             } catch (\Throwable $error) {
                 report($error);
                 $videos->actualizar($usuario, $id, 'error');
@@ -49,7 +53,7 @@ class VideoPromocionalController extends Controller
             }
         });
 
-        return redirect()->route('admin.video-promocional.index');
+        return redirect()->route('admin.video-promocional.index',($opciones['tipo']??'tutorial')==='oferta_gratis'?['tipo'=>'oferta_gratis']:[]);
     }
 
     public function estado(Request $request, VideosPromocionales $videos, string $video)
@@ -72,8 +76,9 @@ class VideoPromocionalController extends Controller
         abort_unless(is_file($ruta), 404);
         $cabeceras = ['Cache-Control' => 'private, no-store', 'Content-Type' => 'video/mp4', 'X-Content-Type-Options' => 'nosniff'];
 
+        $nombre=($videos->estado($usuario,$video)['tipo']??'tutorial')==='oferta_gratis'?'Mi-CV-Servicio-Gratis.mp4':'Mi-CV-Tutorial.mp4';
         return $request->boolean('descargar')
-            ? response()->download($ruta, 'Mi-CV-Tutorial.mp4', $cabeceras)
+            ? response()->download($ruta, $nombre, $cabeceras)
             : response()->file($ruta, $cabeceras);
     }
 }

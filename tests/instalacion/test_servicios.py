@@ -30,7 +30,7 @@ class InstalacionTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             for name in ['systemctl','apt-get','composer','curl']:
                 p=Path(d)/name;p.write_text('#!/bin/sh\necho EJECUCION_NO_ESPERADA\nexit 42\n');p.chmod(0o755)
-            env=os.environ.copy();env['PATH']=d+':'+env['PATH'];env['MICV_PHP_BIN']='/usr/bin/php';r=subprocess.run(['bash',str(ROOT/'bin/instalar-sistema.sh'),'--plan'],capture_output=True,text=True,env=env)
-            self.assertEqual(r.returncode,0,r.stderr);self.assertNotIn('EJECUCION_NO_ESPERADA',r.stdout);self.assertIn('micv-video.service',r.stdout);self.assertIn('micv-postulaciones.service',r.stdout)
+            env=os.environ.copy();env['PATH']=d+':'+env['PATH'];env['MICV_PHP_BIN']='/usr/bin/php';r=subprocess.run(['bash',str(ROOT/'bin/instalar-sistema.sh'),'--plan','--monitoreo'],capture_output=True,text=True,env=env)
+            self.assertEqual(r.returncode,0,r.stderr);self.assertNotIn('EJECUCION_NO_ESPERADA',r.stdout);self.assertIn('micv-video.service',r.stdout);self.assertIn('micv-postulaciones.service',r.stdout);self.assertIn('127.0.0.1:19999',r.stdout)
 
 if __name__=='__main__':unittest.main()

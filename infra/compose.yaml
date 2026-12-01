@@ -1,0 +1,145 @@
+name: micv
+x-app: &app
+  image: micv-app:${MICV_TAG:-local}
+  build:
+    context: ..
+    dockerfile: infra/Dockerfile
+    target: app
+  init: true
+  restart: unless-stopped
+  environment: &env
+    APP_NAME: Mi CV
+    APP_ENV: production
+    APP_DEBUG: "false"
+    APP_KEY: ${APP_KEY:?Genere infra/.env con bin/infraestructura.sh preparar}
+    APP_URL: ${APP_URL:-http://localhost:8088}
+    APP_TIMEZONE: America/Costa_Rica
+    LOG_CHANNEL: stderr
+    DB_CONNECTION: mysql
+    DB_HOST: db
+    DB_PORT: "3306"
+    DB_DATABASE: micv
+    DB_USERNAME: micv
+    DB_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD}
+    QUEUE_CONNECTION: database
+    SESSION_DRIVER: database
+    SESSION_SECURE_COOKIE: ${SESSION_SECURE_COOKIE:-false}
+    CACHE_STORE: database
+    MICV_CHROME_PATH: /usr/bin/chromium
+    MICV_NODE_BINARY: /usr/local/bin/node
+    MICV_NPM_BINARY: /usr/local/bin/npm
+    MICV_CHROME_NO_SANDBOX: "true"
+    TIKTOK_PYTHON: /opt/micv/tiktok/bin/python
+    TELEGRAM_CV_PYTHON: /opt/micv/telegram/bin/python
+    MICV_VIDEO_MOTOR_VOZ: ${MICV_VIDEO_MOTOR_VOZ:-auto}
+  volumes:
+    - archivos:/var/www/micv/storage
+  networks: [privada]
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "3"}
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: micv
+      MYSQL_USER: micv
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Falta DB_ROOT_PASSWORD}
+    volumes: ["datos:/var/lib/mysql"]
+    networks: [privada]
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -u$$MYSQL_USER -D $$MYSQL_DATABASE -e 'SELECT 1' >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 3s
+      retries: 40
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+  preparar:
+    <<: *app
+    restart: "no"
+    command: ["php", "artisan", "migrate", "--force", "--no-interaction"]
+    depends_on:
+      db: {condition: service_healthy}
+  app:
+    <<: *app
+    depends_on:
+      preparar: {condition: service_completed_successfully}
+  web:
+    image: micv-web:${MICV_TAG:-local}
+    build: {context: .., dockerfile: infra/Dockerfile, target: web}
+    restart: unless-stopped
+    ports: ["${MICV_BIND:-127.0.0.1}:${MICV_PORT:-8088}:80"]
+    networks: [privada]
+    depends_on: [app]
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+  cola:
+    <<: *app
+    command: ["php", "artisan", "queue:work", "database", "--queue=default", "--sleep=2", "--tries=1", "--timeout=60", "--max-time=3600"]
+    depends_on:
+      preparar: {condition: service_completed_successfully}
+  postulaciones:
+    <<: *app
+    command: ["php", "artisan", "queue:work", "postulaciones", "--queue=postulaciones", "--sleep=2", "--tries=1", "--timeout=90", "--max-time=3600"]
+    depends_on:
+      preparar: {condition: service_completed_successfully}
+  video:
+    <<: *app
+    command: ["php", "artisan", "queue:work", "video-promocional", "--queue=video-promocional", "--sleep=2", "--tries=1", "--timeout=570"]
+    stop_grace_period: 600s
+    depends_on:
+      preparar: {condition: service_completed_successfully}
+  tiktok:
+    <<: *app
+    command: ["php", "artisan", "micv:tiktok-monitor", "--duracion=0"]
+    depends_on:
+      preparar: {condition: service_completed_successfully}
+  tiktok-pdf:
+    <<: *app
+    command: ["php", "artisan", "queue:work", "tiktok-exportaciones", "--queue=tiktok-exportaciones", "--sleep=2", "--tries=1", "--timeout=570", "--max-time=3600"]
+    stop_grace_period: 600s
+    depends_on:
+      preparar: {condition: service_completed_successfully}
+  tiktok-fotos:
+    <<: *app
+    command: ["php", "artisan", "queue:work", "tiktok-evidencias", "--queue=tiktok-evidencias", "--sleep=2", "--tries=1", "--timeout=45", "--max-time=3600"]
+    depends_on:
+      preparar: {condition: service_completed_successfully}
+  tiktok-telegram:
+    <<: *app
+    command: ["php", "artisan", "micv:tiktok-telegram"]
+    depends_on:
+      preparar: {condition: service_completed_successfully}
+  telegram:
+    <<: *app
+    command: ["php", "artisan", "queue:work", "telegram-cv", "--queue=telegram-cv", "--sleep=2", "--tries=1", "--timeout=270"]
+    stop_grace_period: 300s
+    depends_on:
+      preparar: {condition: service_completed_successfully}
+  telegram-login:
+    <<: *app
+    command: ["php", "artisan", "queue:work", "telegram-cv-login", "--queue=telegram-cv-login", "--sleep=1", "--tries=1", "--timeout=365"]
+    stop_grace_period: 380s
+    depends_on:
+      preparar: {condition: service_completed_successfully}
+  scheduler:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+    depends_on:
+      preparar: {condition: service_completed_successfully}
+  limpieza:
+    <<: *app
+    command: ["sh", "-c", "while :; do php artisan micv:tiktok-limpiar-informes --quiet; sleep 15; done"]
+    depends_on:
+      preparar: {condition: service_completed_successfully}
+
+networks:
+  privada: {}
+volumes:
+  datos: {}
+  archivos: {}

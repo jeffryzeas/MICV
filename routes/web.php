@@ -191,6 +191,8 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
             "dashboard",
         );
 
+        Route::get('admin/monitoreo',[\App\Http\Controllers\Admin\MonitoreoController::class,'index'])->name('admin.monitoreo.index')->middleware('rol:admin');
+        Route::get('admin/monitoreo/estado',[\App\Http\Controllers\Admin\MonitoreoController::class,'estado'])->name('admin.monitoreo.estado')->middleware(['rol:admin','throttle:30,1,micv-monitoreo-']);
         require __DIR__.'/postulaciones.php';
         require __DIR__.'/tiktok.php';
         require __DIR__.'/telegram-cv.php';
@@ -593,6 +595,10 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
                         $P . "VentaController",
                         "anular",
                     ])->name("ventas.anular");
+                    Route::get('etiquetas', [$P.'EtiquetaController','index'])->name('etiquetas');
+                    Route::get('conteos', [$P.'ConteoController','index'])->name('conteos.index');
+                    Route::get('conteos/nuevo', [$P.'ConteoController','crear'])->name('conteos.crear');
+                    Route::post('conteos', [$P.'ConteoController','guardar'])->name('conteos.guardar')->middleware('throttle:guardar');
                     Route::get("productos", [
                         $P . "ProductoController",
                         "index",

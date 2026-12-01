@@ -64,6 +64,7 @@ class MonitorController extends Controller {
         return redirect()->route('admin.tiktok.index')->with('mensaje','Cuenta de monitoreo eliminada junto con su historial local.');
     }
     public function video(Request $r,TikTokCuenta $cuenta,TikTokLive $live,TikTokVideo $video){$this->admin($r);abort_unless($live->cuenta_id===$cuenta->id,404);return $video->servir($cuenta,$live,null,$r->header('Range'));}
+    public function diagnosticoVideo(Request $r,TikTokCuenta $cuenta,TikTokLive $live,TikTokVideo $video){$this->admin($r);abort_unless($live->cuenta_id===$cuenta->id,404);return $this->privado(response()->json($video->diagnostico($cuenta,$live)));}
     public function videoRecurso(Request $r,TikTokCuenta $cuenta,TikTokLive $live,TikTokVideo $video){$this->admin($r);abort_unless($live->cuenta_id===$cuenta->id,404);$r->validate(['t'=>'required|string|max:6000']);return $video->servir($cuenta,$live,$r->input('t'),$r->header('Range'));}
     public function avatar(Request $r,TikTokCuenta $cuenta,TikTokVideo $video){$this->admin($r);return $video->avatar($cuenta);}
     public function publicacion(Request $r,TikTokCuenta $cuenta){

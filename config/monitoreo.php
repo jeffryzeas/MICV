@@ -1,0 +1,6 @@
+<?php
+
+return [
+    'netdata' => 'http://127.0.0.1:19999',
+    'servicios' => ['nginx', 'mysql', 'mariadb', 'php'.PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION.'-fpm', 'micv-cola', 'micv-postulaciones', 'micv-video', 'micv-tiktok', 'micv-tiktok-pdf', 'micv-tiktok-evidencias', 'micv-tiktok-telegram', 'micv-telegram-cv', 'micv-telegram-login', 'micv-scheduler.timer', 'micv-tiktok-limpieza.timer'],
+];

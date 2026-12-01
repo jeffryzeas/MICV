@@ -317,4 +317,10 @@ class PublicLiveTest(unittest.TestCase):
  def test_public_profile_has_no_invented_region_or_private_data(self):
   p=m.perfil_publico({'nickname':'Nombre','signature':'Bio','private_account':True,'region':'NI','password':'SECRET'})
   self.assertEqual(p['region'],'NI');self.assertNotIn('SECRET',json.dumps(p));self.assertIsNone(m.perfil_publico({})['region'])
+ def test_hls_prefiere_sd_para_reproduccion_y_fallback_publico(self):
+  sd='https://pull.tiktokcdn.com/sd.m3u8';original='https://pull.tiktokcdn.com/origin.m3u8'
+  stream={'hls_pull_url':original,'live_core_sdk_data':{'pull_data':{'stream_data':json.dumps({'data':{'sd':{'main':{'hls':sd}},'origin':{'main':{'hls':original}}}})}}}
+  self.assertEqual(m.video_publico({'stream_url':stream}),sd)
+  stream['live_core_sdk_data']['pull_data']['stream_data']='incorrecto'
+  self.assertEqual(m.video_publico({'stream_url':stream}),original)
 if __name__=='__main__':unittest.main()

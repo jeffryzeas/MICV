@@ -10,6 +10,19 @@ use Tests\TestCase;
 
 class TikTokVideoTest extends TestCase
 {
+    public function test_renovar_fuente_en_la_misma_sala_cambia_url_del_reproductor_y_diagnostica_sin_exponer_origen():void{
+        $c=$this->cuenta();$l=$this->inicio($c);$v=app(TikTokVideo::class);$antes=$v->estado($c->fresh(),$l);
+        $v->registrar($l,'https://pull-hls.tiktokcdn.com/live/index.m3u8?firma=renovada');$despues=$v->estado($c->fresh(),$l);
+        $this->assertNotSame($antes['url'],$despues['url']);$this->assertStringNotContainsString('renovada',$despues['url']);
+        Http::fake(['*'=>Http::response("#EXTM3U\n#EXTINF:2,\nseg.ts\n",200)]);
+        $this->postJson($despues['diagnostico'])->assertOk()->assertJsonPath('ok',true)->assertJsonPath('codigo','hls_recibido');
+        Http::assertSent(fn($r)=>$r->header('Referer')===['https://www.tiktok.com/']);
+    }
+    public function test_diagnostico_no_reporta_exito_con_origen_vacio_o_restringido():void{
+        $c=$this->cuenta();$l=$this->inicio($c);Http::fake(['*'=>Http::response('',403)]);
+        $this->postJson(route('admin.tiktok.video.diagnostico',[$c,$l]))->assertOk()->assertJsonPath('ok',false)->assertJsonPath('codigo','origen_no_disponible');
+        $c->update(['monitorear'=>false]);$this->postJson(route('admin.tiktok.video.diagnostico',[$c,$l]))->assertOk()->assertJsonPath('codigo','sin_senal');
+    }
     use RefreshDatabase;
     private User $admin;
     protected function setUp(): void {

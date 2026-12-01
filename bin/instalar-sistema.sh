@@ -4,7 +4,7 @@ set -Eeuo pipefail
 micv_raiz="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 micv_usuario="${MICV_WEB_USUARIO:-www-data}"
 micv_php="${MICV_PHP_BIN:-$(command -v php || true)}"
-micv_tmp=''; micv_dominio=''; micv_https_correo=''; micv_paquetes=1; micv_plan=0; micv_voz=auto; micv_generar_clave=0
+micv_tmp=''; micv_dominio=''; micv_https_correo=''; micv_paquetes=1; micv_plan=0; micv_voz=auto; micv_generar_clave=0; micv_monitoreo=0
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --dominio) micv_dominio="${2:?Falta el dominio}"; shift 2;;
@@ -13,6 +13,7 @@ while [[ $# -gt 0 ]]; do
         --sin-voz-neuronal) micv_voz=no; shift;;
         --generar-clave) micv_generar_clave=1; shift;;
         --plan) micv_plan=1; shift;;
+        --monitoreo) micv_monitoreo=1; shift;;
         *) echo "Opción desconocida: $1" >&2; exit 1;;
     esac
 done
@@ -21,6 +22,7 @@ if (( micv_plan )); then
     python3 "$micv_raiz/resources/instalacion/servicios.py" --raiz "$micv_raiz" --php "${micv_php:-/usr/bin/php}" --usuario "$micv_usuario"
     echo 'Plan: dependencias PHP/Node/Python, Chromium, FFmpeg/eSpeak, migraciones, permisos, todos los trabajadores y limpieza programada.'
     echo 'No se han instalado paquetes, cambiado archivos ni iniciado servicios.'
+    if (( micv_monitoreo )); then bash "$micv_raiz/bin/instalar-monitoreo.sh" --plan; fi
     exit 0
 fi
 [[ "$micv_usuario" != root ]] || { echo "El usuario web debe ser una cuenta sin privilegios, por ejemplo www-data." >&2; exit 1; }
@@ -185,5 +187,6 @@ if [[ ! -f storage/app/modelos/u2net_human_seg.onnx ]]; then
     if ! runuser -u "$micv_usuario" -- "$micv_php" artisan micv:modelo-fondo --no-interaction; then echo 'Modelo de fondo pendiente. Puede repetir php artisan micv:modelo-fondo.' >&2; fi
 fi
 systemctl --no-pager --full status "${micv_activar[@]}"
+if (( micv_monitoreo )); then bash bin/instalar-monitoreo.sh; fi
 echo 'Mi CV instalado/actualizado. Los servicios arrancarán también al reiniciar el VPS.'
 echo 'Configure Gmail y vincule Telegram desde el panel; las credenciales existentes se conservan.'

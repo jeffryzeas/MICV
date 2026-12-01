@@ -66,16 +66,19 @@ def video_publico(info):
     stream = info.get("stream_url") or {}
     if not isinstance(stream, dict):
         return None
-    candidatos = [stream.get("hls_pull_url")]
-    mapa = stream.get("hls_pull_url_map") or {}
-    if isinstance(mapa, dict):
-        candidatos.extend(mapa.values())
+    candidatos = []
     try:
         data = json.loads(stream["live_core_sdk_data"]["pull_data"]["stream_data"])["data"]
-        for calidad in ("origin", "sd", "hd", "ld"):
+        for calidad in ("sd", "hd", "ld", "origin"):
             candidatos.append(data.get(calidad, {}).get("main", {}).get("hls"))
     except (KeyError, ValueError, TypeError, AttributeError):
         pass
+    mapa = stream.get("hls_pull_url_map") or {}
+    if isinstance(mapa, dict):
+        for calidad in ("SD1", "SD2", "HD1", "sd", "hd", "ld", "origin"):
+            candidatos.append(mapa.get(calidad))
+        candidatos.extend(mapa.values())
+    candidatos.append(stream.get("hls_pull_url"))
     for url in candidatos:
         if not isinstance(url, str) or len(url) > 2048:
             continue
@@ -463,7 +466,7 @@ async def ejecutar(usuario, sala_publica=None):
 
         async def refrescar_video():
             while True:
-                await asyncio.sleep(300)
+                await asyncio.sleep(90)
                 if not autorizado or finalizado:
                     continue
                 try:
@@ -477,7 +480,7 @@ async def ejecutar(usuario, sala_publica=None):
                     enviar("diagnostico", codigo="video_metadatos", clase=datos["clase"], http=datos["http"])
                     if datos['estado'] == 'acceso_pendiente':
                         enviar("video", sala=str(client.room_id), video_hls=None)
-                    await asyncio.sleep(max(0, datos.get("espera_segundos", 300) - 300))
+                    await asyncio.sleep(max(0, datos.get("espera_segundos", 90) - 90))
 
         async def parar():
             nonlocal finalizado

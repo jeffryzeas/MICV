@@ -1,6 +1,9 @@
 @php $card = 'bg-white rounded-xl border border-gray-200 shadow-sm'; $in = 'border border-gray-300 rounded-lg px-3 py-2 text-sm'; $cant = fn ($n) => rtrim(rtrim(number_format((float) $n, 2, '.', ''), '0'), '.'); @endphp
 <x-layout titulo="Productos e inventario" activo="pos-productos">
     @include('pos._barra')
+    <x-module-menu :items="[['url'=>route('pos.etiquetas'),'label'=>'Imprimir etiquetas','icon'=>'scan-barcode']]">
+        @if(auth()->user()->tienePermiso('pos.ajustar'))<x-ui.button :href="route('pos.conteos.index')" variant="secondary" icon="clipboard-check">Conteos de inventario</x-ui.button>@endif
+    </x-module-menu>
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
         <div class="{{ $card }} p-4"><p class="text-[11px] uppercase font-bold text-gray-500">Productos y servicios</p><p class="text-2xl font-bold text-azul-950">{{ $total }}</p></div>
         <a href="?ver=bajo" class="{{ $card }} p-4 hover:ring-red-200"><p class="text-[11px] uppercase font-bold text-gray-500">Por agotarse</p><p class="text-2xl font-bold {{ $bajos ? 'text-red-600' : 'text-azul-950' }}">{{ $bajos }}</p></a>

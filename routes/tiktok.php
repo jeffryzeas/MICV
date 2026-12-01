@@ -20,6 +20,7 @@ Route::prefix('admin/tiktok')->name('admin.tiktok.')->middleware('rol:admin')->g
     Route::post('cuentas/{cuenta}/captura',[T::class,'toggle'])->name('captura')->middleware('throttle:guardar');
     Route::get('cuentas/{cuenta}/eventos',[T::class,'eventos'])->name('eventos')->middleware('throttle:chat-leer');
     Route::get('cuentas/{cuenta}/lives/{live}/video',[T::class,'video'])->name('video')->middleware('throttle:240,1');
+    Route::post('cuentas/{cuenta}/lives/{live}/video/diagnostico',[T::class,'diagnosticoVideo'])->name('video.diagnostico')->middleware('throttle:12,1,micv-video-diagnostico-');
     Route::get('cuentas/{cuenta}/lives/{live}/video/recurso',[T::class,'videoRecurso'])->name('video.recurso')->middleware('throttle:240,1');
     Route::post('cuentas/{cuenta}/publicaciones',[T::class,'publicacion'])->name('publicacion')->middleware('throttle:guardar');
     Route::post('cuentas/{cuenta}/publicaciones/{publicacion}/importar',[T::class,'importar'])->name('importar')->middleware('throttle:guardar');

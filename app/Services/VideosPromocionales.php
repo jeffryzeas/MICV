@@ -59,7 +59,7 @@ class VideosPromocionales
         return $datos;
     }
 
-    public function actualizar(int $usuario, string $id, string $estado): array
+    public function actualizar(int $usuario, string $id, string $estado,array $opciones=[]): array
     {
         $carpeta = $this->carpeta($usuario, $id);
         File::ensureDirectoryExists($carpeta, 0700);
@@ -73,13 +73,17 @@ class VideosPromocionales
         ];
         [$etapa, $porcentaje, $mensaje] = $etapas[$estado];
         $datos = [
+            'creado_orden'=>$anterior['creado_orden']??microtime(true),
+            'tipo'=>$opciones['tipo']??$anterior['tipo']??'tutorial',
+            'promotor'=>$opciones['promotor']??$anterior['promotor']??null,
+            'contacto'=>$opciones['contacto']??$anterior['contacto']??null,
             'id' => $id, 'estado' => $estado,
             'creado' => $anterior['creado'] ?? $ahora,
             'actualizado' => $ahora,
             'iniciado' => $anterior['iniciado'] ?? ($estado === 'procesando' ? $ahora : null),
             'etapa' => $etapa, 'porcentaje' => $porcentaje, 'mensaje' => $mensaje,
             'escena' => $anterior['escena'] ?? 0,
-            'escenas' => $anterior['escenas'] ?? VideoPromocional::ESCENAS,
+            'escenas' => $anterior['escenas'] ?? (($opciones['tipo']??'')==='oferta_gratis'?5:VideoPromocional::ESCENAS),
             'motor_voz' => $anterior['motor_voz'] ?? null,
         ];
         File::replace($carpeta.'/estado.json', json_encode($datos, JSON_THROW_ON_ERROR), 0600);
@@ -87,7 +91,7 @@ class VideosPromocionales
         return $datos;
     }
 
-    public function ultimo(int $usuario): ?array
+    public function ultimo(int $usuario,?string $tipo=null): ?array
     {
         $ruta = $this->raiz().'/'.$usuario;
         if (! is_dir($ruta)) {
@@ -101,12 +105,22 @@ class VideosPromocionales
                 continue;
             }
             $estado = $this->estado($usuario, $id);
-            if ($estado && (! $ultimo || $estado['creado'] >= $ultimo['creado'])) {
+            if($tipo && ($estado['tipo']??'tutorial')!==$tipo)continue;
+            if ($estado && (! $ultimo || [$estado['creado'],$estado['creado_orden']??0] >= [$ultimo['creado'],$ultimo['creado_orden']??0])) {
                 $ultimo = $estado;
             }
         }
 
         return $ultimo;
+    }
+
+    public function enCurso(int $usuario):?array
+    {
+        $ruta=$this->raiz().'/'.$usuario;if(!is_dir($ruta))return null;
+        foreach(File::directories($ruta) as $carpeta){$id=basename($carpeta);if(!Str::isUuid($id))continue;$e=$this->estado($usuario,$id);
+            if($e&&in_array($e['estado'],['pendiente','procesando'],true)&&$e['actualizado']>=now()->subMinutes(20)->timestamp)return $e;
+        }
+        return null;
     }
 
     public function limpiar(): void

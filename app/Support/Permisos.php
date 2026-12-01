@@ -98,6 +98,7 @@ class Permisos
             return [];
         }
         $exactos = [
+            "pos.etiquetas"=>"pos.productos", "pos.conteos.index"=>"pos.ajustar", "pos.conteos.crear"=>"pos.ajustar", "pos.conteos.guardar"=>"pos.ajustar",
             "clientes.acceso.permisos"=>"clientes.permisos",
             'contabilidad.index'=>'contabilidad.ver', 'contabilidad.create'=>'contabilidad.registrar', 'contabilidad.store'=>'contabilidad.registrar', 'contabilidad.anular'=>'contabilidad.anular', 'contabilidad.exportar'=>'contabilidad.exportar',
             "municipios.index" => ["clientes.ver", "correos"],

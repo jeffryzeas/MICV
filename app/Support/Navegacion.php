@@ -116,6 +116,7 @@ class Navegacion
     {
         $nombre = (string) $r->route()?->getName();
         $mapa = [
+            'admin.monitoreo.' => 'admin.monitoreo.index',
             'solicitudes-cv.' => 'solicitudes-cv.index', 'admin.tiktok.' => 'admin.tiktok.index',
             'admin.telegram-cv.' => 'admin.telegram-cv.index', 'postulaciones.' => 'postulaciones.index',
             'admin.video-promocional.' => 'admin.video-promocional.index', 'chat.' => 'chat.index',
