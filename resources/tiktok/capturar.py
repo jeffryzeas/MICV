@@ -63,7 +63,7 @@ def perfil_publico(owner):
 
 def video_publico(info):
     """Solo HLS entregado en la sala pública, sin consultar perfiles privados."""
-    stream = info.get("stream_url") or {}
+    stream = info.get("stream_url") or {'live_core_sdk_data':info.get('streamData') or {}}
     if not isinstance(stream, dict):
         return None
     candidatos = []
@@ -90,6 +90,12 @@ def video_publico(info):
         except ValueError:
             pass
     return None
+
+
+def video_flv_publico(info):
+    from traer_video import extraer_flv
+    fuentes = extraer_flv(info)
+    return fuentes[0]['url'] if fuentes else None
 
 
 class SalaNoDeterminada(Exception):
@@ -158,6 +164,28 @@ class InfoSalaParaChat(InfoSalaPublica):
 
 def instrumentar_consultas(client):
     """Registra la etapa; nunca URLs, cookies, firmas o cuerpos remotos."""
+    original_get = getattr(client.web,'get',None)
+    cache = {}
+    denegacion = None
+    if callable(original_get):
+        async def get(*args, **kwargs):
+            nonlocal denegacion
+            if denegacion is not None: raise denegacion
+            url = kwargs.get('url') or (args[0] if args else '')
+            ruta = urlparse(str(url)).path
+            reutilizable = bool(re.fullmatch(r'/@[a-zA-Z0-9_.]{2,24}(?:/live)?/?',ruta) or ruta == '/api-live/user/room/')
+            clave = (str(url),json.dumps(kwargs.get('extra_params',{}),sort_keys=True),kwargs.get('base_params',True))
+            if reutilizable and clave in cache and time.monotonic()-cache[clave][0]<20:
+                return cache[clave][1]
+            r = await original_get(*args,**kwargs)
+            if getattr(r,'status_code',None) in (401,403,429):
+                try:r.raise_for_status()
+                except Exception as exc:denegacion=exc;raise
+            if reutilizable and getattr(r,'status_code',None)==200 and len(r.content)<=2*1024*1024:
+                if len(cache)>=6:cache.clear()
+                cache[clave]=(time.monotonic(),r)
+            return r
+        client.web.get = get
     for nombre, etapa in (("fetch_room_id_from_html", "sala_html"), ("fetch_room_id_from_api", "sala_api"),
                            ("fetch_is_live", "comprobacion_live"), ("fetch_signed_websocket", "firma")):
         original = getattr(client.web, nombre, None)
@@ -233,11 +261,67 @@ def sala_de_perfil(perfil, usuario):
     return sala if re.fullmatch(r"[1-9][0-9]{4,39}", sala) else None
 
 
+def referencias_live_html(html):
+    """Solo la sala raíz de la página LIVE solicitada, nunca recomendaciones.
+
+    El titular de esa sala puede ser distinto del @ consultado. La asociación
+    publicada permite comprobar el room_id; no certifica participación actual.
+    """
+    parser = EstadoPublicoHTML(); parser.feed(html)
+    referencias = []
+    for estado in parser.estados:
+        if not isinstance(estado, dict): continue
+        scope = estado.get('__DEFAULT_SCOPE__') or {}
+        nodos = [estado.get('LiveRoom')]
+        if isinstance(scope, dict): nodos.append(scope.get('webapp.live-detail'))
+        for nodo in nodos:
+            if not isinstance(nodo, dict): continue
+            raiz = nodo.get('liveRoomUserInfo')
+            if not isinstance(raiz, dict): continue
+            room = raiz.get('liveRoom')
+            perfil = raiz.get('user')
+            if not isinstance(room, dict) or room.get('status') == 4 or 'prompts' in room: continue
+            perfil = perfil if isinstance(perfil, dict) else {}
+            sala = room.get('id_str') or room.get('id') or room.get('roomId') or perfil.get('roomId')
+            if type(sala) not in (str, int) or not re.fullmatch(r'[1-9][0-9]{4,39}',str(sala)): continue
+            info = dict(room)
+            if not isinstance(info.get('owner'),dict): info['owner'] = perfil
+            referencias.append({'sala':str(sala),'info':info})
+    return referencias[:2]
+
+
+def referencias_stream_usuario(data, usuario):
+    """Lee el room_id real del JSON del stream, nunca el nombre del archivo.
+
+    Solo acepta metadatos del usuario consultado, no recomendaciones. Cada
+    referencia necesita la comprobación de LIVE y el WebSocket del SDK.
+    """
+    if not isinstance(data,dict) or not isinstance(data.get('data'),dict): return []
+    d=data['data'];perfil=d.get('user');room=d.get('liveRoom')
+    if not isinstance(perfil,dict) or str(perfil.get('uniqueId')or'').lower()!=usuario or not isinstance(room,dict):return []
+    if 'prompts' in room:return []
+    resultado=[]
+    for nombre in ('streamData','hevcStreamData'):
+        stream=room.get(nombre)
+        if not isinstance(stream,dict)or not isinstance(stream.get('pull_data'),dict):continue
+        texto=stream['pull_data'].get('stream_data')
+        if not isinstance(texto,str)or len(texto)>262144:continue
+        try:
+            common=json.loads(texto).get('common',{});sala=common.get('room_id')
+        except (ValueError,AttributeError):continue
+        if type(sala)not in(str,int)or not re.fullmatch(r'[1-9][0-9]{4,39}',str(sala)):continue
+        if any(r['sala']==str(sala)for r in resultado):continue
+        resultado.append({'sala':str(sala),'info':room})
+    return resultado[:2]
+
+
 async def senal_publica(client, info, sala):
     """La consulta secundaria pública puede entregar HLS para invitados."""
     url = video_publico(info)
     if url:
         return url
+    if video_flv_publico(info):
+        return None
     respuesta = await asyncio.wait_for(client.web.get(
         url="https://www.tiktok.com/api/live/detail/",
         extra_params={"aid": "1988", "roomID": str(sala)}), 15)
@@ -372,13 +456,16 @@ async def conectar_con_comprobacion(client, listo, usuario, solo_comentarios=Fal
     intentadas = set()
     leido = False
 
-    async def intentar(perfil, fuente):
-        sala = sala_de_perfil(perfil, usuario)
-        if not sala or sala in intentadas:
+    async def intentar_sala(sala, fuente, perfil=None, info=None):
+        if type(sala) not in (str, int) or not re.fullmatch(r'[1-9][0-9]{4,39}',str(sala)):
+            return False
+        sala = str(sala)
+        if sala in intentadas:
             return False
         intentadas.add(sala)
         client._micv_fuente_sala = fuente
-        client._micv_perfil_objetivo = perfil_publico(perfil)
+        client._micv_perfil_objetivo = perfil_publico(perfil) if perfil else None
+        client._micv_info_sala_publica = info or {}
         try:
             # Se conserva la comprobación de LIVE y de acceso del SDK.
             await conectar_con_limite(client, listo, con_info=not solo_comentarios, room_id=int(sala), fetch_live_check=True)
@@ -387,6 +474,9 @@ async def conectar_con_comprobacion(client, listo, usuario, solo_comentarios=Fal
             if listo.is_set():
                 raise
             return False
+
+    async def intentar(perfil, fuente):
+        return await intentar_sala(sala_de_perfil(perfil, usuario), fuente, perfil)
 
     try:
         data = await asyncio.wait_for(FetchRoomIdAPIRoute.fetch_user_room_data(web=client.web, unique_id=usuario), 15)
@@ -402,6 +492,9 @@ async def conectar_con_comprobacion(client, listo, usuario, solo_comentarios=Fal
                     enviar("perfil", perfil=perfil_publico(perfil))
                 if await intentar(perfil, "api_usuario"):
                     return
+                for referencia in referencias_stream_usuario(data,usuario):
+                    if await intentar_sala(referencia['sala'],'metadatos_stream',perfil,referencia['info']):
+                        return
     except (UserNotFoundError, FailedParseRoomIdError, KeyError, ValueError, TypeError):
         if listo.is_set() or getattr(client, "_micv_etapa", None) == "firma":
             raise
@@ -419,22 +512,23 @@ async def conectar_con_comprobacion(client, listo, usuario, solo_comentarios=Fal
                 enviar("perfil", perfil=perfil_publico(perfil))
             if await intentar(perfil, "perfil_publico"):
                 return
+        if sufijo == '/live':
+            for referencia in referencias_live_html(respuesta.text):
+                leido = True
+                if await intentar_sala(referencia['sala'],'pagina_live',info=referencia['info']):
+                    return
     # El SDK también expone una consulta pública directa de sala por usuario.
-    # Solo se utiliza una sala activa cuyo propietario coincida; una denegación
-    # o un aviso restrictivo no se convierten en una conexión alternativa.
+    # La respuesta raíz corresponde al @ consultado y puede referir a otro
+    # titular. El ID basta para comprobar el chat; el titular es opcional.
     client._micv_etapa = "api_sala"
     try:
         info = await InfoSalaPublica(client.web)(unique_id=usuario)
-        owner = info.get("owner")
-        if isinstance(owner, dict):
-            alias = str(owner.get("display_id") or owner.get("unique_id") or owner.get("uniqueId") or "").lower()
-            sala = info.get("id_str") or info.get("id")
-            if alias == usuario and type(sala) in (str, int) and info.get("status") == 2:
-                leido = True
-                perfil = dict(owner, uniqueId=alias, roomId=sala)
-                if await intentar(perfil, "api_sala"):
-                    return
-    except (InformacionSalaNoDisponible, json.JSONDecodeError, KeyError, ValueError, TypeError):
+        sala = info.get("id_str") or info.get("id")
+        if type(sala) in (str, int) and info.get("status") == 2:
+            leido = True
+            if await intentar_sala(sala, "api_sala", info=info):
+                return
+    except (UserOfflineError, InformacionSalaNoDisponible, json.JSONDecodeError, KeyError, ValueError, TypeError):
         if listo.is_set() or getattr(client, "_micv_etapa", None) == "firma":
             raise
     raise SalaNoDeterminada() if leido else PerfilPublicoNoDisponible()
@@ -442,7 +536,9 @@ async def conectar_con_comprobacion(client, listo, usuario, solo_comentarios=Fal
 
 async def ejecutar(usuario, sala_publica=None):
     fuente = sala_publica or usuario
-    solo_comentarios = bool(sala_publica)
+    # Una fuente alternativa puede ser anfitrión o invitado. El video es
+    # opcional y su ausencia nunca condiciona el registro del chat conectado.
+    solo_comentarios = False
     try:
         from TikTokLive import TikTokLiveClient
         from TikTokLive.events import ConnectEvent, CommentEvent, DisconnectEvent, LiveEndEvent, RoomUserSeqEvent
@@ -468,6 +564,8 @@ async def ejecutar(usuario, sala_publica=None):
         async def inicio(event):
             nonlocal autorizado, finalizado, tarea_senal, tarea_perfil
             info = client.room_info if isinstance(client.room_info, dict) else {}
+            if not info:
+                info = getattr(client,'_micv_info_sala_publica',{})
             perfil = info.get("owner") or {}
             listo.set()
             client._micv_etapa = "capturando"
@@ -479,10 +577,10 @@ async def ejecutar(usuario, sala_publica=None):
             if titular.get("usuario", "").lower() == usuario.lower():
                 objetivo = titular
             enviar("inicio", sala=str(event.room_id), perfil_objetivo=objetivo or {},
-                   deteccion={"cuenta_consultada": usuario, "fuente_sala": "sala_publica_indicada" if solo_comentarios else getattr(client, "_micv_fuente_sala", "sdk"), "usuario_sala": fuente, "solo_comentarios": solo_comentarios}, titulo=str(info.get("title") or ("Chat público · @" + fuente if solo_comentarios else "Live público"))[:255],
+                   deteccion={"cuenta_consultada": usuario, "fuente_sala": getattr(client, "_micv_fuente_sala", "sdk"), "usuario_sala": fuente, "anfitrion_usuario":titular.get('usuario') or None,"solo_comentarios": solo_comentarios}, titulo=str(info.get("title") or "LIVE público · anfitrión no identificado")[:255],
                    perfil=perfil_publico(perfil),
-                   video_hls=None if solo_comentarios else video_publico(info))
-            if solo_comentarios and fuente != usuario:
+                   video_hls=video_publico(info),video_flv=video_flv_publico(info))
+            if fuente != usuario:
                 async def completar_perfil():
                     from TikTokLive.client.web.routes.fetch_room_id_api import FetchRoomIdAPIRoute
                     try:
@@ -499,7 +597,7 @@ async def ejecutar(usuario, sala_publica=None):
                     try:
                         url = await senal_publica(client, info, event.room_id)
                         if autorizado and not finalizado and str(client.room_id) == str(event.room_id) and url:
-                            enviar("video", sala=str(event.room_id), video_hls=url)
+                            enviar("video", sala=str(event.room_id), video_hls=url,video_flv=video_flv_publico(info))
                     except Exception as exc:
                         d = clasificar_error(exc)
                         enviar("diagnostico", codigo="senal_publica", clase=d["clase"], http=d["http"])
@@ -545,7 +643,7 @@ async def ejecutar(usuario, sala_publica=None):
                     continue
                 try:
                     info = await asyncio.wait_for(client.web.fetch_room_info(), 15)
-                    enviar("video", sala=str(client.room_id), video_hls=await senal_publica(client, info, client.room_id))
+                    enviar("video", sala=str(client.room_id), video_hls=await senal_publica(client, info, client.room_id),video_flv=video_flv_publico(info))
                     perfil = perfil_publico(info.get("owner") or {})
                     if perfil.get("usuario", "").lower() == usuario.lower():
                         enviar("perfil", perfil=perfil)
@@ -553,7 +651,7 @@ async def ejecutar(usuario, sala_publica=None):
                     datos = clasificar_error(exc)
                     enviar("diagnostico", codigo="video_metadatos", clase=datos["clase"], http=datos["http"])
                     if datos['estado'] == 'acceso_pendiente':
-                        enviar("video", sala=str(client.room_id), video_hls=None)
+                        enviar("video", sala=str(client.room_id), video_hls=None,video_flv=None)
                     await asyncio.sleep(max(0, datos.get("espera_segundos", 90) - 90))
 
         async def parar():
@@ -596,7 +694,7 @@ async def ejecutar(usuario, sala_publica=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("usuario")
-    parser.add_argument("--sala-publica", default=None, help="@usuario de la sala pública para escuchar solo comentarios")
+    parser.add_argument("--sala-publica", default=None, help="@usuario de una fuente alternativa para localizar el LIVE público")
     args = parser.parse_args()
     if not re.fullmatch(r"[a-z0-9_.]{2,24}", args.usuario):
         sys.exit(2)

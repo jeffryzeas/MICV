@@ -20,9 +20,26 @@ class TikTokRetransmision
         try{$d=json_decode(Crypt::decryptString(file_get_contents($path)),true,flags:JSON_THROW_ON_ERROR);}catch(\Throwable){abort(410);}
         abort_unless(($d['creado']??0)>time()-1800,410);return $d;
     }
-    public function autorizado(string $id,int $usuario):array{$d=$this->descriptor($id);abort_unless(($d['usuario']??null)===$usuario,404);return $d;}
-    public function urls(string $id):array{return ['id'=>$id,'estado_url'=>route('admin.tiktok.flv.estado',$id),'manifest_url'=>route('admin.tiktok.flv.manifiesto',$id),'activar_url'=>route('admin.tiktok.flv.activar',$id),'detener_url'=>route('admin.tiktok.flv.detener',$id)];}
-    public function activar(string $id,int $usuario):array{$d=$this->autorizado($id,$usuario);return $this->registrar($d['url'],$usuario,true);}
+    public function autorizado(string $id,int $usuario):array{
+        $d=$this->descriptor($id);abort_unless(($d['usuario']??null)===$usuario,404);
+        if(isset($d['live_id'])){$live=\App\Models\TikTokLive::find($d['live_id']);abort_unless($live&&$live->cuenta_id===($d['cuenta_id']??null)&&app(TikTokVideo::class)->activo($live->cuenta,$live),410);}
+        return $d;
+    }
+    public function paraLive(\App\Models\TikTokLive $live,string $url,int $usuario):array{
+        File::ensureDirectoryExists($this->raiz(),0700);$lock=fopen($this->raiz().'/.preparar.lock','c');if(!$lock)abort(503);chmod($this->raiz().'/.preparar.lock',0600);
+        try{if(!flock($lock,LOCK_EX))abort(503);return $this->buscarPreparacion($live,$url,$usuario);}finally{flock($lock,LOCK_UN);fclose($lock);}
+    }
+    private function buscarPreparacion(\App\Models\TikTokLive $live,string $url,int $usuario):array{
+        $raiz=$this->raiz();File::ensureDirectoryExists($raiz,0700);
+        // Reutiliza la preparación del mismo administrador y de la misma sala.
+        foreach(File::directories($raiz)as$dir){$id=basename($dir);if(!Str::isUuid($id)||!is_file($dir.'/demanda')||filemtime($dir.'/demanda')<time()-45||is_file($dir.'/detener'))continue;
+            try{$d=$this->descriptor($id);}catch(\Throwable){continue;}
+            $estado=is_file($dir.'/estado.json')?json_decode(file_get_contents($dir.'/estado.json'),true):[];
+            if(($d['usuario']??null)===$usuario&&($d['live_id']??null)===$live->id&&($d['url']??null)===$url&&!in_array($estado['estado']??null,['error','finalizado'],true)){touch($dir.'/demanda');return $this->urls($id);}
+        }
+        $t=$this->registrar($url,$usuario);$path=$this->carpeta($t['id']).'/origen.enc';$d=$this->descriptor($t['id']);$d['live_id']=$live->id;$d['cuenta_id']=$live->cuenta_id;File::put($path,Crypt::encryptString(json_encode($d,JSON_THROW_ON_ERROR)));chmod($path,0600);return $t;
+    }
+    public function urls(string $id):array{return ['id'=>$id,'estado_url'=>route('admin.tiktok.flv.estado',$id),'manifest_url'=>route('admin.tiktok.flv.manifiesto',$id),'detener_url'=>route('admin.tiktok.flv.detener',$id)];}
     public function detenerTicket(string $id,int $usuario):void{$this->autorizado($id,$usuario);touch($this->carpeta($id).'/detener');}
     public function estado(string $id,int $usuario):array{
         $this->autorizado($id,$usuario);$dir=$this->carpeta($id);touch($dir.'/demanda');$d=is_file($dir.'/estado.json')?json_decode(file_get_contents($dir.'/estado.json'),true):null;

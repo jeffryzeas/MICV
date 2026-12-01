@@ -32,8 +32,12 @@ class TikTokFlvTest extends TestCase
         $this->get(route('admin.tiktok.flv.segmento',[$t['id'],'origen.enc']))->assertNotFound();
         $this->postJson($t['detener_url'])->assertOk();$this->assertFileExists($dir.'/detener');
     }
-    public function test_rechaza_origen_no_permitido_y_archivo_no_flv():void{
-        foreach(['https://127.0.0.1/v.flv','https://edge.tiktokcdn.com/v.m3u8','https://edge.tiktokcdn.com.evil.test/v.flv']as$url)$this->postJson(route('admin.tiktok.flv.crear'),['video_url'=>$url])->assertUnprocessable();
+    public function test_no_existe_entrada_manual_y_servicio_rechaza_origenes_ajenos():void{
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('admin.tiktok.flv.crear'));
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('admin.tiktok.flv.activar'));
+        foreach(['https://127.0.0.1/v.flv','https://edge.tiktokcdn.com/v.m3u8','https://edge.tiktokcdn.com.evil.test/v.flv']as$url){
+            try{app(TikTokRetransmision::class)->registrar($url,$this->admin->id);$this->fail('Origen rechazado');}catch(\Symfony\Component\HttpKernel\Exception\HttpException $e){$this->assertSame(422,$e->getStatusCode());}
+        }
         $this->assertDirectoryDoesNotExist(config('tiktok.directorio').'/visor-flv');
     }
     public function test_caducidad_y_limpieza_no_borran_historial_ajeno():void{

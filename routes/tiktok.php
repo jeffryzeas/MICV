@@ -3,8 +3,6 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\TikTok\MonitorController as T;
 Route::prefix('admin/tiktok')->name('admin.tiktok.')->middleware('rol:admin')->group(function(){
     $V=\App\Http\Controllers\Admin\TikTok\FlvController::class;
-    Route::post('video-flv',[$V,'crear'])->name('flv.crear')->middleware('throttle:5,1,micv-flv-');
-    Route::post('video-flv/{id}/activar',[$V,'activar'])->name('flv.activar')->whereUuid('id')->middleware('throttle:5,1,micv-flv-');
     Route::post('video-flv/{id}/detener',[$V,'detener'])->name('flv.detener')->whereUuid('id');
     Route::get('video-flv/{id}/estado',[$V,'estado'])->name('flv.estado')->whereUuid('id');
     Route::get('video-flv/{id}/index.m3u8',[$V,'manifiesto'])->name('flv.manifiesto')->whereUuid('id');
@@ -28,6 +26,7 @@ Route::prefix('admin/tiktok')->name('admin.tiktok.')->middleware('rol:admin')->g
     Route::post('cuentas/{cuenta}/sala-publica',[T::class,'salaPublica'])->name('sala-publica')->middleware('throttle:guardar');
     Route::post('cuentas/{cuenta}/captura',[T::class,'toggle'])->name('captura')->middleware('throttle:guardar');
     Route::get('cuentas/{cuenta}/eventos',[T::class,'eventos'])->name('eventos')->middleware('throttle:chat-leer');
+    Route::post('cuentas/{cuenta}/lives/{live}/video/preparar',[T::class,'prepararVideo'])->name('video.preparar')->middleware('throttle:5,1,micv-live-adaptar-');
     Route::get('cuentas/{cuenta}/lives/{live}/video',[T::class,'video'])->name('video')->middleware('throttle:240,1');
     Route::post('cuentas/{cuenta}/lives/{live}/video/diagnostico',[T::class,'diagnosticoVideo'])->name('video.diagnostico')->middleware('throttle:12,1,micv-video-diagnostico-');
     Route::get('cuentas/{cuenta}/lives/{live}/video/recurso',[T::class,'videoRecurso'])->name('video.recurso')->middleware('throttle:240,1');

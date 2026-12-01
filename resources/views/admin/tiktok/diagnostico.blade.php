@@ -18,7 +18,6 @@
 <div id="tt-diag-resultados" class="space-y-4 mt-5"></div>
 <details class="mt-5 border-t pt-4"><summary class="font-semibold text-sm cursor-pointer">Cómo interpretar el informe</summary><ul class="list-disc pl-5 mt-3 text-sm text-gray-600 space-y-2"><li>HTTP 200 con HTML sin perfil no confirma un LIVE.</li><li>El error JSON muestra mensaje, línea, columna y posición, además de una vista saneada de la respuesta.</li><li>Una sala publicada todavía necesita una conexión de chat válida.</li><li>Las consultas se detienen ante acceso denegado o límites. No se eluden verificaciones ni restricciones.</li><li>El SHA-256 identifica los bytes originales observados. La vista exportada está saneada y puede ser parcial; el hash no certifica identidad ni autenticidad de TikTok.</li></ul></details>
 </section>
-@include('admin.tiktok.visor-flv')
 </div>
-@push('scripts')<script src="{{ asset('js/tiktok-diagnostico.js') }}?v={{ filemtime(public_path('js/tiktok-diagnostico.js')) }}" defer></script><script src="{{ asset('vendor/hls.min.js') }}" defer></script><script src="{{ asset('js/tiktok-flv.js') }}?v={{ filemtime(public_path('js/tiktok-flv.js')) }}" defer></script>@endpush
+@push('scripts')<script src="{{ asset('js/tiktok-diagnostico.js') }}?v={{ filemtime(public_path('js/tiktok-diagnostico.js')) }}" defer></script>@endpush
 </x-layout>

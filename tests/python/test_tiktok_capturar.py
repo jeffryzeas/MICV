@@ -265,7 +265,7 @@ class PublicLiveTest(unittest.TestCase):
    web=S(params={'room_id':'7777777777777777777'},get=AsyncMock(return_value=httpx.Response(200,json={'status_code':0,'data':info},request=httpx.Request('GET','https://webcast.tiktok.com/room/info/'))))
    self.assertEqual(await m.InfoSalaPublica(web)(),info);self.assertEqual(web.get.call_args.kwargs['url'],WebDefaults.tiktok_webcast_url+'/room/info/');self.assertEqual(web.get.call_args.kwargs['extra_params']['room_id'],'7777777777777777777')
   asyncio.run(run())
- def test_chat_only_preserves_target_profile_and_records_public_source_without_video_requests(self):
+ def test_fuente_alternativa_preserva_perfil_y_comentarios_con_video_opcional(self):
   from TikTokLive.events import ConnectEvent,CommentEvent,LiveEndEvent
   from unittest.mock import AsyncMock
   class Client:
@@ -276,13 +276,13 @@ class PublicLiveTest(unittest.TestCase):
     def register(cb):self.handlers[event]=cb;return cb
     return register
    async def connect(client,**kwargs):
-    self.assertEqual(client.unique_id,'sala_publica');self.assertFalse(kwargs['fetch_room_info']);self.assertTrue(kwargs.get('fetch_live_check',True))
+    self.assertEqual(client.unique_id,'sala_publica');self.assertTrue(kwargs['fetch_room_info']);self.assertTrue(kwargs.get('fetch_live_check',True))
     await client.handlers[ConnectEvent](S(room_id=client.room_id));await client.handlers[CommentEvent](S(content='Comentario público de perfil privado',user=S(display_id='persona',nickname='Persona',private_account=True),common=S(msg_id=9000000000000000001,create_time=1730000000)));await asyncio.sleep(.02);await client.handlers[LiveEndEvent](None)
    async def disconnect(self,**kwargs):pass
   out=io.StringIO();perfil={'data':{'user':{'uniqueId':'objetivo','nickname':'Perfil objetivo'}}}
   with patch('TikTokLive.TikTokLiveClient',Client),patch('TikTokLive.client.web.routes.fetch_room_id_api.FetchRoomIdAPIRoute.fetch_user_room_data',new=AsyncMock(return_value=perfil)),redirect_stdout(out):asyncio.run(m.ejecutar('objetivo','sala_publica'))
   rows=[json.loads(x)for x in out.getvalue().splitlines()];inicio=next(r for r in rows if r['tipo']=='inicio');chat=next(r for r in rows if r['tipo']=='comentario')
-  self.assertEqual(inicio['deteccion']['usuario_sala'],'sala_publica');self.assertEqual(inicio['deteccion']['cuenta_consultada'],'objetivo');self.assertTrue(inicio['deteccion']['solo_comentarios']);self.assertIsNone(inicio['video_hls']);self.assertEqual(chat['publico']['usuario_sala'],'sala_publica');self.assertEqual(chat['texto'],'Comentario público de perfil privado');self.assertTrue(any(r.get('perfil',{}).get('nombre')=='Perfil objetivo'for r in rows));Client.instance.web.get.assert_not_awaited()
+  self.assertEqual(inicio['deteccion']['usuario_sala'],'sala_publica');self.assertEqual(inicio['deteccion']['cuenta_consultada'],'objetivo');self.assertFalse(inicio['deteccion']['solo_comentarios']);self.assertIsNone(inicio['video_hls']);self.assertEqual(chat['publico']['usuario_sala'],'sala_publica');self.assertEqual(chat['texto'],'Comentario público de perfil privado');self.assertTrue(any(r.get('perfil',{}).get('nombre')=='Perfil objetivo'for r in rows));self.assertIsNone(inicio['deteccion']['anfitrion_usuario'])
  def test_chat_only_does_not_create_a_live_when_public_chat_rejects_the_connection(self):
   from unittest.mock import AsyncMock
   import httpx

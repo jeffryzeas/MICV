@@ -29,16 +29,30 @@ class TikTokVideo
         $bytes=@file_get_contents($this->archivo($live));if(!$bytes)return null;
         try{$url=Crypt::decryptString($bytes);return $this->urlValida($url)?$url:null;}catch(\Throwable){return null;}
     }
+    public function registrarFlv(TikTokLive $live,?string $url):void{
+        $path=config('tiktok.directorio').'/reproduccion/'.$live->id.'.flv.enc';
+        if(!$url||!$this->urlValida($url)||!str_ends_with(strtolower(parse_url($url,PHP_URL_PATH)??''),'.flv')){File::delete($path);return;}
+        File::ensureDirectoryExists(dirname($path),0700);$tmp=$path.'.tmp';file_put_contents($tmp,Crypt::encryptString($url),LOCK_EX);chmod($tmp,0600);rename($tmp,$path);
+    }
+    private function fuenteFlv(TikTokLive $live):?string{
+        $path=config('tiktok.directorio').'/reproduccion/'.$live->id.'.flv.enc';if(!is_file($path))return null;
+        try{$url=Crypt::decryptString(file_get_contents($path));return $this->urlValida($url)?$url:null;}catch(\Throwable){return null;}
+    }
+    public function preparar(TikTokCuenta $cuenta,TikTokLive $live,int $usuario):array{
+        abort_unless($this->activo($cuenta,$live),410,'La sala ya no tiene una captura activa.');$url=$this->fuenteFlv($live);abort_unless($url,404,'TikTok no entregó una fuente FLV para esta sala.');
+        return app(TikTokRetransmision::class)->paraLive($live,$url,$usuario);
+    }
     public function activo(TikTokCuenta $cuenta,TikTokLive $live): bool
     {
-        return !$cuenta->sala_publica_usuario&&$live->cuenta_id===$cuenta->id&&$cuenta->monitorear&&$cuenta->estado==='en_live'&&$live->estado==='en_live'&&($cuenta->latido_ms??0)>TikTokConsulta::ahora()-45000;
+        return $live->cuenta_id===$cuenta->id&&$cuenta->monitorear&&$cuenta->estado==='en_live'&&$live->estado==='en_live'&&($cuenta->latido_ms??0)>TikTokConsulta::ahora()-45000;
     }
     public function estado(TikTokCuenta $cuenta,?TikTokLive $live): array
     {
-        if($cuenta->sala_publica_usuario)return ['disponible'=>false,'url'=>null,'diagnostico'=>null,'mensaje'=>'Modo solo comentarios: no se solicita señal de video.'];
         $fuente=$live?$this->fuente($live):null;
-        $disponible=$live&&$this->activo($cuenta,$live)&&$fuente;
-        return ['disponible'=>(bool)$disponible,'url'=>$disponible?route('admin.tiktok.video',[$cuenta,$live,'v'=>substr(hash('sha256',$fuente),0,16)]):null,'diagnostico'=>$live?route('admin.tiktok.video.diagnostico',[$cuenta,$live]):null,
+        $activa=$live&&$this->activo($cuenta,$live);$flv=$live?$this->fuenteFlv($live):null;
+        $disponible=$activa&&($fuente||$flv);
+        return ['disponible'=>(bool)$disponible,'url'=>$disponible&&$fuente?route('admin.tiktok.video',[$cuenta,$live,'v'=>substr(hash('sha256',$fuente),0,16)]):null,'diagnostico'=>$live?route('admin.tiktok.video.diagnostico',[$cuenta,$live]):null,
+            'preparar_url'=>$activa&&$flv?route('admin.tiktok.video.preparar',[$cuenta,$live,'v'=>substr(hash('sha256',$flv),0,16)]):null,
             'mensaje'=>$disponible?'Señal pública disponible. Pulse Reproducir para verla.':($live&&$this->activo($cuenta,$live)?'TikTok no entregó una señal HLS pública compatible. Puede abrir el LIVE en TikTok; la captura de comentarios continúa.':'La reproducción estará disponible cuando se conecte a un LIVE público compatible.')];
     }
     protected function resolver(string $host): array {return dns_get_record($host,DNS_A|DNS_AAAA)?:[];}
@@ -86,10 +100,12 @@ class TikTokVideo
         [$bytes,$tipo]=$this->descargarImagen($url);
         return response($bytes,200,['Content-Type'=>$tipo,'Cache-Control'=>'private, max-age=300','Referrer-Policy'=>'no-referrer']);
     }
-    public function eliminar(array $ids): void {foreach($ids as$id)File::delete(config('tiktok.directorio').'/reproduccion/'.(int)$id.'.enc');}
+    public function eliminar(array $ids): void {foreach($ids as$id){File::delete(config('tiktok.directorio').'/reproduccion/'.(int)$id.'.enc');File::delete(config('tiktok.directorio').'/reproduccion/'.(int)$id.'.flv.enc');}}
     public function diagnostico(TikTokCuenta $cuenta,TikTokLive $live): array
     {
+        if($this->activo($cuenta,$live)&&!$this->fuente($live)&&$this->fuenteFlv($live))return ['ok'=>true,'codigo'=>'fuente_flv_disponible','mensaje'=>'TikTok entregó una fuente para esta sala. Pulse Reproducir LIVE para adaptarla automáticamente.'];
         if(!$this->activo($cuenta,$live)||!($url=$this->fuente($live)))return ['ok'=>false,'codigo'=>'sin_senal','mensaje'=>'No hay una señal pública activa. La captura de comentarios puede continuar sin video.'];
+        if(str_ends_with(strtolower(parse_url($url,PHP_URL_PATH)??''),'.flv'))return ['ok'=>false,'codigo'=>'adaptacion_requerida','mensaje'=>'La señal necesita adaptación. Pulse Reproducir LIVE para prepararla automáticamente.'];
         try{
             [$bytes,,,$contentRange,$origen]=$this->contenido($url,null,262144);
             $manifiesto=$this->manifiesto($bytes,$origen,$cuenta,$live);

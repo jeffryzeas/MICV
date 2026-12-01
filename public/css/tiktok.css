@@ -8,7 +8,6 @@
 
 .tt-status[data-estado=acceso_pendiente]{background:#fff5dd;color:#87651c}.dark .tt-status[data-estado=acceso_pendiente]{background:#3b321f;color:#e1c58a}
 
-.tt-workspace.tt-workspace-chat{grid-template-columns:minmax(0,1fr)}.tt-workspace-chat .tt-player-panel{display:none}.tt-workspace-chat .tt-comment-stream{height:620px}
 /* La conexión muestra un estado legible, en lugar de un rectángulo negro. */
 .tt-player-panel[data-playback=loading] .tt-video-empty{display:flex;position:absolute;inset:0;margin:auto;z-index:3;pointer-events:none;background:#0b1928dd;border-radius:8px}
 .tt-player-panel[data-playback=error] .tt-video-empty{display:flex}

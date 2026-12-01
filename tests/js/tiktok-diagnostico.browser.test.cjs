@@ -37,12 +37,3 @@ test('respuesta incompleta y denegación no se presentan como diagnóstico compl
  await p.evaluate(()=>window.fetch=async()=>new Response('',{status:403}));await p.click('#tt-diag-iniciar');await p.waitForFunction(()=>document.getElementById('tt-diag-estado').textContent.includes('No se pudo iniciar'));assert.equal(await p.$eval('#tt-diag-descargar',e=>e.disabled),true);
  }finally{await p.close();}
 });
-test('nuevo visor reproduce HLS real y detener libera el reproductor',async()=>{
- const p=await page();const errors=[];p.on('pageerror',e=>errors.push(e.message));try{await p.addScriptTag({path:path.join(root,'public/vendor/hls.min.js')});await p.addScriptTag({path:path.join(root,'public/js/tiktok-flv.js')});await p.click('#tt-flv-preparar');await p.waitForFunction(()=>{const v=document.getElementById('tt-flv-video');return v.videoWidth>0&&v.currentTime>.2;},{timeout:15000});
- assert.equal(await p.$eval('#tt-flv-video',e=>e.videoWidth),320);assert.doesNotMatch(await p.$eval('#tt-flv-datos',e=>e.textContent),/SECRETO/);await p.click('#tt-flv-detener');assert.equal(await p.$eval('#tt-flv-video',e=>e.hidden),true);assert.match(await p.$eval('#tt-flv-estado',e=>e.textContent),/captura de comentarios continúa/);assert.deepEqual(errors,[]);
- }finally{await p.close();}
-});
-test('error fatal HLS detiene consultas y conserva el motivo visible',async()=>{
- const p=await page();try{await p.evaluate(()=>{window.Hls=class{static isSupported(){return true;}static Events={MANIFEST_PARSED:'manifest',ERROR:'error'};constructor(){window.motor=this;this.handlers={};}on(e,h){this.handlers[e]=h;}attachMedia(){}loadSource(){}destroy(){this.destruido=true;}};});await p.addScriptTag({path:path.join(root,'public/js/tiktok-flv.js')});await p.click('#tt-flv-preparar');await p.waitForFunction(()=>window.motor);await p.evaluate(()=>motor.handlers.error(null,{fatal:true}));await p.waitForFunction(()=>document.getElementById('tt-flv-estado').textContent.includes('No se pudo reproducir'));assert.equal(await p.evaluate(()=>motor.destruido),true);assert.equal(await p.$eval('#tt-flv-video',e=>e.hidden),true);
- }finally{await p.close();}
-});

@@ -30,6 +30,12 @@ class DiagnosticoTest(unittest.TestCase):
     def test_sala_antigua_no_se_presenta_como_chat_actual(self):
         d=m.analizar(r({'data':{'user':{'uniqueId':'demo','roomId':'7777777777777777777'},'liveRoom':{'status':4}}}),'demo')
         self.assertEqual(d['resultado'],'sala_finalizada_segun_api');self.assertIn('invitado',d['mensaje'])
+    def test_api_raiz_asocia_sala_sin_nombre_del_anfitrion(self):
+        d=m.analizar(r({'data':{'status':2,'id_str':'7777777777777777777'}}),'invitado')
+        self.assertEqual(d['resultado'],'sala_publicada');self.assertFalse(d['perfil_coincide']);self.assertTrue(d['sala_detectada'])
+    def test_fin_de_sala_en_endpoint_no_se_presenta_como_restriccion(self):
+        d=m.analizar(r({'status_code':30003,'data':{'message':'room has finished','prompts':'This LIVE has ended'}}),'invitado')
+        self.assertEqual(d['resultado'],'sala_finalizada_segun_api');self.assertIn('invitado',d['mensaje'])
     def test_limita_tamano_y_numeros_no_finitos(self):
         self.assertEqual(m.analizar(r(text='x'*(2*1024*1024+1)),'demo')['resultado'],'respuesta_demasiado_grande');self.assertEqual(m.sanear(float('nan')),'[numero no finito]')
     def test_diagnostico_se_detiene_en_denegacion_sin_consultar_otras_rutas(self):

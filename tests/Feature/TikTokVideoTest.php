@@ -23,6 +23,20 @@ class TikTokVideoTest extends TestCase
         $this->postJson(route('admin.tiktok.video.diagnostico',[$c,$l]))->assertOk()->assertJsonPath('ok',false)->assertJsonPath('codigo','origen_no_disponible');
         $c->update(['monitorear'=>false]);$this->postJson(route('admin.tiktok.video.diagnostico',[$c,$l]))->assertOk()->assertJsonPath('codigo','sin_senal');
     }
+    public function test_fuente_invitada_guarda_chat_sin_anfitrion_y_prepara_video_en_la_misma_vista():void{
+        $c=$this->cuenta();$c->update(['sala_publica_usuario'=>'invitado','perfil_publico'=>['usuario'=>$c->usuario,'nombre'=>'Perfil buscado']]);$f=$c->fuentes()->create(['usuario'=>'invitado','estado'=>'conectando']);$sala='7000000000000000011';$ms=TikTokConsulta::ahora();
+        app(TikTokRegistro::class)->registrar($c,[['v'=>1,'tipo'=>'inicio','sala'=>$sala,'capturado_ms'=>$ms,'titulo'=>'Sala pública','perfil'=>[],'perfil_objetivo'=>[],'deteccion'=>['cuenta_consultada'=>$c->usuario,'fuente_sala'=>'api_sala','usuario_sala'=>'invitado','anfitrion_usuario'=>null],'video_flv'=>'https://pull-flv.tiktokcdn.com/stage/stream.flv?sign=SECRETO'],['v'=>1,'tipo'=>'comentario','sala'=>$sala,'capturado_ms'=>$ms,'id'=>'invitado-1','autor'=>'autor_privado','texto'=>'Mensaje público sin anfitrión identificado','publico'=>['usuario_sala'=>'invitado']]],$f);
+        $l=$c->lives()->firstOrFail();$this->assertSame(1,$l->comentarios);$this->assertNull($l->deteccion_inicio['anfitrion_usuario']);$this->assertSame('Perfil buscado',$c->fresh()->perfil_publico['nombre']);
+        $r=$this->getJson(route('admin.tiktok.eventos',$c))->assertOk()->assertJsonPath('anfitrion_actual',null)->assertJsonPath('fuente_actual','invitado')->assertJsonPath('sala_actual',$sala)->assertJsonPath('video.disponible',true)->assertJsonPath('video.url',null)->assertJsonPath('total',1);$this->assertStringNotContainsString('SECRETO',$r->getContent());
+        $this->get(route('admin.tiktok.cuenta',$c))->assertOk()->assertSee('Anfitrión no identificado')->assertDontSee('tt-workspace-chat')->assertDontSee('Visor de enlace FLV');
+        $url=$r->json('video.preparar_url');$a=$this->postJson($url)->assertOk()->json();$b=$this->postJson($url)->assertOk()->json();$this->assertSame($a['id'],$b['id']);$this->getJson($a['estado_url'])->assertOk()->assertJsonPath('estado','en_cola');
+        $c->update(['monitorear'=>false]);$this->getJson($a['estado_url'])->assertGone();$this->assertSame(1,TikTokComentario::count());
+    }
+    public function test_preparacion_solo_acepta_origen_detectado_de_sala_confirmada():void{
+        $c=$this->cuenta();$l=$this->inicio($c);app(TikTokVideo::class)->registrarFlv($l,'https://pull-flv.tiktokcdn.com/stage/live.flv?sign=DETECTADO');$url=route('admin.tiktok.video.preparar',[$c,$l]);
+        $this->postJson($url,['video_url'=>'https://pull-flv.tiktokcdn.com/otro.flv'])->assertUnprocessable();$this->assertDirectoryDoesNotExist(config('tiktok.directorio').'/visor-flv');
+        $otro=$this->cuenta();$this->postJson(route('admin.tiktok.video.preparar',[$otro,$l]))->assertNotFound();$l->update(['estado'=>'terminado']);$this->postJson($url)->assertGone();
+    }
     use RefreshDatabase;
     private User $admin;
     protected function setUp(): void {

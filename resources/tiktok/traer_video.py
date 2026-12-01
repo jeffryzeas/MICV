@@ -37,6 +37,8 @@ def extraer_flv(data):
     if isinstance(core,dict):entradas.append(core.get('pull_data'))
     sd=live.get('streamData')
     if isinstance(sd,dict):entradas.append(sd.get('pull_data'))
+    sd=d.get('streamData')
+    if isinstance(sd,dict):entradas.append(sd.get('pull_data'))
     for entrada in entradas:
         try:
             datos=json.loads(entrada['stream_data'])['data']

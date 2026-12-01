@@ -10,7 +10,7 @@ const root=path.resolve(__dirname,'../..');
 function html(){return `<meta name="csrf-token" content="fixture"><div id="tt-cuenta" data-url="http://chat.test/eventos" data-cursor="0">
 <div class="tt-health"><span data-tt-salud></span><span data-tt-salud-ayuda></span></div>
 <div id="tt-comentarios-body"><div id="tt-vacio">Esperando comentarios</div></div><table><tbody id="tt-lives-body"></tbody></table>
-${['tt-total','tt-lives-total','tt-actualizacion','tt-detalle','tt-estado','tt-monitoreo','tt-reintento','tt-nuevos-aviso'].map(id=>'<p id="'+id+'"></p>').join('')}
+${['tt-total','tt-lives-total','tt-actualizacion','tt-detalle','tt-estado','tt-monitoreo','tt-reintento','tt-nuevos-aviso','tt-procedencia-live'].map(id=>'<p id="'+id+'"></p>').join('')}
 <form data-tt-toggle><input name="monitorear"><button><span></span></button></form><form id="tt-export-live-actual"><button><span></span></button></form></div>`;}
 async function pagina(data){
  const p=await browser.newPage();const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.setRequestInterception(true);
@@ -23,6 +23,6 @@ test('servicio activo no se presenta como chat conectado si la sala no se resolv
  const {p,errors}=await pagina(estado());try{assert.match(await p.$eval('[data-tt-salud-ayuda]',e=>e.textContent),/chat pendiente de conexión/);assert.match(await p.$eval('#tt-detalle',e=>e.textContent),/todavía no se confirmó/);assert.deepEqual(errors,[]);}finally{await p.close();}
 });
 test('comentario recibido se muestra aunque la señal de video no esté disponible',async()=>{
- const {p,errors}=await pagina(estado({estado:'en_live',etiqueta:'En directo',comentarios_live_actual:1,total:1,cursor:9,video:{disponible:false,url:null},comentarios:[{id:9,ms:1730000000000,autor:'persona_privada',nombre:'Persona',texto:'Comentario público sin video',fecha:'10:30 AM',utc:'UTC',origen:'live_publico',foto_estado:'no_recibida'}]}));
- try{assert.match(await p.$eval('#tt-comentarios-body',e=>e.textContent),/Comentario público sin video/);assert.match(await p.$eval('#tt-detalle',e=>e.textContent),/no necesita video/);assert.match(await p.$eval('[data-tt-salud-ayuda]',e=>e.textContent),/Chat conectado/);assert.deepEqual(errors,[]);}finally{await p.close();}
+ const {p,errors}=await pagina(estado({estado:'en_live',etiqueta:'En directo',sala_actual:'7777777777777777777',fuente_actual:'invitado',anfitrion_actual:null,comentarios_live_actual:1,total:1,cursor:9,video:{disponible:false,url:null},comentarios:[{id:9,ms:1730000000000,autor:'persona_privada',nombre:'Persona',texto:'Comentario público sin video',fecha:'10:30 AM',utc:'UTC',origen:'live_publico',foto_estado:'no_recibida'}]}));
+ try{assert.match(await p.$eval('#tt-comentarios-body',e=>e.textContent),/Comentario público sin video/);assert.match(await p.$eval('#tt-detalle',e=>e.textContent),/no necesita video/);assert.match(await p.$eval('#tt-procedencia-live',e=>e.textContent),/Anfitrión no identificado/);assert.match(await p.$eval('[data-tt-salud-ayuda]',e=>e.textContent),/Chat conectado/);assert.deepEqual(errors,[]);}finally{await p.close();}
 });
