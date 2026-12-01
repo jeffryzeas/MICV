@@ -1,5 +1,7 @@
 # Solicitudes de CV por enlace · 2026.11-solicitudes.2
 
+> **Instalación protegida:** consulte [LEAME-INSTALACION-PROTEGIDA.md](LEAME-INSTALACION-PROTEGIDA.md). El modo existente no migra por defecto; `--migrar` exige un respaldo previo verificado.
+
 El paquete incluye el sistema completo y los cambios anteriores. No contiene .env, datos de usuarios, credenciales, sesiones, bases de datos ni dependencias instaladas.
 
 ## Actualizar desde Git
@@ -11,7 +13,7 @@ En el VPS:
 ```bash
 cd /var/www/micv
 git pull --ff-only
-sudo bash bin/instalar-sistema.sh
+sudo bash bin/completar-sistema.sh
 ```
 
 El instalador aplica las migraciones y actualiza los trabajadores, incluido `micv-telegram-cv`. Conserva APP_KEY y las credenciales existentes. Para un VPS nuevo y las opciones del instalador, consulte [LEAME-INSTALADOR-GENERAL.md](LEAME-INSTALADOR-GENERAL.md). Resuelva los cambios locales antes del pull; no descarte su configuración con `git reset --hard`.

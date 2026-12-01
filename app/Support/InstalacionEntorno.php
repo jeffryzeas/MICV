@@ -14,6 +14,9 @@ class InstalacionEntorno
     public static function configurar(string $raiz, array $op): void
     {
         $nuevo = (bool) ($op['nuevo'] ?? false);
+        if ($nuevo && (file_exists($raiz.'/.env') || is_link($raiz.'/.env') || (is_file($raiz.'/storage/app/private/database.sqlite') && filesize($raiz.'/storage/app/private/database.sqlite') > 0))) {
+            throw new \RuntimeException('La instalación nueva no puede reemplazar una configuración existente.');
+        }
         $dominio = (string) ($op['dominio'] ?? '');
         foreach (['node', 'npm', 'chrome'] as $clave) {
             if (! preg_match('~^/[A-Za-z0-9_./+-]+$~D', (string) ($op[$clave] ?? ''))) {

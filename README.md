@@ -1,8 +1,10 @@
+> **Dos comandos separados:** use `bin/instalar-nuevo.sh` solo en un VPS nuevo y `bin/completar-sistema.sh` para conservar la instalación existente. Consulte [LEAME-INSTALACION-PROTEGIDA.md](LEAME-INSTALACION-PROTEGIDA.md).
+
 > **Corrección del QR de Telegram:** consulte [LEAME-TELEGRAM-QR.md](LEAME-TELEGRAM-QR.md) para actualizar y diagnosticar sin Tinker.
 
 # Mi CV · Interfaz de gestión, envíos directos y verificación por código
 
-Versión **2026.11-medios-pos.1**. Consulte [LEAME-MEDIOS-POS.md](LEAME-MEDIOS-POS.md) para el reproductor LIVE, la promoción de CV gratis, el monitoreo del VPS y la ampliación del POS con referencia de código abierto. Consulte [LEAME-CORRECCION-GENERAL.md](LEAME-CORRECCION-GENERAL.md) para la revisión de errores, la bandeja de solicitudes recibidas, las mejoras móviles y la actualización del VPS. Se conservan los dashboards y las funciones anteriores.
+Versión **2026.11-medios-pos.2**. Consulte [LEAME-MEDIOS-POS.md](LEAME-MEDIOS-POS.md) para el reproductor LIVE, la promoción de CV gratis, el monitoreo del VPS y la ampliación del POS con referencia de código abierto. Consulte [LEAME-CORRECCION-GENERAL.md](LEAME-CORRECCION-GENERAL.md) para la revisión de errores, la bandeja de solicitudes recibidas, las mejoras móviles y la actualización del VPS. Se conservan los dashboards y las funciones anteriores.
 
 > **Instalador general y PDF temporales.** La entrega actual reúne los servicios del VPS, selector de CV para Telegram y registros de envío sin PDF archivados. Consulte [LEAME-INSTALADOR-GENERAL.md](LEAME-INSTALADOR-GENERAL.md).
 

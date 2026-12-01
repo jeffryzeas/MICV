@@ -1,5 +1,7 @@
 # Mi CV · Interfaz de gestión y envíos directos
 
+> **Instalación protegida:** consulte [LEAME-INSTALACION-PROTEGIDA.md](LEAME-INSTALACION-PROTEGIDA.md). El modo existente no migra por defecto; `--migrar` exige un respaldo previo verificado.
+
 Versión **2026.11-empresarial.1**. La corrección visual de esta revisión se explica en [LEAME-RESTAURACION-DASHBOARDS.md](LEAME-RESTAURACION-DASHBOARDS.md). Proyecto completo para incorporar a Git y actualizar un VPS. Incluye las correcciones anteriores del QR de Telegram, instalador general, solicitudes por enlace, diseños de CV y PDF temporales.
 
 ## Actualizar el VPS
@@ -8,7 +10,7 @@ Respalde la base de datos y su `.env`. Incorpore este código a su repositorio y
 
 ```bash
 cd /var/www/micv
-sudo bash bin/instalar-sistema.sh
+sudo bash bin/completar-sistema.sh
 ```
 
 El instalador instala las dependencias, ejecuta las migraciones, compila los estilos y reinicia los servicios. Conserva el `.env` y la `APP_KEY` existentes. **No genere otra APP_KEY**: protege las credenciales y sesiones cifradas guardadas. Esta versión requiere la migración `2026_11_29_000015_registro_telegram.php`; no basta con reemplazar las vistas.

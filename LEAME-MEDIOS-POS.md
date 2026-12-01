@@ -1,4 +1,4 @@
-# Mi CV · 2026.11-medios-pos.1
+# Mi CV · 2026.11-medios-pos.2
 
 ## Actualización del VPS
 
@@ -6,8 +6,10 @@ Suba el código completo a su repositorio o servidor conservando `.env`, `storag
 
 ```bash
 cd /var/www/micv
-sudo bash bin/instalar-sistema.sh --monitoreo
+sudo bash bin/completar-sistema.sh --monitoreo
 ```
+
+El comando conserva configuración y servicios existentes y no migra por defecto. Para aplicar tablas pendientes use `sudo bash bin/completar-sistema.sh --migrar`; primero crea un respaldo verificado y se detiene si el respaldo falla. Consulte [LEAME-INSTALACION-PROTEGIDA.md](LEAME-INSTALACION-PROTEGIDA.md).
 
 ## TikTok: reproducción y diagnóstico
 
@@ -53,7 +55,7 @@ Consulte [infra/LEAME.md](infra/LEAME.md) para los servicios nativos y la defini
 
 ## Comprobaciones de esta entrega
 
-336 pruebas PHP, 24 JavaScript, 38 del capturador TikTok, 20 de Telegram y 4 del instalador: **422 pruebas**, además de 18 recorridos visuales en navegador.
+344 pruebas PHP, 24 JavaScript, 38 del capturador TikTok, 20 de Telegram y 15 del instalador: **441 pruebas**, además de 18 recorridos visuales en navegador.
 
 Se ejecutaron pruebas PHP de módulos y permisos, las pruebas JavaScript del reproductor y flujos existentes, los capturadores Python y el plan del instalador. También se generó un MP4 real de cinco escenas: H.264/AAC, 1080 × 1920, 30 fps, 53,67 segundos con la voz eSpeak de pruebas. Esa voz de prueba no reemplaza la configuración neuronal de su VPS.
 

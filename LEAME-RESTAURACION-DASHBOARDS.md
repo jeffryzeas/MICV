@@ -1,5 +1,7 @@
 # Restauración de dashboards y botones visibles
 
+> **Instalación protegida:** consulte [LEAME-INSTALACION-PROTEGIDA.md](LEAME-INSTALACION-PROTEGIDA.md). El modo existente no migra por defecto; `--migrar` exige un respaldo previo verificado.
+
 Versión **2026.11-empresarial.1**. Proyecto completo para Git; corrige la simplificación visual de la entrega empresarial anterior.
 
 ## Cambios
@@ -29,7 +31,7 @@ Si todavía viene de una versión anterior a la empresarial, aplique el instalad
 
 ```bash
 cd /var/www/micv
-sudo bash bin/instalar-sistema.sh
+sudo bash bin/completar-sistema.sh
 ```
 
 Consulte [LEAME-EMPRESARIAL.md](LEAME-EMPRESARIAL.md) para esas funciones y [LEAME-INSTALADOR-GENERAL.md](LEAME-INSTALADOR-GENERAL.md) para instalar otro VPS.

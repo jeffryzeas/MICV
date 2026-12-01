@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Instalación y actualización general de Mi CV. --plan solo muestra los servicios.
+# Instalación NUEVA exclusivamente. Para un sistema existente: completar-sistema.sh.
 set -Eeuo pipefail
 micv_raiz="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 micv_usuario="${MICV_WEB_USUARIO:-www-data}"
@@ -20,11 +20,33 @@ done
 [[ "$micv_raiz" =~ ^/[A-Za-z0-9_./+-]+$ ]] || { echo 'Use una ruta absoluta sin espacios.' >&2; exit 1; }
 if (( micv_plan )); then
     python3 "$micv_raiz/resources/instalacion/servicios.py" --raiz "$micv_raiz" --php "${micv_php:-/usr/bin/php}" --usuario "$micv_usuario"
-    echo 'Plan: dependencias PHP/Node/Python, Chromium, FFmpeg/eSpeak, migraciones, permisos, todos los trabajadores y limpieza programada.'
+    echo 'Plan de instalación NUEVA: dependencias PHP/Node/Python, Chromium, FFmpeg/eSpeak, migraciones, permisos, todos los trabajadores y limpieza programada.'
+    echo 'En un sistema existente use: sudo bash bin/completar-sistema.sh'
     echo 'No se han instalado paquetes, cambiado archivos ni iniciado servicios.'
     if (( micv_monitoreo )); then bash "$micv_raiz/bin/instalar-monitoreo.sh" --plan; fi
     exit 0
 fi
+# Antes de paquetes, permisos, claves o servicios: una instalación existente no
+# puede entrar en este flujo, aunque falte su archivo .env.
+if [[ -e "$micv_raiz/.env" || -L "$micv_raiz/.env" || -e "$micv_raiz/bootstrap/cache/config.php" ]]; then
+    echo 'Instalación nueva rechazada: ya existe configuración. No se hizo ningún cambio.' >&2
+    echo 'Para completar lo que falta: sudo bash bin/completar-sistema.sh' >&2
+    exit 1
+fi
+shopt -s nullglob globstar
+for micv_base in "$micv_raiz"/database/*.sqlite* "$micv_raiz"/database/*.db "$micv_raiz"/storage/**/*.sqlite* "$micv_raiz"/storage/**/*.db; do
+    if [[ -f "$micv_base" && -s "$micv_base" ]]; then
+        echo 'Instalación nueva rechazada: hay una base de datos local. Restaure su .env original y use completar-sistema.sh. No se hizo ningún cambio.' >&2
+        exit 1
+    fi
+done
+for micv_archivo in "$micv_raiz"/storage/**/*; do
+    if [[ -f "$micv_archivo" && -s "$micv_archivo" && "$(basename "$micv_archivo")" != .gitignore ]]; then
+        echo 'Instalación nueva rechazada: storage contiene archivos existentes. Restaure su .env original; no se hizo ningún cambio.' >&2
+        exit 1
+    fi
+done
+shopt -u nullglob globstar
 [[ "$micv_usuario" != root ]] || { echo "El usuario web debe ser una cuenta sin privilegios, por ejemplo www-data." >&2; exit 1; }
 [[ $EUID -eq 0 ]] || { echo 'Ejecute: sudo bash bin/instalar-sistema.sh' >&2; exit 1; }
 [[ -z "$micv_dominio" || "$micv_dominio" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]] || { echo 'Dominio inválido.' >&2; exit 1; }

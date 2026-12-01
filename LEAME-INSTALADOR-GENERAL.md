@@ -1,71 +1,57 @@
-# Mi CV · Instalación general, selector de CV y PDF temporales
+# Mi CV · Instalación nueva y modo protegido
 
-Versión de código: **2026.11-solicitudes.2**. El paquete contiene el proyecto para Git y un VPS nuevo, sin .env, bases de datos, sesiones, documentos de usuarios ni dependencias instaladas. Los scripts quedan versionados: no hace falta repetir los parches Python de las entregas anteriores.
+La versión actual separa dos operaciones. Consulte [LEAME-INSTALACION-PROTEGIDA.md](LEAME-INSTALACION-PROTEGIDA.md) para las comprobaciones y respaldos.
 
-## Actualizar el VPS existente
+## VPS existente
 
-Conserve una copia de la base de datos, .env y storage. Incorpore los archivos a su repositorio, revise los cambios y publique su commit. En el servidor, actualice desde la rama que despliega y ejecute:
-
-```bash
-cd /var/www/micv
-git pull --ff-only
-sudo bash bin/instalar-sistema.sh
-```
-
-Si el VPS tiene modificaciones locales de versiones anteriores, conserve esas modificaciones y resuélvalas antes del pull; no use reset --hard. El instalador conserva APP_KEY y las credenciales. No cambia el sitio web existente cuando no se indica --dominio. Detiene/reinicia trabajadores al actualizar: programe una ventana de mantenimiento para los procesos en curso.
-
-## Otro VPS nuevo
-
-Compatible con Ubuntu 24.04/26.04 o Debian 12+, systemd y PHP 8.2+. Se requiere salida de red para descargar dependencias y para acceder a los proveedores. El motor Chrome suministrado por Puppeteer se utiliza en Linux x86_64; para otra arquitectura prepare Chromium compatible e indique MICV_CHROME_PATH.
-
-Copie o clone el proyecto completo en `/var/www/micv/`. Para una instalación nueva sin .env:
+Conserve `.env`, `storage` y su base al incorporar el código de esta versión. Después:
 
 ```bash
 cd /var/www/micv
-sudo bash bin/instalar-sistema.sh --dominio micv.su-dominio.com
+sudo bash bin/completar-sistema.sh
 ```
 
-Se crea una base SQLite **privada** para iniciar sin inventar contraseñas de MySQL. Se genera una clave nueva solo al instalar desde cero; el asistente de consola solicita la primera cuenta administrativa. No se cargan usuarios de demostración.
+Solo completa componentes ausentes. No reemplaza `.env`, APP_KEY, las credenciales, Nginx, HTTPS ni las unidades existentes. No reinicia trabajadores existentes. Si instalar dependencias requiere sustituir versiones, se detiene y lo informa. Por defecto no ejecuta migraciones.
 
-Para crear también HTTPS, el DNS del dominio debe apuntar al VPS y los puertos 80/443 deben estar disponibles:
+Para aplicar migraciones pendientes, con respaldo obligatorio de la base y de la configuración antes de ejecutarlas:
 
 ```bash
-sudo bash bin/instalar-sistema.sh --dominio micv.su-dominio.com --https-correo administrador@su-dominio.com
+sudo bash bin/completar-sistema.sh --migrar
 ```
 
-Para MySQL nuevo, prepare antes .env con DB_CONNECTION=mysql y sus datos de conexión. Use --generar-clave únicamente si es una base nueva y APP_KEY está vacío. Si MySQL es local en 127.0.0.1/localhost:3306, el instalador puede instalar MariaDB y crear la base y un usuario nuevo desde la configuración, mediante el acceso root del socket local. No cambia contraseñas ni permisos de usuarios existentes. Una base remota o con configuración personalizada debe estar creada y accesible. Si migra datos existentes, copie la APP_KEY original; no genere otra.
+El respaldo se guarda privado en `storage/app/private/respaldos-instalacion/`. Si falla, no se inicia ninguna migración. No hay restauración ni reinicio automático de la base. Los archivos de usuarios se conservan en su lugar; el respaldo previo a migrar no sustituye una copia externa de `storage`.
 
-Al migrar una instalación real debe trasladar su base, .env y storage mediante su copia de seguridad, además del código. La sesión de Telegram y las claves cifradas dependen de APP_KEY. Coordine el apagado de los trabajadores antiguos antes de arrancar los de la copia nueva para no ejecutar dos instalaciones sobre trabajos duplicados.
+## VPS nuevo
 
-## Qué instala y activa
-
-- PHP CLI/FPM y extensiones, Composer, Nginx, Python/venv, FFmpeg, eSpeak y librerías de Chromium mediante APT.
-- Node 22 LTS privado bajo /opt/micv cuando no hay Node compatible; descarga oficial y comprobación SHA-256. Usa composer.lock y package-lock.json.
-- Chrome de Puppeteer, o MICV_CHROME_PATH si ya dispone de un navegador compatible.
-- Entornos independientes de TikTokLive y Telethon; permisos de escritura para storage/cache y lectura del código por el usuario web.
-- Todas las migraciones pendientes, limpieza de cachés y comprobación real de PDF en memoria.
-- Servicios persistentes de trabajos generales, correo a empresas, video promocional, captura TikTok, fotos, informes TikTok, bot de comentarios, envíos desde Telegram del sistema y vinculación QR.
-- Programador de Laravel cada minuto y limpieza de informes TikTok cada quince segundos. Si ya existe un cron de schedule:run para este proyecto, se conserva para evitar duplicarlo con el temporizador.
-- Configuración HTTP de Nginx solo cuando se indica --dominio; HTTPS mediante Certbot si se indica --https-correo. Los archivos manuales con nombres en conflicto no se sustituyen. Se conserva el sitio HTTPS existente al actualizar sin solicitar nueva configuración.
-- Pocket TTS cuando la CPU x86_64 admite AVX2 y aún no está instalado, y el modelo de eliminación de fondo si falta. Si un proveedor impide descargar un modelo opcional, se avisa; el video puede utilizar eSpeak y el modelo puede descargarse después con su comando.
-
-La configuración de Gmail/Telegram se realiza en el panel y los secretos existentes permanecen cifrados. No se solicitan ni envían códigos de Telegram, correos o mensajes de prueba durante la instalación.
-
-Opciones útiles:
+Sobre el código limpio, sin configuración ni archivos de una instalación anterior:
 
 ```bash
-# Plan de servicios, sin instalar, escribir ni arrancar nada:
-bash bin/instalar-sistema.sh --plan
-
-# Dependencias del sistema ya preparadas:
-sudo bash bin/instalar-sistema.sh --sin-paquetes
-
-# Posponer la descarga de voz neuronal:
-sudo bash bin/instalar-sistema.sh --sin-voz-neuronal
-
-# PHP/usuario web diferentes:
-sudo MICV_PHP_BIN=/usr/bin/php8.3 MICV_WEB_USUARIO=www-data bash bin/instalar-sistema.sh
+cd /var/www/micv
+sudo bash bin/instalar-nuevo.sh --dominio micv.su-dominio.com --https-correo administrador@su-dominio.com
 ```
+
+Este flujo instala desde cero PHP/FPM, Nginx, Node, Chromium, FFmpeg, voz y los trabajadores. Inicia con SQLite privado y permite crear el primer administrador. Rechaza una carpeta que ya tenga `.env`, caché de configuración, bases o archivos de ejecución existentes. No elimine esos archivos para sortear el bloqueo.
+
+Una instalación ya configurada para MySQL se gestiona con el modo protegido; no se redirige automáticamente a SQLite. Al trasladar un sistema real a otro VPS, restaure su base, `.env`, APP_KEY y `storage` originales y luego complete la infraestructura. No utilice el instalador nuevo sobre la copia restaurada.
+
+## Opciones
+
+```bash
+# Vista previa, sin cambios:
+bash bin/completar-sistema.sh --plan
+bash bin/instalar-nuevo.sh --plan
+
+# Diagnóstico de la conexión existente, sin instalar ni migrar:
+sudo bash bin/completar-sistema.sh --comprobar
+
+# Completar Netdata solo si no existe:
+sudo bash bin/completar-sistema.sh --monitoreo
+
+# No instalar paquetes APT:
+sudo bash bin/completar-sistema.sh --sin-paquetes
+```
+
+`bin/instalar-sistema.sh` permanece como entrada compatible al instalador **nuevo exclusivamente** y ahora rechaza sistemas existentes antes de hacer cambios. Las opciones de dominio, HTTPS o generación de claves no están disponibles en el modo protegido.
 
 ## Diseño del CV y formularios
 

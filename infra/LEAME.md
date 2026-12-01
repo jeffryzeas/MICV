@@ -1,26 +1,29 @@
 # Infraestructura de Mi CV
 
-## VPS actual: instalación nativa recomendada
+## VPS existente: modo protegido
 
-Después de subir esta versión completa a `/var/www/micv`, conservando `.env` y `storage`:
+Después de subir el código conservando `.env`, `storage` y su base:
 
 ```bash
 cd /var/www/micv
-sudo bash bin/instalar-sistema.sh --monitoreo
+sudo bash bin/completar-sistema.sh --monitoreo
 ```
 
-El instalador existente prepara dependencias PHP/Node/Python, Chromium, FFmpeg, eSpeak y voz neuronal cuando el servidor es compatible; ejecuta migraciones y configura Nginx y los nueve trabajadores del sistema, además del planificador y la limpieza frecuente de informes. `--monitoreo` incorpora el agente Netdata local. No reescribe un sitio HTTPS existente. Gmail y Telegram se vinculan desde el panel y sus credenciales existentes se conservan.
+Completa componentes ausentes y conserva configuración, claves, Nginx/HTTPS y unidades existentes. No ejecuta migraciones por defecto. `--monitoreo` conserva Netdata si ya está instalado. Si hay tablas pendientes, puede usar `sudo bash bin/completar-sistema.sh --migrar`: primero exige un respaldo completo verificado. Consulte [la guía de protección](../LEAME-INSTALACION-PROTEGIDA.md).
 
-En un VPS nuevo utilice `--dominio su-dominio.com --https-correo su-correo@example.com --monitoreo`. Las plantillas revisables de los servicios y del sitio están en `resources/instalacion/servicios.py`. Para revisar el plan sin instalar nada:
+## VPS nuevo: instalación desde cero
 
 ```bash
-bash bin/instalar-sistema.sh --plan --monitoreo
+sudo bash bin/instalar-nuevo.sh --dominio su-dominio.com --https-correo su-correo@example.com --monitoreo
 ```
 
-Para añadir solamente el agente a una instalación ya preparada:
+Solo funciona sobre una carpeta sin configuración ni datos anteriores. Una copia de un sistema existente se restaura con su base, APP_KEY, `.env` y `storage`, y luego utiliza el modo protegido.
+
+Para revisar ambos planes sin hacer cambios:
 
 ```bash
-sudo bash bin/instalar-monitoreo.sh
+bash bin/completar-sistema.sh --plan --monitoreo
+bash bin/instalar-nuevo.sh --plan --monitoreo
 ```
 
 ## Docker Compose: despliegue alternativo
