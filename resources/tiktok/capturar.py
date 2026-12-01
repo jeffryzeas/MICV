@@ -100,6 +100,10 @@ class InformacionSalaNoDisponible(Exception):
     """Respuesta sin metadatos suficientes; no equivale a una restricción confirmada."""
 
 
+class PerfilPublicoNoDisponible(Exception):
+    """La respuesta no permite leer el perfil; no demuestra que no exista LIVE."""
+
+
 class InfoSalaPublica:
     """Mismo endpoint del SDK, separando prompts de una respuesta vacía."""
     def __init__(self, web):
@@ -134,6 +138,37 @@ class InfoSalaPublica:
         return info
 
 
+class InfoSalaParaChat(InfoSalaPublica):
+    """Un fallo de metadatos opcionales no impide abrir un chat público.
+
+    Las denegaciones de acceso, los límites y los avisos restrictivos se mantienen.
+    """
+    async def __call__(self, *args, **kwargs):
+        import httpx
+        try:
+            return await super().__call__(*args, **kwargs)
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code < 500:
+                raise
+            enviar("diagnostico", codigo="metadatos_opcionales", clase=type(exc).__name__, http=exc.response.status_code)
+        except (InformacionSalaNoDisponible, json.JSONDecodeError, asyncio.TimeoutError, httpx.TransportError) as exc:
+            enviar("diagnostico", codigo="metadatos_opcionales", clase=type(exc).__name__, http=None)
+        return {}
+
+
+def instrumentar_consultas(client):
+    """Registra la etapa; nunca URLs, cookies, firmas o cuerpos remotos."""
+    for nombre, etapa in (("fetch_room_id_from_html", "sala_html"), ("fetch_room_id_from_api", "sala_api"),
+                           ("fetch_is_live", "comprobacion_live"), ("fetch_signed_websocket", "firma")):
+        original = getattr(client.web, nombre, None)
+        if not callable(original):
+            continue
+        async def consulta(*args, _original=original, _etapa=etapa, **kwargs):
+            client._micv_etapa = _etapa
+            return await _original(*args, **kwargs)
+        setattr(client.web, nombre, consulta)
+
+
 class EstadoPublicoHTML(HTMLParser):
     """Lee únicamente JSON de estado; no ejecuta scripts ni sigue enlaces."""
     def __init__(self):
@@ -166,10 +201,15 @@ def usuario_de_perfil_html(html, usuario):
     for estado in parser.estados:
         if not isinstance(estado, dict):
             continue
-        scope = estado.get("__DEFAULT_SCOPE__") or {}
-        detalle = scope.get("webapp.user-detail") or {}
-        candidatos = [(detalle.get("userInfo") or {}).get("user")]
-        modulo = estado.get("UserModule") or {}
+        objeto = lambda v: v if isinstance(v, dict) else {}
+        scope = objeto(estado.get("__DEFAULT_SCOPE__"))
+        detalle = objeto(scope.get("webapp.user-detail"))
+        live = objeto(estado.get("LiveRoom"))
+        live_nuevo = objeto(scope.get("webapp.live-detail"))
+        candidatos = [objeto(detalle.get("userInfo")).get("user"),
+                      objeto(live.get("liveRoomUserInfo")).get("user"),
+                      objeto(live_nuevo.get("liveRoomUserInfo")).get("user")]
+        modulo = objeto(estado.get("UserModule"))
         users = modulo.get("users") or {}
         if isinstance(users, dict):
             candidatos.extend(users.values())
@@ -185,7 +225,7 @@ def sala_de_perfil(perfil, usuario):
     alias = str(perfil.get("uniqueId") or perfil.get("unique_id") or "")
     if alias and alias.lower() != usuario.lower():
         return None
-    valor = perfil.get("roomId")
+    valor = perfil.get("roomId", perfil.get("room_id"))
     # No convertir floats: perdería precisión en IDs de 19 dígitos.
     if type(valor) not in (str, int):
         return None
@@ -243,6 +283,9 @@ def clasificar_error(exc):
     if isinstance(exc, SalaNoDeterminada):
         estado, codigo = "no_determinado", "sala_no_publicada"
         detalle = "TikTok no publicó una sala activa asociada a este @usuario. Puede estar como invitado sin que esa relación sea pública. El monitoreo sigue activado y volverá a comprobarlo."
+    elif isinstance(exc, PerfilPublicoNoDisponible):
+        codigo, espera = "perfil_no_legible", 120
+        detalle = "No se pudo leer el perfil público en la respuesta de TikTok. No se confirmó una sala ni una conexión de chat. Se reintentará con una pausa; esto no demuestra que no haya LIVE."
     elif isinstance(exc, InformacionSalaNoDisponible):
         codigo, espera = "metadatos_no_disponibles", 300
         detalle = "Se localizó una sala, pero TikTok no entregó metadatos públicos verificables. El monitoreo sigue activado y volverá a comprobarlo; no se clasifica como una restricción confirmada."
@@ -274,7 +317,7 @@ def clasificar_error(exc):
         codigo = "respuesta_http"
         detalle = "TikTok devolvió una respuesta HTTP no disponible. El monitoreo sigue activado y se reintentará automáticamente."
     elif isinstance(exc, (json.JSONDecodeError, KeyError, ValueError)):
-        codigo = "respuesta_incompatible"
+        codigo, espera = "respuesta_incompatible", 120
         detalle = "TikTok devolvió un formato que el capturador no pudo interpretar. El monitoreo sigue activado; revise la compatibilidad de TikTokLive."
     datos = dict(estado=estado, codigo=codigo, clase=clase, http=http, detalle=detalle)
     if espera is not None:
@@ -282,14 +325,17 @@ def clasificar_error(exc):
     return datos
 
 
-def informar_error(exc):
+def informar_error(exc, etapa=None):
     datos = clasificar_error(exc)
-    enviar("diagnostico", **{k: datos[k] for k in ("codigo", "clase", "http")})
+    contexto = {"etapa": etapa} if isinstance(etapa, str) and re.fullmatch(r"[a-z_]{1,40}", etapa) else {}
+    enviar("diagnostico", **{k: datos[k] for k in ("codigo", "clase", "http")}, **contexto)
     codigo = datos.pop("codigo")
     clase = datos.pop("clase")
     http = datos.pop("http")
     if datos["estado"] not in ("sin_live", "restringido"):
         datos["detalle"] += f" Código: {codigo} / {clase}" + (f" / HTTP {http}." if http else ".")
+    if contexto:
+        datos["detalle"] += " Etapa: " + etapa + "."
     enviar("estado", **datos)
 
 
@@ -313,17 +359,18 @@ async def conectar_con_comprobacion(client, listo, usuario, solo_comentarios=Fal
     from TikTokLive.client.errors import UserOfflineError, UserNotFoundError
     from TikTokLive.client.web.routes.fetch_room_id_live_html import FailedParseRoomIdError
     from TikTokLive.client.web.routes.fetch_room_id_api import FetchRoomIdAPIRoute
-    recuperables = (UserOfflineError, UserNotFoundError, FailedParseRoomIdError)
+    recuperables = (UserOfflineError, UserNotFoundError, FailedParseRoomIdError, ValueError, KeyError, TypeError)
     client._micv_fuente_sala = "sdk"
     client._micv_perfil_objetivo = None
     try:
         await conectar_con_limite(client, listo, con_info=not solo_comentarios)
         return
     except recuperables:
-        if listo.is_set():
+        if listo.is_set() or getattr(client, "_micv_etapa", None) == "firma":
             raise
     enviar("diagnostico", codigo="verificando_sala", clase="ConsultaPublica", http=None)
     intentadas = set()
+    leido = False
 
     async def intentar(perfil, fuente):
         sala = sala_de_perfil(perfil, usuario)
@@ -343,29 +390,36 @@ async def conectar_con_comprobacion(client, listo, usuario, solo_comentarios=Fal
 
     try:
         data = await asyncio.wait_for(FetchRoomIdAPIRoute.fetch_user_room_data(web=client.web, unique_id=usuario), 15)
-        perfil = (data.get("data") or {}).get("user")
+        if not isinstance(data, dict):
+            raise ValueError("Respuesta de perfil incompatible")
+        cuerpo = data.get("data")
+        perfil = cuerpo.get("user") if isinstance(cuerpo, dict) else None
         if isinstance(perfil, dict):
             alias = str(perfil.get("uniqueId") or usuario)
             if alias.lower() == usuario.lower():
+                leido = True
                 if publicar_perfil:
                     enviar("perfil", perfil=perfil_publico(perfil))
                 if await intentar(perfil, "api_usuario"):
                     return
-    except (UserNotFoundError, FailedParseRoomIdError, KeyError, json.JSONDecodeError):
-        if listo.is_set():
+    except (UserNotFoundError, FailedParseRoomIdError, KeyError, ValueError, TypeError):
+        if listo.is_set() or getattr(client, "_micv_etapa", None) == "firma":
             raise
     # Solo el perfil del usuario solicitado: nunca recomendaciones u otras cuentas.
-    respuesta = await asyncio.wait_for(client.web.get(url=f"https://www.tiktok.com/@{usuario}", base_params=False), 15)
-    respuesta.raise_for_status()
-    if len(respuesta.content) > 2 * 1024 * 1024:
-        raise ValueError("Estado público demasiado grande")
-    perfil = usuario_de_perfil_html(respuesta.text, usuario)
-    if perfil:
-        if publicar_perfil:
-            enviar("perfil", perfil=perfil_publico(perfil))
-        if await intentar(perfil, "perfil_publico"):
-            return
-    raise SalaNoDeterminada()
+    for sufijo in ("", "/live"):
+        client._micv_etapa = "perfil_html" if not sufijo else "live_html"
+        respuesta = await asyncio.wait_for(client.web.get(url=f"https://www.tiktok.com/@{usuario}{sufijo}", base_params=False), 15)
+        respuesta.raise_for_status()
+        if len(respuesta.content) > 2 * 1024 * 1024:
+            raise ValueError("Estado público demasiado grande")
+        perfil = usuario_de_perfil_html(respuesta.text, usuario)
+        if perfil:
+            leido = True
+            if publicar_perfil:
+                enviar("perfil", perfil=perfil_publico(perfil))
+            if await intentar(perfil, "perfil_publico"):
+                return
+    raise SalaNoDeterminada() if leido else PerfilPublicoNoDisponible()
 
 
 async def ejecutar(usuario, sala_publica=None):
@@ -389,14 +443,16 @@ async def ejecutar(usuario, sala_publica=None):
     try:
         client = TikTokLiveClient(unique_id=fuente)
         if getattr(client, "web", None):
-            client.web.fetch_room_info = InfoSalaPublica(client.web)
+            client.web.fetch_room_info = InfoSalaParaChat(client.web)
+            instrumentar_consultas(client)
 
         @client.on(ConnectEvent)
         async def inicio(event):
             nonlocal autorizado, finalizado, tarea_senal, tarea_perfil
-            info = client.room_info or {}
+            info = client.room_info if isinstance(client.room_info, dict) else {}
             perfil = info.get("owner") or {}
             listo.set()
+            client._micv_etapa = "capturando"
             # La privacidad del perfil no determina la visibilidad del LIVE.
             # Solo se aceptan eventos que TikTok entregue a esta conexión sin login.
             autorizado = True
@@ -496,7 +552,7 @@ async def ejecutar(usuario, sala_publica=None):
         await conectar_con_comprobacion(client, listo, fuente, solo_comentarios=solo_comentarios, publicar_perfil=fuente == usuario)
     except Exception as exc:
         finalizado = True
-        informar_error(exc)
+        informar_error(exc, getattr(client, "_micv_etapa", None))
     finally:
         if tarea_perfil:
             tarea_perfil.cancel()

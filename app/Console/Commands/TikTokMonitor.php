@@ -73,6 +73,7 @@ class TikTokMonitor extends Command {
     private function diagnostico(TikTokCuenta $cuenta,array $evento,?string $fuente=null): void {
         if(($evento['v']??null)!==1)return;$codigo=$evento['codigo']??'';$clase=$evento['clase']??'';
         if(!is_string($codigo)||!is_string($clase)||!preg_match('/^[a-z_]{1,80}$/D',$codigo)||!preg_match('/^[A-Za-z0-9_]{1,80}$/D',$clase))return;
-        $http=filter_var($evento['http']??null,FILTER_VALIDATE_INT);$this->line('TikTok @'.$cuenta->usuario.($fuente?' · fuente @'.$fuente:'').' · '.$codigo.' · '.$clase.($http>=100&&$http<=599?' · HTTP '.$http:''));
+        $etapa=$evento['etapa']??null;$etapa=is_string($etapa)&&preg_match('/^[a-z_]{1,40}$/D',$etapa)?$etapa:null;
+        $http=filter_var($evento['http']??null,FILTER_VALIDATE_INT);$this->line('TikTok @'.$cuenta->usuario.($fuente?' · fuente @'.$fuente:'').' · '.$codigo.' · '.$clase.($http>=100&&$http<=599?' · HTTP '.$http:'').($etapa?' · etapa '.$etapa:''));
     }
 }

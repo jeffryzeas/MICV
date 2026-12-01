@@ -13,8 +13,8 @@ class TikTokRegistro {
     }
     public static function cerrar(int $cuentaId,string $motivo,int $ms): void {\Illuminate\Support\Facades\DB::table('tiktok_sesiones')->where('cuenta_id',$cuentaId)->whereNull('fin_ms')->update(['fin_ms'=>$ms,'motivo'=>$motivo]);}
     public function registrar(TikTokCuenta $c,array $eventos,?TikTokFuente $fuente=null): int {
-        $insertados=0;$lotes=[];$salas=[];$sesiones=[];
-        DB::transaction(function()use($c,$eventos,$fuente,&$insertados,&$lotes,&$salas,&$sesiones){
+        $insertados=0;$lotes=[];$salas=[];$sesiones=[];$videos=[];$avatares=[];$telegram=[];
+        DB::transaction(function()use($c,$eventos,$fuente,&$insertados,&$lotes,&$salas,&$sesiones,&$videos,&$avatares,&$telegram){
             $actual=TikTokCuenta::whereKey($c->id)->lockForUpdate()->first();if(!$actual)return;
             if($fuente){$f=TikTokFuente::whereKey($fuente->id)->where('cuenta_id',$c->id)->lockForUpdate()->first();if(!$f)return;$fuente->setRawAttributes($f->getAttributes(),true);}
             $c->setRawAttributes($actual->getAttributes(),true);$control=$fuente??$c;$keys=[];foreach($eventos as$ev)if(($ev['tipo']??null)==='comentario')$keys[]=hash('sha256',$c->id.':'.$this->texto($ev['sala']??'',40).':'.$this->texto($ev['id']??'',150));$existentes=TikTokComentario::where('cuenta_id',$c->id)->whereIn('clave',$keys)->pluck('clave')->flip()->all();
@@ -41,7 +41,7 @@ class TikTokRegistro {
                     if(!$fuente)$c->lives()->where('estado','en_live')->where('sala','!=',$sala)->update(['estado'=>'interrumpido','terminado_ms'=>$ms]);
                     $live=TikTokLive::firstOrCreate(['cuenta_id'=>$c->id,'sala'=>$sala],['titulo'=>$this->texto($e['titulo']??'',255),'iniciado_ms'=>$ms,'ultimo_ms'=>$ms,'estado'=>'en_live','comentarios'=>0]);
                     $salas[$sala]=$live;if($fuente)TikTokFuentes::cerrar($c,$fuente->id,'reconexion',$ms);else self::cerrar($c->id,'reconexion',$ms);$sesion=(string)\Illuminate\Support\Str::uuid();DB::table('tiktok_sesiones')->insert(['id'=>$sesion,'cuenta_id'=>$c->id,'live_id'=>$live->id,'fuente_id'=>$fuente?->id,'usuario_sala'=>$fuente?->usuario??$c->sala_publica_usuario,'inicio_ms'=>$ms,'ultimo_ms'=>$ms]);$sesiones[$live->id]=$sesion;
-                    $live->refresh();app(TikTokVideo::class)->registrar($live,is_string($e['video_hls']??null)?$e['video_hls']:null);
+                    $live->refresh();$videos[$live->id]=[$live,is_string($e['video_hls']??null)?$e['video_hls']:null];
                     $live->update(['estado'=>'en_live','terminado_ms'=>null,'ultimo_ms'=>$ms]+(!$live->perfil_inicio?['perfil_inicio'=>$this->perfil(is_array($e['perfil']??null)?$e['perfil']:[])]:[]));
                     $d=is_array($e['deteccion']??null)?$e['deteccion']:[];
                     if(!$live->deteccion_inicio&&($d['cuenta_consultada']??null)===$c->usuario&&in_array($d['fuente_sala']??null,['sdk','api_usuario','perfil_publico','sala_publica_indicada'],true))$live->update(['deteccion_inicio'=>['cuenta_consultada'=>$c->usuario,'fuente_sala'=>$d['fuente_sala'],'usuario_sala'=>$this->texto($d['usuario_sala']??'',24)?:null,'solo_comentarios'=>($d['solo_comentarios']??false)===true,'participacion_confirmada'=>false,'observado_ms'=>$ms]]);
@@ -49,7 +49,7 @@ class TikTokRegistro {
                     $control->update(['estado'=>'en_live','latido_ms'=>TikTokConsulta::ahora(),'detalle'=>null]+($fuente?['sala'=>$sala,'reintentar_ms'=>null]:[]));if(is_array($perfil)&&$perfil)$c->update(['perfil_publico'=>$this->perfil($perfil)]);continue;
                 }
                 $live=$salas[$sala]??$c->lives()->where('sala',$sala)->first();if(!$live||in_array($control->estado,['restringido','acceso_pendiente'],true))continue;$salas[$sala]=$live;
-                if($tipo==='video'){if($c->monitorear&&$live->estado==='en_live')app(TikTokVideo::class)->registrar($live,is_string($e['video_hls']??null)?$e['video_hls']:null);continue;}
+                if($tipo==='video'){if($c->monitorear&&$live->estado==='en_live')$videos[$live->id]=[$live,is_string($e['video_hls']??null)?$e['video_hls']:null];continue;}
                 if($tipo==='fin'){if($fuente)TikTokFuentes::cerrar($c,$fuente->id,'fin_live',$ms,'terminado');else{self::cerrar($c->id,'fin_live',$ms);$live->update(['estado'=>'terminado','terminado_ms'=>$ms,'ultimo_ms'=>$ms]);}if($c->monitorear)$control->update(['estado'=>'sin_live','detalle'=>'La transmisión terminó. Se comprobará nuevamente más adelante.']);continue;}
                 if($tipo==='espectadores'){$n=filter_var($e['cantidad']??null,FILTER_VALIDATE_INT);if($n!==false&&$n>=0&&$n<=100000000)$live->update(['max_espectadores'=>max($live->max_espectadores??0,$n),'ultimo_ms'=>$ms]);continue;}
                 if($tipo!=='comentario')continue;
@@ -62,7 +62,7 @@ class TikTokRegistro {
                     $urlHash=hash('sha256',$url);$k=$live->id.':'.$urlHash;
                     if(!isset($this->avatares[$k])){
                         $adj=TikTokAdjunto::firstOrCreate(['live_id'=>$live->id,'url_sha256'=>$urlHash],['id'=>(string)\Illuminate\Support\Str::uuid(),'cuenta_id'=>$c->id,'origen_url'=>$url,'observado_ms'=>$ms,'estado'=>'pendiente']);
-                        if($adj->wasRecentlyCreated)\App\Jobs\GuardarTikTokAvatar::dispatch($adj->id);
+                        if($adj->wasRecentlyCreated)$avatares[$adj->id]=true;
                         if(count($this->avatares)>=10000)$this->avatares=[];$this->avatares[$k]=$adj->id;
                     }$avatar=$this->avatares[$k];
                 }
@@ -73,8 +73,18 @@ class TikTokRegistro {
                 $fila['hash_registro']=hash('sha256',TikTokIntegridad::json(TikTokIntegridad::registro($fila,$publicos)));$fila['datos_publicos']=TikTokIntegridad::json($publicos);
                 $lotes[$live->id]['filas'][]=$fila;
             }
-            foreach($lotes as$lote){$n=0;foreach(array_chunk($lote['filas'],200)as$filas){$n+=TikTokComentario::insertOrIgnore($filas);app(TikTokTelegram::class)->encolarClaves(array_column($filas,'clave'));}$live=$lote['live'];if($n){$live->increment('comentarios',$n);$insertados+=$n;}DB::table('tiktok_sesiones')->where('live_id',$live->id)->whereNull('fin_ms')->update(['ultimo_ms'=>$lote['ultimo']]);$live->refresh()->update(['ultimo_ms'=>max($live->ultimo_ms,$lote['ultimo'])]);}
+            foreach($lotes as$lote){$n=0;foreach(array_chunk($lote['filas'],200)as$filas){$n+=TikTokComentario::insertOrIgnore($filas);$telegram=array_merge($telegram,array_column($filas,'clave'));}$live=$lote['live'];if($n){$live->increment('comentarios',$n);$insertados+=$n;}DB::table('tiktok_sesiones')->where('live_id',$live->id)->whereNull('fin_ms')->update(['ultimo_ms'=>$lote['ultimo']]);$live->refresh()->update(['ultimo_ms'=>max($live->ultimo_ms,$lote['ultimo'])]);}
             if($fuente)TikTokFuentes::resumir($c);
-        });return $insertados;
+        });
+        // El archivo de comentarios ya quedó confirmado. Ninguna función auxiliar
+        // debe deshacerlo ni detener al capturador por un fallo de caché o cola.
+        foreach($videos as [$live,$url]){
+            try{app(TikTokVideo::class)->registrar($live,$url);}catch(\Throwable){\Illuminate\Support\Facades\Log::warning('TikTok: cache de video no disponible.',['cuenta_id'=>$c->id,'live_id'=>$live->id]);}
+        }
+        foreach(array_keys($avatares)as$id){
+            try{\App\Jobs\GuardarTikTokAvatar::dispatch($id);}catch(\Throwable){\Illuminate\Support\Facades\Log::warning('TikTok: cola de fotos no disponible.',['cuenta_id'=>$c->id]);}
+        }
+        if($telegram){try{app(TikTokTelegram::class)->encolarClaves($telegram);}catch(\Throwable){\Illuminate\Support\Facades\Log::warning('TikTok: salida Telegram no disponible; comentarios conservados.',['cuenta_id'=>$c->id]);}}
+        return $insertados;
     }
 }

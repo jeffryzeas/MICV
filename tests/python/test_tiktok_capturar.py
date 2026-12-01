@@ -106,8 +106,8 @@ class ConnectionTest(unittest.TestCase):
   out=io.StringIO()
   with patch('TikTokLive.TikTokLiveClient',Client),patch('TikTokLive.client.web.routes.fetch_room_id_api.FetchRoomIdAPIRoute.fetch_user_room_data',new=AsyncMock(side_effect=UserNotFoundError('demo'))),redirect_stdout(out):asyncio.run(m.ejecutar('demo'))
   records=[json.loads(x)for x in out.getvalue().splitlines()]
-  self.assertEqual([x for x in records if x['tipo']=='estado'][-1]['estado'],'no_determinado')
-  self.assertTrue(any(x.get('codigo')=='sala_no_publicada'for x in records))
+  self.assertEqual([x for x in records if x['tipo']=='estado'][-1]['estado'],'error')
+  self.assertTrue(any(x.get('codigo')=='perfil_no_legible'for x in records))
 
 class PublicLiveTest(unittest.TestCase):
  def test_public_events_are_captured_even_if_a_profile_is_private(self):

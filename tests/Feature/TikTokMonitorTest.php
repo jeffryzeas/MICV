@@ -12,6 +12,14 @@ use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
 class TikTokMonitorTest extends TestCase {
+    public function test_fallos_de_video_y_telegram_no_revierten_el_live_ni_sus_comentarios():void{
+        $c=$this->cuenta();
+        $this->app->instance(\App\Services\TikTokVideo::class,new class extends \App\Services\TikTokVideo{public function registrar(TikTokLive $l,?string $url):void{throw new \RuntimeException('SECRET video URL');}});
+        $this->app->instance(\App\Services\TikTokTelegram::class,new class extends \App\Services\TikTokTelegram{public function encolarClaves(array $c):void{throw new \RuntimeException('SECRET telegram');}});
+        $eventos=[$this->evento('inicio',['video_hls'=>'https://pull.tiktokcdn.com/live.m3u8']),$this->evento('comentario',['id'=>'sin-video','autor'=>'perfil_privado','texto'=>'Comentario conservado aunque fallen los auxiliares'])];
+        $this->assertSame(1,app(TikTokRegistro::class)->registrar($c,$eventos));$this->assertSame('en_live',$c->fresh()->estado);$this->assertSame(1,TikTokLive::count());$this->assertSame(1,TikTokComentario::count());
+        $this->assertSame(0,app(TikTokRegistro::class)->registrar($c,[$eventos[1]]));$this->assertSame(1,TikTokComentario::count());
+    }
     use RefreshDatabase;
     protected function setUp(): void{parent::setUp();Storage::fake('local');Queue::fake([ExportarTikTok::class]);config(['tiktok.directorio'=>Storage::disk('local')->path('estado'),'tiktok.python'=>'/usr/bin/python3']);$this->withoutMiddleware([\App\Http\Middleware\CorreoVerificado::class,\App\Http\Middleware\AceptaTerminos::class]);}
     private function usuario(string $rol='admin'): User{$s=Str::random(8);return User::create(['usuario'=>$s,'name'=>'Prueba '.$s,'email'=>$s.'@example.test','password'=>'Prueba123456','rol'=>$rol,'activo'=>true]);}
