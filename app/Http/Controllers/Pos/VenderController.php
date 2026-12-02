@@ -110,6 +110,8 @@ class VenderController extends PosBase
             'urls' => [
                 'tiquete' => route('pos.ventas.tiquete', $venta),
                 'imagen'  => route('pos.ventas.imagen', $venta),
+                'factura' => route('pos.ventas.factura', $venta),
+                'pdf' => route('pos.ventas.pdf', $venta),
                 'correo'  => route('pos.ventas.correo', $venta),
                 'ver'     => route('pos.ventas.show', $venta),
             ],

@@ -8,10 +8,10 @@
                 <span class="text-xs font-semibold px-3 py-1 rounded-full {{ $v->estado === 'anulada' ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-700' }}">{{ $v->estado === 'anulada' ? 'Anulada' : 'Pagada' }}</span>
             </div>
             <p class="mt-3 text-sm"><span class="text-gray-500">Cliente:</span> @if($v->cliente)<a href="{{ route('clientes.show', $v->cliente) }}" class="font-semibold text-azul-800 hover:underline">{{ $v->cliente->nombreCompleto() }}</a>@else<b>{{ $v->nombreCliente() }}</b>@endif</p>
-            <table class="w-full text-sm mt-4">
+            <div class="overflow-x-auto"><table class="w-full text-sm mt-4">
                 <thead><tr class="text-left text-xs uppercase text-gray-500 border-b"><th class="py-2">Descripción</th><th class="py-2 text-right">Cant.</th><th class="py-2 text-right">Precio</th><th class="py-2 text-right">Desc.</th><th class="py-2 text-right">Total</th></tr></thead>
                 <tbody>@foreach($v->items as $it)<tr class="border-b last:border-0"><td class="py-2">{{ $it->descripcion }}</td><td class="py-2 text-right tabular-nums">{{ rtrim(rtrim(number_format((float) $it->cantidad, 2, '.', ''), '0'), '.') }}</td><td class="py-2 text-right tabular-nums">{{ $f($it->precio) }}</td><td class="py-2 text-right tabular-nums">{{ (float) $it->descuento ? $f($it->descuento) : '—' }}</td><td class="py-2 text-right font-semibold tabular-nums">{{ $f($it->total) }}</td></tr>@endforeach</tbody>
-            </table>
+            </table></div>
             <div class="mt-4 ml-auto max-w-xs space-y-1 text-sm">
                 <div class="flex justify-between"><span class="text-gray-500">Subtotal</span><span class="tabular-nums">{{ $f($v->subtotal) }}</span></div>
                 @if((float) $v->descuento)<div class="flex justify-between"><span class="text-gray-500">Descuento</span><span class="tabular-nums">−{{ $f($v->descuento) }}</span></div>@endif
@@ -26,7 +26,10 @@
         </section>
         <aside class="space-y-3">
             <div class="{{ $card }} p-3 grid grid-cols-2 gap-2">
-                <a href="{{ route('pos.ventas.tiquete', [$v, 'imprimir' => 1]) }}" target="_blank" class="col-span-2 inline-flex items-center justify-center gap-2 bg-azul-800 hover:bg-oro-500 text-white text-sm font-semibold py-3 rounded-lg"><x-icono name="printer" class="size-4" /> Imprimir comprobante</a>
+                <a href="{{ route('pos.ventas.tiquete', [$v, 'imprimir' => 1]) }}" target="_blank" class="col-span-2 inline-flex items-center justify-center gap-2 bg-azul-800 hover:bg-oro-500 text-white text-sm font-semibold py-3 rounded-lg"><x-icono name="printer" class="size-4" /> Imprimir voucher</a>
+                <a href="{{ route('pos.ventas.pdf',$v) }}" class="btn btn-sec" data-sin-cargando><x-icono name="file-down" class="size-4"/>PDF voucher</a>
+                <a href="{{ route('pos.ventas.factura',$v) }}" target="_blank" rel="noopener" class="btn btn-sec"><x-icono name="file-text" class="size-4"/>Factura A4</a>
+                <a href="{{ route('pos.ventas.pdf',[$v,'formato'=>'a4']) }}" class="btn btn-sec col-span-2" data-sin-cargando><x-icono name="download" class="size-4"/>Descargar PDF A4</a>
                 <a href="{{ route('pos.ventas.imagen', $v) }}" target="_blank" class="inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-azul-800 text-sm font-semibold py-2.5 rounded-lg"><x-icono name="image" class="size-4" /> Imagen</a>
                 <button type="button" id="btnCorreo" class="inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-azul-800 text-sm font-semibold py-2.5 rounded-lg"><x-icono name="mail" class="size-4" /> Correo</button>
             </div>

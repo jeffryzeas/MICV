@@ -26,26 +26,23 @@ class ReporteController extends PosBase
             $porMetodo['efectivo'] -= (float) $tot->cambio;
         }
 
-        // Ventas por día (se agrupa en PHP: funciona igual en SQLite y MySQL).
-        $porDia = [];
-        foreach ((clone $ventas)->get(['created_at', 'total']) as $v) {
-            $k = $v->created_at->format('Y-m-d');
-            $porDia[$k] = ($porDia[$k] ?? 0) + (float) $v->total;
-        }
+        // Agregación en la base: no carga cada venta del período en memoria.
+        $diario=(clone $ventas)->selectRaw('SUBSTR(created_at,1,10) dia, COUNT(*) cantidad, SUM(total) total, SUM(impuesto) impuesto, SUM(costo_total) costo')->groupByRaw('SUBSTR(created_at,1,10)')->orderBy('dia')->get();
+        $porDia=$diario->pluck('total','dia')->all();
         $dias = [];
         for ($d = $desde->copy(); $d <= $hasta && count($dias) < 62; $d->addDay()) {
             $dias[$d->format('Y-m-d')] = $porDia[$d->format('Y-m-d')] ?? 0;
         }
 
-        $top = PosVentaItem::whereIn('venta_id', $ids)->selectRaw('descripcion, SUM(cantidad) cant, SUM(total) total, SUM(costo) costo')
-            ->groupBy('descripcion')->orderByDesc('total')->limit(15)->get();
+        $top = PosVentaItem::whereIn('venta_id', $ids)->selectRaw('descripcion, SUM(cantidad) cant, SUM(total) total, SUM(costo) costo, SUM(impuesto) impuesto, SUM(total-impuesto-costo) ganancia')
+            ->groupBy('producto_id','descripcion')->orderByDesc('total')->limit(15)->get();
         $porUsuario = (clone $ventas)->selectRaw('user_id, COUNT(*) n, SUM(total) total')->groupBy('user_id')->with('usuario:id,name')->get();
 
         $base = (float) $tot->total - (float) $tot->impuesto;
         return view('pos.reportes', $c + [
             'desde' => $desde, 'hasta' => $hasta, 'tot' => $tot, 'porMetodo' => $porMetodo, 'dias' => $dias, 'top' => $top, 'porUsuario' => $porUsuario,
             'ganancia' => $base - (float) $tot->costo, 'base' => $base,
-            'horas' => $this->horas($ventas),
+            'horas' => $this->horas($ventas), 'diario'=>$diario,
             'anuladas' => PosVenta::where('cyber_id', $id)->where('estado', 'anulada')->whereBetween('created_at', [$desde, $hasta])->count(),
             'bajos' => PosProducto::where('cyber_id', $id)->where('activo', true)->where('controla_stock', true)->whereColumn('stock', '<=', 'stock_minimo')->orderBy('stock')->limit(15)->get(),
         ]);
@@ -60,10 +57,21 @@ class ReporteController extends PosBase
     public function pdf(Request $request)
     {
         $datos = $this->index($request)->getData();
+        $datos['papel']='A4';
         $datos['orientacion'] = \App\Support\Exportacion::orientacion($request, 3);
         $datos["logo"] = \App\Support\Archivos::dataUri($datos["cyberPos"]->logo);
         $html = view("exports.ventas", $datos)->render();
-        return response(\App\Services\CvPdf::desdeHtml($html), 200, ["Content-Type" => "application/pdf", "Content-Disposition" => 'attachment; filename="Reporte_ventas.pdf"', "Cache-Control" => "private, no-store"]);
+        return response(app(\App\Services\Pos\DocumentoPdf::class)->generar($html,'a4',80,$datos['orientacion']), 200, ["Content-Type" => "application/pdf", "Content-Disposition" => 'attachment; filename="Reporte_ventas.pdf"', "Cache-Control" => "private, no-store"]);
+    }
+
+    public function inventarioPdf(Request $request,\App\Services\Pos\DocumentoPdf $pdf)
+    {
+        $d=$request->validate(['bajos'=>'nullable|boolean']);$c=$this->comunes($request);
+        $q=PosProducto::where('cyber_id',$c['cyberPos']->id)->where('activo',true)->where('controla_stock',true)->when($request->boolean('bajos'),fn($q)=>$q->whereColumn('stock','<=','stock_minimo'));
+        abort_if((clone $q)->count()>5000,422,'El inventario supera 5000 productos. Utilice el Excel o el filtro de existencias bajas.');
+        $productos=$q->with('categoria')->orderBy('nombre')->get();$datos=$c+['productos'=>$productos,'bajos'=>$request->boolean('bajos'),'valorCosto'=>$productos->sum(fn($p)=>round((float)$p->stock*(float)$p->costo,2)),'valorVenta'=>$productos->sum(fn($p)=>round((float)$p->stock*(float)$p->precio,2)),'logo'=>\App\Support\Archivos::dataUri($c['cyberPos']->logo),'papel'=>'A4','orientacion'=>'landscape'];
+        $bin=$pdf->generar(view('exports.pos-inventario',$datos)->render(),'a4',80,'landscape');
+        return response($bin,200,['Content-Type'=>'application/pdf','Content-Disposition'=>'attachment; filename="Inventario_POS.pdf"','Cache-Control'=>'private, no-store']);
     }
 
     /** Excel con resumen, ventas, pagos, inventario y compras. */

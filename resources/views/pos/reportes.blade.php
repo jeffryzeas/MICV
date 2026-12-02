@@ -20,6 +20,7 @@
         </div>
     </form>
     <x-exportar :ruta="route('pos.reportes.exportar')"/>
+    <div class="flex flex-wrap gap-2 mb-4"><x-ui.button :href="route('pos.reportes.inventario.pdf')" variant="secondary" icon="file-down" data-sin-cargando>Inventario en PDF</x-ui.button><x-ui.button :href="route('pos.reportes.inventario.pdf',['bajos'=>1])" variant="secondary" icon="triangle-alert" data-sin-cargando>Existencias bajas en PDF</x-ui.button></div>
     <p class="text-sm text-gray-500 mb-3">Del {{ $desde->format('d/m/Y') }} al {{ $hasta->format('d/m/Y') }}</p>
 
     <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
@@ -33,6 +34,7 @@
     <div class="grid grid-cols-1 xl:grid-cols-3 gap-5 mt-5">
         <section class="{{ $card }} p-4 sm:p-5 xl:col-span-2">
             <h2 class="font-semibold text-azul-950 mb-3">Ventas por día</h2>
+            @if($desde->diffInDays($hasta)>62)<p class="text-xs text-gray-500 mb-2">El gráfico muestra los primeros 62 días. El PDF y Excel incluyen todo el período.</p>@endif
             <div class="flex items-end gap-1 h-48" role="img" aria-label="Ventas por día">
                 @foreach($dias as $dia => $monto)
                     <div class="flex-1 flex flex-col items-center justify-end h-full group relative min-w-0">
@@ -71,7 +73,7 @@
             <h2 class="font-semibold text-azul-950 mb-3">Lo más vendido</h2>
             <table class="w-full text-sm">
                 <thead><tr class="text-left text-xs uppercase text-gray-500 border-b"><th class="py-2">Producto o servicio</th><th class="py-2 text-right">Cantidad</th><th class="py-2 text-right">Vendido</th><th class="py-2 text-right">Ganancia</th></tr></thead>
-                <tbody>@forelse($top as $t)<tr class="border-b last:border-0"><td class="py-2">{{ $t->descripcion }}</td><td class="py-2 text-right tabular-nums">{{ rtrim(rtrim(number_format((float) $t->cant, 2, '.', ''), '0'), '.') }}</td><td class="py-2 text-right font-semibold tabular-nums">{{ $cfg->dinero($t->total) }}</td><td class="py-2 text-right tabular-nums text-gray-500">{{ (float) $t->costo ? $cfg->dinero(($cfg->precios_con_impuesto ? $t->total / (1 + $cfg->impuesto_tasa / 100) : $t->total) - $t->costo) : '—' }}</td></tr>@empty<tr><td colspan="4" class="py-6 text-center text-gray-400">Sin ventas en el período.</td></tr>@endforelse</tbody>
+                <tbody>@forelse($top as $t)<tr class="border-b last:border-0"><td class="py-2">{{ $t->descripcion }}</td><td class="py-2 text-right tabular-nums">{{ rtrim(rtrim(number_format((float) $t->cant, 2, '.', ''), '0'), '.') }}</td><td class="py-2 text-right font-semibold tabular-nums">{{ $cfg->dinero($t->total) }}</td><td class="py-2 text-right tabular-nums text-gray-500">{{ $cfg->dinero($t->ganancia) }}</td></tr>@empty<tr><td colspan="4" class="py-6 text-center text-gray-400">Sin ventas en el período.</td></tr>@endforelse</tbody>
             </table>
         </section>
         <section class="{{ $card }} p-4 sm:p-5">

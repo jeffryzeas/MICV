@@ -563,6 +563,7 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
                         $P . "CajaController",
                         "historial",
                     ])->name("cajas");
+                    Route::get('cajas/{caja}/pdf',[$P.'CajaController','pdf'])->name('cajas.pdf')->middleware('throttle:pdf');
                     Route::get("cajas/{caja}", [
                         $P . "CajaController",
                         "ver",
@@ -579,6 +580,8 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
                         $P . "VentaController",
                         "tiquete",
                     ])->name("ventas.tiquete");
+                    Route::get('ventas/{venta}/factura',[$P.'VentaController','factura'])->name('ventas.factura');
+                    Route::get('ventas/{venta}/pdf',[$P.'VentaController','pdf'])->name('ventas.pdf')->middleware('throttle:pdf');
                     Route::get("ventas/{venta}/imagen", [
                         $P . "VentaController",
                         "imagen",
@@ -687,6 +690,7 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
                         "index",
                     ])->name("reportes");
                     Route::get("reportes/exportar", [$P . "ReporteController", "exportar"])->name("reportes.exportar")->middleware("throttle:10,1");
+                    Route::get('reportes/inventario/pdf',[$P.'ReporteController','inventarioPdf'])->name('reportes.inventario.pdf')->middleware('throttle:pdf');
                     Route::get("reportes/pdf", [$P . "ReporteController", "pdf"])->name("reportes.pdf")->middleware("throttle:10,1");
                     Route::get("reportes/excel", [
                         $P . "ReporteController",

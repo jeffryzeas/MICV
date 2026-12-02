@@ -1,6 +1,7 @@
 @php $f = fn ($n) => $cfg->dinero($n); @endphp
 <x-layout titulo="Reporte de caja" activo="pos-caja">
     @include('pos._barra')
+    <div class="mb-4"><x-ui.button :href="route('pos.cajas.pdf',$caja)" icon="file-down" variant="secondary" data-sin-cargando>Descargar reporte de caja PDF</x-ui.button></div>
     <div class="flex flex-wrap gap-2 mb-4 print:hidden">
         <button onclick="window.print()" class="inline-flex items-center gap-2 bg-azul-800 hover:bg-oro-500 text-white text-sm font-semibold px-4 py-2.5 rounded-lg"><x-icono name="printer" class="size-4" /> Imprimir</button>
         <a href="{{ route('pos.cajas') }}" class="inline-flex items-center gap-2 bg-white border border-gray-300 text-azul-800 text-sm font-semibold px-4 py-2.5 rounded-lg"><x-icono name="history" class="size-4" /> Todos los cierres</a>

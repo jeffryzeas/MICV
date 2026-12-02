@@ -123,4 +123,11 @@ class CajaController extends PosBase
             'imprimir' => $request->boolean('imprimir'),
         ]);
     }
+    public function pdf(Request $request,PosCaja $caja,\App\Services\Pos\DocumentoPdf $pdf)
+    {
+        $this->delCyber($request,$caja);$c=$this->comunes($request);
+        $datos=$c+['caja'=>$caja->load('usuario','cerro'),'r'=>$caja->resumen(),'movs'=>$caja->movimientos()->with('usuario')->oldest()->get(),'logo'=>\App\Support\Archivos::dataUri($c['cyberPos']->logo),'papel'=>'A4','orientacion'=>'portrait'];
+        return response($pdf->generar(view('exports.pos-caja',$datos)->render()),200,['Content-Type'=>'application/pdf','Content-Disposition'=>'attachment; filename="Caja_'.$caja->id.'.pdf"','Cache-Control'=>'private, no-store']);
+    }
+
 }

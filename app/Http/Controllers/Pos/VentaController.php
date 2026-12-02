@@ -7,7 +7,6 @@ use App\Models\Pos\PosVenta;
 use App\Services\Correo;
 use App\Services\CvPdf;
 use App\Services\Pos\Ventas;
-use App\Support\Archivos;
 use Illuminate\Http\Request;
 
 class VentaController extends PosBase
@@ -15,6 +14,11 @@ class VentaController extends PosBase
     public function index(Request $request)
     {
         $c = $this->comunes($request);
+        $request->validate(['q'=>'nullable|string|max:100','desde'=>'nullable|date_format:Y-m-d','hasta'=>'nullable|date_format:Y-m-d']);
+        if(preg_match('/^PV([0-9]{10,19})$/D',strtoupper(trim((string)$request->input('q'))),$m)){
+            $encontrada=PosVenta::where('cyber_id',$c['cyberPos']->id)->where('id',ltrim($m[1],'0')?:'0')->first();
+            if($encontrada)return redirect()->route('pos.ventas.show',$encontrada);
+        }
         $desde = $request->date('desde') ?? today();
         $hasta = $request->date('hasta') ?? today();
         $q = PosVenta::where('cyber_id', $c['cyberPos']->id)
@@ -43,7 +47,7 @@ class VentaController extends PosBase
     public function tiquete(Request $request, PosVenta $venta)
     {
         $this->delCyber($request, $venta);
-        return response($this->html($request, $venta, $request->boolean('imprimir') ? 'imprimir' : 'pantalla'));
+        return response($this->html($request,$venta,$request->boolean('imprimir')?'imprimir':'pantalla'))->header('Cache-Control','private, no-store');
     }
 
     /** Comprobante como imagen (para enviar por WhatsApp). */
@@ -94,14 +98,20 @@ class VentaController extends PosBase
         return back()->with('mensaje', 'Venta anulada. El inventario se devolvió.');
     }
 
-    protected function html(Request $request, PosVenta $venta, string $modo): string
+    public function factura(Request $request,PosVenta $venta)
     {
-        $cfg = $this->config($request);
-        return view('pos.tiquete', [
-            'v' => $venta->load('items', 'pagos', 'usuario', 'cliente', 'cyber'),
-            'cfg' => $cfg,
-            'logo' => Archivos::dataUri($venta->cyber->logo),
-            'modo' => $modo,
-        ])->render();
+        $this->delCyber($request,$venta);
+        return response(app(\App\Services\Pos\Comprobantes::class)->html($venta,$this->config($request),$request->boolean('imprimir')?'imprimir':'pantalla','a4'))->header('Cache-Control','private, no-store');
+    }
+    public function pdf(Request $request,PosVenta $venta,\App\Services\Pos\DocumentoPdf $pdf)
+    {
+        $this->delCyber($request,$venta);$d=$request->validate(['formato'=>'nullable|in:voucher,a4']);$formato=$d['formato']??'voucher';$cfg=$this->config($request);
+        $html=app(\App\Services\Pos\Comprobantes::class)->html($venta,$cfg,'pdf',$formato);$bin=$pdf->generar($html,$formato,(int)$cfg->ancho_tiquete);
+        $nombre=($formato==='a4'?'Factura_A4_':'Voucher_').\App\Services\Pos\Comprobantes::referencia($venta).'.pdf';
+        return response($bin,200,['Content-Type'=>'application/pdf','Content-Disposition'=>'attachment; filename="'.$nombre.'"','Cache-Control'=>'private, no-store']);
+    }
+    protected function html(Request $request,PosVenta $venta,string $modo):string
+    {
+        return app(\App\Services\Pos\Comprobantes::class)->html($venta,$this->config($request),$modo);
     }
 }

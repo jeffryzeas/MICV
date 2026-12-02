@@ -91,9 +91,10 @@
                 <p class="text-gray-500"><span id="lTotal"></span></p>
                 <div id="lCambioCaja" class="mt-4 rounded-2xl bg-amber-50 text-amber-800 py-4"><p class="text-xs uppercase tracking-widest font-semibold">Entregue de cambio</p><p id="lCambio" class="text-5xl font-black tabular-nums"></p></div>
                 <div class="grid grid-cols-2 gap-2 mt-5">
-                    <button type="button" id="btnImprimir" class="inline-flex items-center justify-center gap-2 bg-azul-800 hover:bg-oro-500 text-white font-semibold py-3 rounded-xl"><x-icono name="printer" class="size-5" /> Imprimir</button>
+                    <button type="button" id="btnImprimir" class="col-span-2 inline-flex items-center justify-center gap-2 bg-azul-800 hover:bg-oro-500 text-white font-semibold py-3 rounded-xl"><x-icono name="printer" class="size-5" /> Imprimir voucher</button>
                     <button type="button" id="btnWhats" class="inline-flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#1ebe5b] text-white font-semibold py-3 rounded-xl"><x-icono name="message-circle" class="size-5" /> WhatsApp</button>
                     <button type="button" id="btnCorreo" class="inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-azul-800 font-semibold py-3 rounded-xl"><x-icono name="mail" class="size-5" /> Correo</button>
+                    <a id="btnFacturaA4" href="#" target="_blank" rel="noopener" class="btn btn-sec"><x-icono name="file-text" class="size-4"/>Factura A4</a>
                     <a id="btnVer" href="#" class="inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-azul-800 font-semibold py-3 rounded-xl"><x-icono name="receipt-text" class="size-5" /> Ver</a>
                 </div>
                 <button type="button" id="btnNueva" class="mt-3 w-full inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-lg py-3.5 rounded-2xl"><x-icono name="plus" class="size-5" /> Nueva venta <span class="text-xs opacity-75">(Esc)</span></button>
@@ -417,6 +418,7 @@
                 $('lNumero').textContent = j.venta.numero; $('lTotal').textContent = 'Total ' + j.venta.total;
                 $('lCambio').textContent = j.venta.cambioTxt; $('lCambioCaja').classList.toggle('hidden', !(j.venta.cambio > 0));
                 $('btnVer').href = j.urls.ver;
+                $('btnFacturaA4').href = j.urls.factura;
                 $('pasoPago').classList.add('hidden'); $('pasoListo').classList.remove('hidden');
                 venta = { lineas: [], descPct: 0, cliente: null, clienteNombre: '' }; abierta = -1; guardarLocal(); pintarCarrito(); pintarProductos();
             } catch (e) { Swal.fire({ icon: 'error', title: 'No se pudo cobrar', text: e.message, confirmButtonColor: '#0B3C74' }); }
