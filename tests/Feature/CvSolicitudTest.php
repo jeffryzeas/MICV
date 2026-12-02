@@ -70,6 +70,21 @@ class CvSolicitudTest extends TestCase
         return $this->withSession(['cv_enlace' => [$s->id => now()->addHour()->timestamp]])->post(route('cv-enlace.recibir', $s->token), array_replace($this->datos(), $extra));
     }
 
+    public function test_pasaporte_pide_datos_manuales_y_los_conserva_al_recibir():void
+    {
+        $s=$this->enlace();$pasaporte=['pais'=>'NI','pais_residencia'=>'NI','nacionalidad'=>'Nicaragüense','tipo_documento'=>'pasaporte','numero_documento'=>'A1234567'];
+        $this->recibir($s,$pasaporte+['fecha_nacimiento'=>'','municipio_nacimiento'=>'','departamento_nacimiento'=>''])->assertSessionHasErrors(['fecha_nacimiento','municipio_nacimiento','departamento_nacimiento']);
+        $this->assertNull($s->fresh()->recibido_en);
+        $this->recibir($s,$pasaporte+['fecha_nacimiento'=>'1998-05-15','municipio_nacimiento'=>'Matagalpa','departamento_nacimiento'=>'Matagalpa'])->assertSessionHasNoErrors();
+        $this->assertSame('pasaporte',$s->fresh()->datos['tipo_documento']);$this->assertSame('1998-05-15',$s->fresh()->datos['fecha_nacimiento']);$this->assertSame('Matagalpa',$s->fresh()->datos['municipio_nacimiento']);$this->assertSame('Matagalpa',$s->fresh()->datos['departamento_nacimiento']);
+    }
+    public function test_cedula_nicaraguense_sigue_completando_nacimiento_sin_datos_manuales():void
+    {
+        $s=$this->enlace();$base='0010101900137';$numero=$base.'ABCDEFGHJKLMNPQRSTUVWXY'[(int)$base%23];
+        $this->recibir($s,['pais'=>'NI','pais_residencia'=>'NI','nacionalidad'=>'Nicaragüense','tipo_documento'=>'cedula','numero_documento'=>$numero,'fecha_nacimiento'=>'','municipio_nacimiento'=>'','departamento_nacimiento'=>''])->assertSessionHasNoErrors();
+        $d=$s->fresh()->datos;$this->assertSame('1990-01-01',$d['fecha_nacimiento']);$this->assertSame('Managua',$d['municipio_nacimiento']);$this->assertSame('Managua',$d['departamento_nacimiento']);
+    }
+
     public function test_bandeja_recibida_y_detalle_muestran_la_informacion_enviada(): void
     {
         $s = $this->enlace();

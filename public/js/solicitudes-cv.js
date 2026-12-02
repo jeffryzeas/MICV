@@ -10,11 +10,26 @@
     move('#bloque-referencias', 'scv-referencias');
     document.getElementById('scv-referencias').append(document.getElementById('scv-foto'));
     const paises = JSON.parse(document.getElementById('scv-paises').textContent), pais = document.getElementById('fPais'), tipo = document.getElementById('scv-tipo');
+    function nacimientoSegunDocumento() {
+        const manual = tipo.value !== 'cedula';
+        document.getElementById('camposExtra').classList.toggle('hidden', !manual);
+        ['fFN', 'fMuni', 'fDepto'].forEach(id => {
+            document.getElementById(id).required = manual;
+            document.getElementById(id).disabled = !manual;
+        });
+        const ayuda = document.getElementById('scv-documento-manual');
+        ayuda.hidden = !manual;
+        ayuda.textContent = tipo.value === 'pasaporte'
+            ? 'El pasaporte no completa automáticamente su fecha y lugar de nacimiento. Escríbalos en los campos siguientes.'
+            : 'Complete la fecha y el lugar de nacimiento indicados en su documento.';
+    }
     function documentos() {
         const anterior = tipo.value || tipo.dataset.actual;
         tipo.replaceChildren(...Object.entries(paises[pais.value] || {}).map(([k,n]) => new Option(n,k,false,k===anterior)));
         window.jzAplicarPais?.(pais.value, true);
+        nacimientoSegunDocumento();
     }
+    tipo.addEventListener('change', nacimientoSegunDocumento);
     pais.addEventListener('change', documentos); documentos();
     const telefono = form.elements.telefono; if (telefono) telefono.required = true;
     const pasos = [...form.querySelectorAll('[data-scv-step]')], nav = document.getElementById('scv-progress'), previo = document.getElementById('scv-prev'), siguiente = document.getElementById('scv-next'), enviar = document.getElementById('scv-send');
