@@ -2,7 +2,6 @@
     <div class="gestion">
         <header class="page-heading">
             <div>
-                <h2 class="page-title">Correos de clientes</h2>
                 <p class="mt-1 text-sm text-gray-500">Cuentas registradas y comprobantes de entrega.</p>
             </div>
             <x-ui.button :href="route('correos.create')" icon="plus">Registrar correo</x-ui.button>

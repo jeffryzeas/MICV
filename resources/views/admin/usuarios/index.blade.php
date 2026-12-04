@@ -2,7 +2,6 @@
     <div class="gestion">
     <div class="page-heading">
         <div>
-            <h2 class="page-title">Usuarios</h2>
             <p class="mt-1 text-sm text-gray-500">Administre el acceso de administradores, equipos de negocio y clientes.</p>
         </div>
         <x-ui.button :href="route('admin.usuarios.create', $cyberId !== '' ? ['cyber_id' => $cyberId] : [])" icon="user-plus" class="w-full sm:w-auto">

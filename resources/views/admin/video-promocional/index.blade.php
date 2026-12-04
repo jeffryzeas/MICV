@@ -1,5 +1,4 @@
 <x-layout titulo="Video promocional" activo="video-promocional">
-    <link rel="stylesheet" href="{{ asset('css/video-promocional.css') }}?v={{ @filemtime(public_path('css/video-promocional.css')) }}">
     @php($tipo=$tipo??'tutorial')
     <nav class="flex flex-wrap gap-2 mb-5" aria-label="Tipos de video"><x-ui.button :href="route('admin.video-promocional.index')" variant="secondary" icon="graduation-cap">Tutorial de uso</x-ui.button><x-ui.button :href="route('admin.video-promocional.index',['tipo'=>'oferta_gratis'])" variant="secondary" icon="megaphone">Promocionar CV gratis</x-ui.button></nav>
     <div class="page-heading">

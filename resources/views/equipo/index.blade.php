@@ -1,5 +1,48 @@
 <x-layout titulo="Mi equipo" activo="equipo">
-@if($cybers->isNotEmpty())<form method="GET" class="mb-4"><label>Negocio <select name="cyber_id" onchange="this.form.submit()" class="border rounded-lg p-2">@foreach($cybers as $cy)<option value="{{ $cy->id }}" @selected($cy->id===$cyber->id)>{{ $cy->nombre }}</option>@endforeach</select></label></form>@endif
-<div class="bg-white rounded-xl shadow p-5"><div class="flex justify-between items-center mb-4"><h2 class="font-bold">Cajeros de {{ $cyber->nombre }}</h2><a class="bg-azul-800 text-white rounded-lg px-4 py-2" href="{{ route('equipo.crear',['cyber_id'=>$cyber->id]) }}">Crear cajero</a></div>
-<div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="text-left border-b"><th class="p-3">Nombre</th><th>Usuario</th><th>Estado</th><th></th></tr></thead><tbody>@forelse($usuarios as $usuario)<tr class="border-b"><td class="p-3">{{ $usuario->name }}</td><td>{{ $usuario->usuario }}</td><td>{{ $usuario->activo ? 'Activo':'Desactivado' }}</td><td><a class="text-azul-800 font-semibold" href="{{ route('equipo.editar',['usuario'=>$usuario,'cyber_id'=>$cyber->id]) }}">Editar y permisos</a></td></tr>@empty<tr><td colspan="4" class="p-6 text-gray-500">Todavía no hay cajeros asignados.</td></tr>@endforelse</tbody></table></div></div>
+    <div class="page-heading">
+        <p class="text-sm text-gray-500">Cajeros y empleados que trabajan en <b class="text-azul-950">{{ $cyber->nombre }}</b>, con sus permisos por módulo.</p>
+        <x-ui.button :href="route('equipo.crear', ['cyber_id' => $cyber->id])" icon="user-plus">Crear cajero</x-ui.button>
+    </div>
+
+    @if($cybers->isNotEmpty())
+        <form method="GET" class="toolbar">
+            <label>Negocio
+                <select name="cyber_id" onchange="this.form.submit()" class="campo">
+                    @foreach($cybers as $cy)
+                        <option value="{{ $cy->id }}" @selected($cy->id === $cyber->id)>{{ $cy->nombre }}</option>
+                    @endforeach
+                </select>
+            </label>
+        </form>
+    @endif
+
+    <div class="table-wrap">
+        <table class="tabla">
+            <thead>
+                <tr><th>Nombre</th><th>Usuario</th><th>Estado</th><th class="text-right">Acciones</th></tr>
+            </thead>
+            <tbody>
+            @forelse($usuarios as $usuario)
+                <tr>
+                    <td class="font-semibold text-azul-950">{{ $usuario->name }}</td>
+                    <td class="font-mono text-xs">{{ $usuario->usuario }}</td>
+                    <td>
+                        <span @class(['inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold',
+                            'bg-emerald-50 text-emerald-700' => $usuario->activo, 'bg-gray-100 text-gray-600' => !$usuario->activo])>
+                            {{ $usuario->activo ? 'Activo' : 'Desactivado' }}
+                        </span>
+                    </td>
+                    <td class="text-right">
+                        <x-ui.button :href="route('equipo.editar', ['usuario' => $usuario, 'cyber_id' => $cyber->id])" variant="secondary" icon="shield-check">Editar y permisos</x-ui.button>
+                    </td>
+                </tr>
+            @empty
+                <tr><td colspan="4" class="py-10 text-center text-gray-500">
+                    <x-icono name="users" class="mx-auto mb-2 size-8 text-gray-400" />
+                    Todavía no hay cajeros asignados.
+                </td></tr>
+            @endforelse
+            </tbody>
+        </table>
+    </div>
 </x-layout>

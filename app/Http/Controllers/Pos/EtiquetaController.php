@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Picqer\Barcode\BarcodeGeneratorSVG;
 
 /** Adaptación del flujo Barcode de fajarghifar/laravel-point-of-sale (MIT).
- * Véase referencias/pos-base/LICENSE y REFERENCIAS-POS.md.
+ * Véase referencias/pos-base/LICENSE y docs/modulos/REFERENCIAS-POS.md.
  */
 class EtiquetaController extends PosBase
 {

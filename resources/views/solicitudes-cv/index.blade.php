@@ -1,6 +1,5 @@
 <x-layout titulo="Solicitudes de CV" activo="solicitudes-cv">
     <div class="scv-admin">
-    <link rel="stylesheet" href="{{ asset('css/solicitudes-cv.css') }}?v={{ filemtime(public_path('css/solicitudes-cv.css')) }}">
     <p class="text-gray-500 mb-5">Genere un enlace para recibir los datos de un currículum. Revise la solicitud antes de guardar al cliente.</p>
 
     @unless(\App\Services\Recaptcha::activo())

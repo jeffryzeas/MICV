@@ -1,0 +1,27 @@
+DOCUMENTO, NACIONALIDAD Y RESIDENCIA
+
+El registro de cuenta vuelve a su formulario sencillo anterior. No solicita
+nacionalidad, residencia ni tipo de documento: se completan dentro de la app.
+El país del documento que ya existía en el registro se conserva.
+
+Al verificar la cuenta, la nacionalidad queda sin declarar. Nunca se asigna
+«Costarricense» solo por elegir Costa Rica para el documento.
+
+Dentro de Mis datos o Editar cliente:
+- Documento: país emisor, tipo y número.
+- Nacimiento y nacionalidad: selector del catálogo actual del sistema.
+- Datos laborales y cualidades: país de residencia actual y situación laboral.
+
+Ejemplo: nacionalidad Nicaragüense, documento DIMEX emitido en Costa Rica y
+residencia actual en Costa Rica. Los tres datos se guardan por separado.
+Cambiar de documento no cambia nacionalidad ni residencia.
+Los valores antiguos fuera del catálogo se conservan para evitar pérdida de datos;
+no se ofrece un campo libre para crear otra nacionalidad desde el selector.
+
+Se retiraron los avisos sobre asignaciones anteriores y datos internos de las
+pantallas de clientes. No se modifican datos existentes en masa. La persona o
+un encargado autorizado puede corregir su ficha desde los formularios normales.
+PDF y Excel de clientes mantienen las columnas de país emisor, nacionalidad y
+residencia, y se conservan los permisos de edición.
+
+Para instalar esta entrega, siga LEAME-EDITOR-DOCUMENTOS.txt.

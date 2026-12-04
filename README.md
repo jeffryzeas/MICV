@@ -1,29 +1,29 @@
-> **Dos comandos separados:** use `bin/instalar-nuevo.sh` solo en un VPS nuevo y `bin/completar-sistema.sh` para conservar la instalación existente. Consulte [LEAME-INSTALACION-PROTEGIDA.md](LEAME-INSTALACION-PROTEGIDA.md).
+> **Dos comandos separados:** use `bin/instalar-nuevo.sh` solo en un VPS nuevo y `bin/completar-sistema.sh` para conservar la instalación existente. Consulte [docs/modulos/LEAME-INSTALACION-PROTEGIDA.md](docs/modulos/LEAME-INSTALACION-PROTEGIDA.md).
 
 ## TikTok: reproductor único y fuentes de LIVE
 
-La versión `2026.12-tiktok-live-integrado.1` retira el visor FLV manual e integra la adaptación de la señal en el reproductor del LIVE. Busca referencias públicas desde el usuario y guarda el chat aunque no llegue el nombre del anfitrión. Consulte [LEAME-TIKTOK-LIVE-INTEGRADO.md](LEAME-TIKTOK-LIVE-INTEGRADO.md), incluido el resultado real de la prueba con Jeny.
+La versión `2026.12-tiktok-live-integrado.1` retira el visor FLV manual e integra la adaptación de la señal en el reproductor del LIVE. Busca referencias públicas desde el usuario y guarda el chat aunque no llegue el nombre del anfitrión. Consulte [docs/modulos/LEAME-TIKTOK-LIVE-INTEGRADO.md](docs/modulos/LEAME-TIKTOK-LIVE-INTEGRADO.md), incluido el resultado real de la prueba con Jeny.
 
 
-> **Corrección del QR de Telegram:** consulte [LEAME-TELEGRAM-QR.md](LEAME-TELEGRAM-QR.md) para actualizar y diagnosticar sin Tinker.
+> **Corrección del QR de Telegram:** consulte [docs/modulos/LEAME-TELEGRAM-QR.md](docs/modulos/LEAME-TELEGRAM-QR.md) para actualizar y diagnosticar sin Tinker.
 
 # Mi CV · Interfaz de gestión, envíos directos y verificación por código
 
-Versión **2026.12-pos-documentos.1**. Voucher térmico como impresión principal, A4 opcional y reportes PDF: [instrucciones](LEAME-POS-DOCUMENTOS.md). Corrección del formulario con pasaporte: [instrucciones](LEAME-REGISTRO-PASAPORTE.md). Consulte [LEAME-TIKTOK-LIVE-INTEGRADO.md](LEAME-TIKTOK-LIVE-INTEGRADO.md) para actualizar el reproductor y la búsqueda de salas. Consulte [LEAME-CORRECCION-CHAT-TIKTOK.md](LEAME-CORRECCION-CHAT-TIKTOK.md) para reparar la detección pública y mantener el guardado de comentarios independiente del video. Consulte [LEAME-MEDIOS-POS.md](LEAME-MEDIOS-POS.md) para el reproductor LIVE, la promoción de CV gratis, el monitoreo del VPS y la ampliación del POS con referencia de código abierto. Consulte [LEAME-CORRECCION-GENERAL.md](LEAME-CORRECCION-GENERAL.md) para la revisión de errores, la bandeja de solicitudes recibidas, las mejoras móviles y la actualización del VPS. Se conservan los dashboards y las funciones anteriores.
+Versión **2026.12-pos-documentos.1**. Voucher térmico como impresión principal, A4 opcional y reportes PDF: [instrucciones](docs/modulos/LEAME-POS-DOCUMENTOS.md). Corrección del formulario con pasaporte: [instrucciones](docs/modulos/LEAME-REGISTRO-PASAPORTE.md). Consulte [docs/modulos/LEAME-TIKTOK-LIVE-INTEGRADO.md](docs/modulos/LEAME-TIKTOK-LIVE-INTEGRADO.md) para actualizar el reproductor y la búsqueda de salas. Consulte [docs/modulos/LEAME-CORRECCION-CHAT-TIKTOK.md](docs/modulos/LEAME-CORRECCION-CHAT-TIKTOK.md) para reparar la detección pública y mantener el guardado de comentarios independiente del video. Consulte [docs/modulos/LEAME-MEDIOS-POS.md](docs/modulos/LEAME-MEDIOS-POS.md) para el reproductor LIVE, la promoción de CV gratis, el monitoreo del VPS y la ampliación del POS con referencia de código abierto. Consulte [docs/modulos/LEAME-CORRECCION-GENERAL.md](docs/modulos/LEAME-CORRECCION-GENERAL.md) para la revisión de errores, la bandeja de solicitudes recibidas, las mejoras móviles y la actualización del VPS. Se conservan los dashboards y las funciones anteriores.
 
-> **Instalador general y PDF temporales.** La entrega actual reúne los servicios del VPS, selector de CV para Telegram y registros de envío sin PDF archivados. Consulte [LEAME-INSTALADOR-GENERAL.md](LEAME-INSTALADOR-GENERAL.md).
+> **Instalador general y PDF temporales.** La entrega actual reúne los servicios del VPS, selector de CV para Telegram y registros de envío sin PDF archivados. Consulte [docs/modulos/LEAME-INSTALADOR-GENERAL.md](docs/modulos/LEAME-INSTALADOR-GENERAL.md).
 
-> **Video promocional de Mi CV.** Consulte [LEAME-VIDEO-PROMOCIONAL.md](LEAME-VIDEO-PROMOCIONAL.md) para habilitar el generador.
+> **Video promocional de Mi CV.** Consulte [docs/modulos/LEAME-VIDEO-PROMOCIONAL.md](docs/modulos/LEAME-VIDEO-PROMOCIONAL.md) para habilitar el generador.
 
-> **Actualización de la edición web.** Consulte [LEAME-SOLO-WEB.md](LEAME-SOLO-WEB.md) antes de desplegar.
+> **Actualización de la edición web.** Consulte [docs/modulos/LEAME-SOLO-WEB.md](docs/modulos/LEAME-SOLO-WEB.md) antes de desplegar.
 
-> Registro sencillo y editor de documentos ampliado: consulte **LEAME-EDITOR-DOCUMENTOS.txt** para esta entrega.
+> Registro sencillo y editor de documentos ampliado: consulte **docs/modulos/LEAME-EDITOR-DOCUMENTOS.txt** para esta entrega.
 
-> Galería de CV con desplazamiento continuo: **31 diseños**, incluido ATS en PDF y Word. Consulte **LEAME-ACTUALIZACION.txt** para esta entrega.
+> Galería de CV con desplazamiento continuo: **31 diseños**, incluido ATS en PDF y Word. Consulte **docs/historial/LEAME-ACTUALIZACION.txt** para esta entrega.
 
-> Corrección de tema y permisos del portal: consulte **LEAME-ACTUALIZACION.txt**. Incluye CSS compilado y requiere `php artisan migrate --force`.
+> Corrección de tema y permisos del portal: consulte **docs/historial/LEAME-ACTUALIZACION.txt**. Incluye CSS compilado y requiere `php artisan migrate --force`.
 
-> Actualización de negocios, países y libro de ingresos/gastos: consulte **LEAME-ACTUALIZACION.txt** antes de instalar. Esta actualización requiere migración y `npm ci`.
+> Actualización de negocios, países y libro de ingresos/gastos: consulte **docs/historial/LEAME-ACTUALIZACION.txt** antes de instalar. Esta actualización requiere migración y `npm ci`.
 
 # Mi CV — sistema de currículums (Laravel 12)
 

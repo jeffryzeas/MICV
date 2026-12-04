@@ -1,6 +1,5 @@
 @php $disenoSel=old('diseno','aurora'); $paletaSel=old('paleta',\App\Services\CvDatos::PALETAS_NUEVAS[$disenoSel] ?? 'marino'); @endphp
 <x-publico titulo="Completar mi currículum" ancho="max-w-6xl">
-<link rel="stylesheet" href="{{ asset('css/solicitudes-cv.css') }}?v={{ filemtime(public_path('css/solicitudes-cv.css')) }}">
 <header class="border-b border-gray-200 pb-5 mb-5">
     <h2 class="font-semibold text-azul-950 flex items-center gap-2 mb-2"><x-icono name="file-user" class="size-[18px] text-oro-500"/>Datos para su currículum</h2>
     <p class="text-sm text-gray-500">Complete el formulario y envíelo a {{ $s->cyber?->nombre ?? 'la administración' }} para revisión.</p>

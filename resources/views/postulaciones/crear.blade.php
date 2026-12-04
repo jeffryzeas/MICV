@@ -1,5 +1,5 @@
 <x-postulaciones-shell titulo="Enviar CV a una empresa" tab="nuevo">
-    <header class="page-heading"><div><h2 class="page-title flex items-center gap-2">Enviar CV a una empresa</h2><p class="mt-1 text-sm text-gray-500">Elija el destinatario, prepare su CV y revise el mensaje antes de enviarlo.</p></div></header>
+    <header class="page-heading"><div><p class="mt-1 text-sm text-gray-500">Elija el destinatario, prepare su CV y revise el mensaje antes de enviarlo.</p></div></header>
     @if($cuentas->isEmpty())<p class="gestion-notice gestion-notice-warning">Configure y compruebe una cuenta de Gmail para continuar. <a class="gestion-link" href="{{ route('postulaciones.gmail') }}">Configurar Gmail</a></p>@endif
     @if($clientes->isEmpty())<p class="gestion-notice">Necesita una ficha de CV activa. @if(auth()->user()->esCliente())<a class="gestion-link" href="{{ route('mi-cv.editar') }}">Ir a mis datos</a>@else<a class="gestion-link" href="{{ route('clientes.create') }}">Registrar cliente</a>@endif</p>@endif
     @if($empresas->isEmpty())<p class="gestion-notice">Registre primero una empresa destinataria. <a class="gestion-link" href="{{ route('postulaciones.empresas.crear') }}">Registrar empresa</a></p>@endif

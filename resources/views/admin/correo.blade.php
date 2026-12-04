@@ -1,7 +1,7 @@
 @php $in = 'campo'; $lb = 'label-campo'; @endphp
 <x-layout titulo="Correo Gmail" activo="correo">
     <div class="gestion">
-    <div class="page-heading"><div><h2 class="page-title">Correo del sistema</h2><p class="mt-1 text-sm text-gray-500">Configure la cuenta de Gmail que envía los códigos de verificación.</p></div></div>
+    <div class="page-heading"><div><p class="mt-1 text-sm text-gray-500">Configure la cuenta de Gmail que envía los códigos de verificación.</p></div></div>
     <div class="gestion-settings-grid">
         <div class="gestion-surface gestion-form-section">
             <h2 class="font-semibold text-azul-950 mb-1">Cuenta de envío</h2>

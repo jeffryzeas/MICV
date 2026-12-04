@@ -1,7 +1,7 @@
 <x-layout titulo="Editor y copias de documentos" activo="documentos">
 <section class="doc-app gestion gestion-editor" id="doc-app">
     <header class="page-heading">
-        <div><h2 class="page-title">Editar documentos</h2><p class="mt-1 text-sm text-gray-500">Recorte las fotos y prepare copias con las medidas de impresión.</p></div>
+        <div><p class="mt-1 text-sm text-gray-500">Recorte las fotos y prepare copias con las medidas de impresión.</p></div>
         <div class="gestion-actions">
             <x-ui.button id="doc-upload" icon="plus">Agregar fotos</x-ui.button>
             <x-ui.button id="doc-clear" variant="secondary" icon="trash-2">Limpiar</x-ui.button>

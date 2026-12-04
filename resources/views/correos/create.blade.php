@@ -1,7 +1,7 @@
 <x-layout titulo="Registrar correo" activo="correos">
     <div class="gestion">
         <header class="page-heading">
-            <div><h2 class="page-title">Registrar correo</h2><p class="mt-1 text-sm text-gray-500">Complete los datos del titular y de la cuenta creada.</p></div>
+            <div><p class="mt-1 text-sm text-gray-500">Complete los datos del titular y de la cuenta creada.</p></div>
             <x-ui.button :href="route('correos.index')" variant="secondary" icon="arrow-left">Volver a correos</x-ui.button>
         </header>
         <form method="POST" action="{{ route('correos.guardar') }}" id="correo-form" class="gestion-form gestion-surface">

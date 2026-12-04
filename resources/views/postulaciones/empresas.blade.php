@@ -1,5 +1,5 @@
 <x-postulaciones-shell titulo="Empresas destinatarias" tab="empresas">
-    <header class="page-heading"><div><h2 class="page-title">Empresas destinatarias</h2><p class="mt-1 text-sm text-gray-500">Guarde el contacto y el puesto al que desea postularse.</p></div><x-ui.button :href="route('postulaciones.empresas.crear')" icon="plus">Registrar empresa</x-ui.button></header>
+    <header class="page-heading"><div><p class="mt-1 text-sm text-gray-500">Guarde el contacto y el puesto al que desea postularse.</p></div><x-ui.button :href="route('postulaciones.empresas.crear')" icon="plus">Registrar empresa</x-ui.button></header>
     <section class="gestion-surface">
         <div class="gestion-list-toolbar"><h3>Empresas <span class="gestion-count">{{ $empresas->total() }}</span></h3><form method="GET" class="gestion-search-form"><label class="sr-only" for="empresa-buscar">Buscar empresas</label><input id="empresa-buscar" class="campo" name="q" value="{{ $q }}" placeholder="Empresa, correo o cargo"><x-ui.button type="submit" variant="secondary" icon="search">Buscar</x-ui.button></form></div>
         <p class="gestion-scroll-hint">Deslice para ver todas las columnas.</p>

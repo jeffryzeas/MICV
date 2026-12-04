@@ -1,7 +1,7 @@
 <x-layout titulo="Comprobante de correo" activo="correos">
     <div class="gestion">
         <header class="page-heading">
-            <div><h2 class="page-title">Comprobante de correo</h2><p class="mt-1 text-sm text-gray-500">{{ $correo->cliente->nombreCompleto() }}</p></div>
+            <div><p class="mt-1 text-sm text-gray-500">{{ $correo->cliente->nombreCompleto() }}</p></div>
             <x-ui.button :href="route('correos.index')" variant="secondary" icon="arrow-left">Volver a correos</x-ui.button>
         </header>
         @if(session('exito'))<p role="status" class="gestion-notice gestion-notice-success">{{ session('exito') }}</p>@endif

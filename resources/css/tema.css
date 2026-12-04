@@ -15,7 +15,7 @@
  .btn-danger { @apply border-red-600 bg-red-600 text-white hover:bg-red-700; }
  .btn svg,.doc-btn svg { @apply h-4 w-4 shrink-0; }
  .panel,.doc-panel { @apply min-w-0 rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-900/5 sm:p-6; }
- .page-title { @apply text-xl font-semibold text-azul-950 sm:text-2xl; }
+ .page-title { @apply text-lg font-semibold text-azul-950; }
  .page-heading { @apply mb-5 flex flex-wrap items-center justify-between gap-3; }
  .form-grid { @apply grid grid-cols-1 gap-5 sm:grid-cols-2; }
  .form-grid>label { @apply block min-w-0 text-xs font-semibold uppercase tracking-wide text-azul-800; }
@@ -144,3 +144,216 @@
 
 @media(max-height:560px){.cv-gallery-header #cv-gallery-help{display:none}.cv-gallery-header{padding-top:8px;padding-bottom:8px}.cv-gallery-header h3{font-size:14px}.cv-gallery-footer{padding-top:6px;padding-bottom:6px}.cv-gallery-header .campo{min-height:36px}}
 @media(max-width:640px){.doc-upload-zone>.btn{width:100%}.doc-upload-zone>div{flex:1 1 160px}.doc-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.doc-controls>.btn{width:100%;min-width:0;padding:10px 8px;font-size:12px;line-height:16px}.doc-stage{height:260px}.doc-tabs .doc-btn{padding:10px 14px}.doc-panel .doc-fields{gap:12px}}
+
+/* ─── Pantallas de gestión (usuarios, clientes, correos, CV a empresas, Telegram, TikTok…) ───
+   Antes tenían su propia hoja (gestion.css) con otro aspecto. Ahora usan las mismas piezas
+   del tema: panel, tabla, campo, label-campo y btn. Solo se describe el acomodo. */
+@layer components {
+ .gestion { @apply min-w-0; }
+ .gestion-surface { @apply mb-5 min-w-0 overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-gray-900/5; }
+ .gestion-section-heading,.gestion-list-toolbar { @apply flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-4 py-3 sm:px-5; }
+ .gestion-section-heading h3,.gestion-list-toolbar h3 { @apply flex items-center gap-2 text-base font-semibold text-azul-950; }
+ .gestion-count { @apply ml-1 text-xs font-normal text-gray-400 tabular-nums; }
+ .gestion-filters { @apply panel mb-5; }
+ .gestion-filter-grid { @apply grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-4; }
+ .gestion-search { @apply sm:col-span-2; }
+ .gestion-filter-actions { @apply flex flex-wrap gap-2 sm:col-span-2; }
+ .gestion-client-filters { @apply grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-5; }
+ .gestion-client-filters>.gestion-search { @apply lg:col-span-2; }
+ .gestion-search-form { @apply flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap; }
+ .gestion-search-form .campo { @apply min-w-0 flex-1 sm:w-72; }
+ .gestion-input-action { @apply flex items-start gap-2; }
+ .gestion-input-action .campo { @apply min-w-0 flex-1; }
+ .gestion-table-scroll { @apply overflow-x-auto; }
+ .gestion-scroll-hint { @apply border-b border-gray-100 px-4 py-2 text-xs text-gray-400 sm:hidden; }
+ .gestion-table { @apply tabla; }
+ .gestion-table th { @apply border-b border-gray-200 bg-gray-50 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500; }
+ .gestion-table td { @apply border-b border-gray-100 px-4 py-3 align-top text-gray-700; overflow-wrap:anywhere; }
+ .gestion-table tbody tr:last-child>td { @apply border-b-0; }
+ .gestion-table tbody tr:hover { @apply bg-gray-50/70; }
+ .gestion-actions-heading,.gestion-row-actions { @apply text-right; }
+ .gestion-row-actions { @apply whitespace-nowrap; }
+ .gestion-state>p { @apply mt-1 text-xs; }
+ .gestion-status { @apply inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+ .gestion-more { @apply mt-2 text-right; }
+ .gestion-more summary { @apply inline-flex min-h-[32px] cursor-pointer items-center text-xs font-semibold text-azul-800 hover:underline; }
+ .gestion-empty { @apply px-5 py-10 text-center text-gray-500; }
+ .gestion-empty>svg { @apply mx-auto; }
+ .gestion-link { @apply inline-flex min-h-[32px] items-center gap-1.5 text-sm font-semibold text-azul-800 hover:underline; }
+ .gestion-pagination { @apply border-t border-gray-100 px-4 py-3 sm:px-5; }
+ .gestion-actions { @apply flex flex-wrap items-center gap-2; }
+ .gestion-form { @apply max-w-5xl; }
+ .gestion-form-section { @apply panel mb-5; }
+ .gestion-form-section>header { @apply mb-5 border-b border-gray-200 pb-4; }
+ .gestion-form-section>h3 { @apply mb-4 flex items-center gap-2 text-base font-semibold text-azul-950; }
+ .gestion-form-footer { @apply mb-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end; }
+ .gestion-notice { @apply my-4 rounded-xl border border-gray-200 p-3 text-sm text-gray-600; }
+ .gestion-notice-warning { @apply border-amber-200 bg-amber-50 text-amber-800; }
+ .gestion-notice-success { @apply border-emerald-200 bg-emerald-50 text-emerald-800; }
+ .gestion-checkbox { @apply flex items-start gap-2.5 text-sm text-gray-700; }
+ .gestion-checkbox input { @apply mt-0.5 shrink-0; }
+ .gestion-detail-grid { @apply grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]; }
+ .gestion-description>div { @apply grid grid-cols-1 gap-0.5 border-b border-gray-100 py-2.5 text-sm sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-4; }
+ .gestion-description dt { @apply text-xs font-semibold uppercase tracking-wide text-gray-500; }
+ .gestion-related-links { @apply mt-4 flex flex-col items-start gap-1; }
+ .gestion-settings-grid { @apply grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(240px,1fr)]; }
+ .gestion-settings-help { @apply panel text-sm text-gray-600; }
+ .gestion-settings-help>h3 { @apply mb-3 text-base font-semibold text-azul-950; }
+ .gestion-totals { @apply mb-5 flex flex-wrap gap-x-8 gap-y-2; }
+ .gestion-totals>div { @apply flex items-baseline gap-2; }
+ .gestion-totals dt { @apply text-xs font-semibold uppercase tracking-wide text-gray-500; }
+ .gestion-totals dd { @apply text-xl font-bold text-azul-950 tabular-nums; }
+ .gestion-export { @apply relative; }
+ .gestion-export>summary { @apply cursor-pointer list-none; }
+ .gestion-export>summary::-webkit-details-marker { display:none; }
+ .gestion-export>form.panel { @apply absolute right-0 top-full z-20 mt-2 w-[min(340px,92vw)] text-left shadow-lg; }
+
+ /* Editor de documentos: conserva lienzos y medidas; solo toma los colores y bordes del tema. */
+ .gestion-editor .doc-grid { @apply grid-cols-1 items-start xl:grid-cols-[minmax(0,1.7fr)_minmax(320px,1fr)]; }
+ .gestion-editor .doc-panel h3 { @apply mb-2 text-base font-semibold text-azul-950; }
+ .gestion-editor .editor-toolbar { @apply mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3; }
+ .gestion-editor .doc-controls,.gestion-editor .doc-tabs { @apply my-2.5 gap-1.5; }
+ .gestion-editor .doc-controls .btn,.gestion-editor .editor-toolbar .btn,.gestion-editor .doc-tab { @apply min-h-[36px] px-2.5 py-1.5 text-xs; }
+ .gestion-editor .doc-stage { @apply mt-3 rounded-lg bg-gray-100; height:clamp(300px,48vh,520px); }
+ .gestion-editor .doc-help { @apply text-xs text-gray-500; }
+ .gestion-editor .doc-sheet-wrap { @apply rounded-lg bg-gray-100 p-5; }
+ .gestion-editor .doc-sheet { @apply mx-auto max-w-[360px] bg-white; }
+ .gestion-editor .doc-result { @apply mx-auto mt-3 block max-h-[220px]; }
+ .editor-options { @apply my-3 border-b border-gray-100 pb-3; }
+ .editor-options>summary { @apply min-h-[36px] cursor-pointer py-2 text-sm font-semibold text-azul-800; }
+ .editor-preview-label { @apply mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-gray-500; }
+
+ .dark .gestion-surface { @apply bg-gray-800 text-gray-100; }
+ .dark .gestion-section-heading,.dark .gestion-list-toolbar,.dark .gestion-scroll-hint,.dark .gestion-pagination,.dark .gestion-description>div { @apply border-gray-700; }
+ .dark .gestion-table th { @apply border-gray-700 bg-gray-900 text-gray-300; }
+ .dark .gestion-table td { @apply border-gray-700 text-gray-200; }
+ .dark .gestion-table tbody tr:hover { @apply bg-gray-700/40; }
+ .dark .gestion-more summary,.dark .gestion-link { @apply text-blue-300; }
+ .dark .gestion-notice-warning { @apply border-amber-800 bg-amber-950/40 text-amber-200; }
+ .dark .gestion-notice-success { @apply border-emerald-800 bg-emerald-950/40 text-emerald-200; }
+ .dark .gestion-editor .doc-stage,.dark .gestion-editor .doc-sheet-wrap { @apply bg-gray-900; }
+}
+
+/* ─── CV a empresas y Telegram (antes postulaciones.css / telegram-cv.css / modulos.css) ─── */
+@layer components {
+ .module-toolbar { @apply mb-5 flex flex-wrap items-start justify-between gap-3; }
+ .module-toolbar-links { @apply flex min-w-0 flex-1 basis-full flex-wrap items-center gap-2 sm:basis-[420px]; }
+ .module-toolbar-primary { @apply ml-auto flex flex-wrap gap-2; }
+ .module-toolbar a[aria-current=page] { @apply border-azul-800 bg-blue-50 text-azul-800; }
+ .dark .module-toolbar a[aria-current=page] { @apply border-blue-300 bg-gray-700 text-blue-200; }
+
+ .post-nav { @apply mb-5 flex gap-6 overflow-x-auto whitespace-nowrap border-b border-gray-200; }
+ .post-nav a { @apply inline-flex items-center gap-2 border-b-2 border-transparent py-3 text-sm text-gray-500 hover:text-azul-800; }
+ .post-nav a[aria-current=page] { @apply border-azul-800 font-semibold text-azul-800; }
+ .post-account-picker { @apply mb-5 max-w-lg; }
+ .post-connection { @apply mb-5 border-b border-gray-100 pb-5 text-sm text-gray-600; }
+ .post-connection-actions { @apply mt-5 flex flex-wrap gap-2 border-t border-gray-100 pt-5; }
+ .post-checkboxes { @apply mt-5 grid gap-4; }
+ .post-help { @apply text-xs leading-relaxed text-gray-500; overflow-wrap:anywhere; }
+ .post-compose-grid { @apply grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(240px,1fr)]; }
+ .post-compose-grid>div { @apply min-w-0; }
+ .post-message-heading { @apply mb-2 flex flex-wrap items-center justify-between gap-3; }
+ .post-message-heading h3,.post-cv-options h3 { @apply text-base font-semibold text-azul-950; }
+ .post-message-heading+.post-help { @apply mb-5; }
+ .post-cv-options { @apply border-t border-gray-100 bg-gray-50 p-5 xl:border-l xl:border-t-0; }
+ .post-cv-options h3 { @apply mb-5; }
+ .post-history-filters { @apply mb-5 grid grid-cols-1 items-end gap-4 sm:grid-cols-[minmax(0,1fr)_220px_auto]; }
+ .post-status { @apply inline-flex whitespace-nowrap rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-600; }
+ .post-status[data-estado=enviado] { @apply bg-emerald-50 text-emerald-700; }
+ .post-status[data-estado=enviando],.post-status[data-estado=en_cola] { @apply bg-blue-50 text-blue-700; }
+ .post-status[data-estado=fallido] { @apply bg-red-50 text-red-700; }
+ .post-status[data-estado=incierto] { @apply bg-amber-50 text-amber-800; }
+ .post-delivery { @apply panel mb-5; }
+ .post-delivery>p { @apply mt-2 text-sm; overflow-wrap:anywhere; }
+ .post-confirm { @apply panel mb-5 flex flex-wrap items-center justify-between gap-4; }
+ .post-confirm .btn { @apply w-full shrink-0 sm:w-auto; }
+ .post-review-grid { @apply grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(300px,1fr)]; }
+ .post-review-grid dd { overflow-wrap:anywhere; }
+ .post-email-preview,.post-pdf-preview { @apply block w-full rounded-lg border border-gray-200 bg-white; }
+ .post-email-preview { @apply mt-5 h-[620px] border-0; }
+ .post-pdf-preview { @apply mt-5 hidden h-[690px] sm:block; }
+ .post-mobile-pdf-help { @apply mt-3 sm:hidden; }
+ .post-cv-download,.post-plain-text { @apply mt-4; }
+ .post-plain-text { @apply text-sm; }
+ .post-plain-text summary { @apply cursor-pointer py-2 text-gray-500; }
+ .post-message-text { @apply mt-3 whitespace-pre-wrap leading-relaxed; overflow-wrap:anywhere; }
+ .post-bottom-actions { @apply mt-5 flex flex-wrap justify-between gap-4; }
+ .post-registration-form,.post-registration-card,.post-preview-panel { @apply min-w-0; }
+ .post-section-title { @apply mb-4 flex items-center gap-2 text-base font-semibold text-azul-950; }
+ .post-section-title>svg { @apply size-5 shrink-0 text-oro-500; }
+ .post-message-heading .post-section-title { @apply mb-0; }
+ .post-registration-section+.post-registration-section { @apply mt-6 border-t border-gray-100 pt-6; }
+ .post-template-grid { @apply grid grid-cols-1 gap-6 lg:grid-cols-[minmax(250px,1fr)_minmax(0,2fr)]; }
+ #post-cv-preview { @apply mt-3 w-full rounded-lg border border-gray-200 bg-gray-500; height:72vh; min-height:420px; }
+ #post-cv-preview[hidden],.post-preview-empty[hidden] { display:none; }
+ .post-preview-empty { @apply mt-3 flex min-h-[420px] flex-col items-center justify-center gap-4 rounded-lg border border-dashed border-gray-300 bg-gray-50 p-6 text-center text-gray-500; }
+ .post-palettes { @apply grid grid-cols-2 gap-2; }
+ .post-palette { @apply relative flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border border-gray-200 p-2 text-xs text-gray-600; }
+ .post-palette input,.post-choice-row input { @apply absolute h-px w-px opacity-0; }
+ .post-palette:has(input:checked) { @apply border-azul-800 text-azul-800 ring-1 ring-azul-800; }
+ .post-swatch { @apply size-[26px] shrink-0 rounded-full border-2 border-white ring-1 ring-gray-300; }
+ #post-paletas:disabled { @apply opacity-50; }
+ .post-choice-row { @apply grid grid-cols-2 gap-2; }
+ .post-choice-row label { @apply relative cursor-pointer rounded-lg; }
+ .post-choice-row label>span { @apply flex items-center justify-center gap-2 rounded-lg border-2 border-gray-200 p-2.5 text-sm text-gray-600; }
+ .post-choice-row input:checked+span { @apply border-azul-800 bg-blue-50 font-semibold text-azul-800; }
+ .post-form-footer { @apply mt-6 flex flex-wrap justify-end gap-2 border-t border-gray-100 pt-5; }
+
+ .tgcv [hidden] { display:none !important; }
+ #tgcv-preview { @apply h-[480px] w-full rounded-lg border border-gray-200 bg-white sm:h-[660px]; }
+ #tgcv-qr-image img { @apply block h-auto w-[260px] max-w-full; }
+
+ .dark .post-nav,.dark .post-connection,.dark .post-connection-actions,.dark .post-form-footer,.dark .post-registration-section+.post-registration-section { @apply border-gray-700; }
+ .dark .post-nav a[aria-current=page] { @apply border-blue-300 text-blue-200; }
+ .dark .post-cv-options,.dark .post-preview-empty { @apply border-gray-700 bg-gray-900; }
+ .dark .post-status { @apply bg-gray-700 text-gray-200; }
+ .dark .post-palette,.dark .post-choice-row label>span { @apply border-gray-600 text-gray-300; }
+ .dark .post-palette:has(input:checked),.dark .post-choice-row input:checked+span { @apply border-blue-300 bg-gray-700 text-blue-200; }
+ .dark .post-section-title { @apply text-blue-100; }
+}
+/* En celular los campos van a 16 px para que el teléfono no haga zoom al escribir. */
+@media(max-width:640px){#appMain .campo{font-size:16px}#appMain input[type=date],#appMain input[type=datetime-local]{max-width:100%}}
+
+/* TikTok conserva su consola (reproductor, métricas, auditoría) con los colores del tema. */
+.tt-app,.au-app{--gestion-border:#e5e7eb;--gestion-surface:#fff;--gestion-muted:#6b7280;--gestion-ink:#061a33;--gestion-subtle:#f9fafb}
+.dark .tt-app,.dark .au-app{--gestion-border:#374151;--gestion-surface:#1f2937;--gestion-muted:#9ca3af;--gestion-ink:#f3f4f6;--gestion-subtle:#111827}
+
+/* Solicitudes de CV: asistente por pasos y vista del documento (antes solicitudes-cv.css). */
+#scv-form [hidden]{display:none!important}
+#scv-progress .btn:disabled{opacity:.45;cursor:not-allowed}
+#scv-frame{display:block;width:816px;height:1056px;border:0;transform-origin:top left}
+#scv-dialog::backdrop{background:rgba(0,0,0,.5)}
+.scv-admin,.scv-recibida{min-width:0}.scv-recibida dd{overflow-wrap:anywhere}
+@media(max-width:640px){
+.scv-admin table,.scv-admin tbody,.scv-admin tr,.scv-admin td{display:block;width:100%}
+.scv-admin thead{display:none}.scv-admin tr{padding:12px 0}.scv-admin td{min-width:0!important;padding:8px 14px;white-space:normal}
+.scv-admin td[data-label]:before{content:attr(data-label);display:block;font-size:11px;font-weight:600;color:#64748b;margin-bottom:5px}
+.scv-admin td>div{min-width:0!important}.scv-admin .btn{white-space:normal;max-width:100%}
+#scv-form .campo{font-size:16px}#scv-progress{max-width:100%;scrollbar-width:thin}
+#scv-progress .btn{min-height:44px;font-size:12px}#scv-form [data-scv-step] h3{line-height:1.5}
+.scv-step-actions{position:sticky;bottom:0;background:white;z-index:20;padding:14px 0 calc(14px + env(safe-area-inset-bottom))}
+.scv-step-actions .btn{min-height:44px}.scv-step-actions #scv-step-count{flex-basis:100%;order:3;text-align:center}
+#scv-dialog{max-height:92svh}#scv-dialog header h3{overflow-wrap:anywhere}
+}
+
+/* Video promocional: barra de avance por etapas (antes video-promocional.css), con colores del tema. */
+@layer components{
+.video-avance{@apply mb-6 rounded-xl bg-white p-5 shadow-sm ring-1 ring-gray-200}
+.video-avance-cabecera{@apply mb-3 flex items-center justify-between gap-3 text-xs text-gray-500}
+#video-porcentaje{@apply text-3xl font-bold leading-none tabular-nums text-azul-800}
+#video-progreso{display:block;width:100%;height:9px;border:0;border-radius:20px;overflow:hidden;background:theme('colors.gray.200');accent-color:theme('colors.azul.800')}
+#video-progreso::-webkit-progress-bar{background:theme('colors.gray.200');border-radius:20px}
+#video-progreso::-webkit-progress-value{background:linear-gradient(90deg,theme('colors.azul.800'),theme('colors.oro.500'));border-radius:20px;transition:width .5s ease}
+#video-progreso::-moz-progress-bar{background:theme('colors.azul.800');border-radius:20px}
+.video-etapas{@apply m-0 flex list-none flex-wrap gap-x-3 gap-y-2 py-4 text-xs text-gray-500}
+.video-etapas li{@apply flex items-center gap-1.5}
+.video-etapas li:before{content:'';@apply block size-1.5 rounded-full bg-gray-300}
+.video-etapas li[data-fase=completa]:before{@apply bg-emerald-500}
+.video-etapas li[data-fase=actual]{@apply font-bold text-azul-800}
+.video-etapas li[data-fase=actual]:before{@apply bg-oro-500 ring-2 ring-oro-500/30}
+.video-etapas li[data-fase=error]:before{@apply bg-red-500}
+.dark .video-avance{@apply bg-gray-800 ring-gray-700}
+.dark .video-avance-cabecera,.dark .video-etapas{@apply text-gray-400}
+.dark #video-porcentaje,.dark .video-etapas li[data-fase=actual]{@apply text-oro-500}
+@media(prefers-reduced-motion:reduce){#video-progreso::-webkit-progress-value{transition:none}}
+}

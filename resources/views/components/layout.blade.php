@@ -37,16 +37,9 @@
 
 <title>{{ $titulo }} · {{ $nombreSistema }}</title>
 <link rel="stylesheet" href="{{ asset('css/tema.css') }}?v={{ @filemtime(public_path('css/tema.css')) }}">
-@if(in_array($activo, ['usuarios', 'clientes', 'correos', 'correo', 'documentos', 'postulaciones', 'tiktok', 'telegram-cv'], true) || str_starts_with($activo,'postulaciones-'))
-<link rel="stylesheet" href="{{ asset('css/gestion.css') }}?v={{ filemtime(public_path('css/gestion.css')) }}">
-@endif
 @if($activo === 'tiktok')
 <link rel="stylesheet" href="{{ asset('css/tiktok.css') }}?v={{ filemtime(public_path('css/tiktok.css')) }}">
 <link rel="stylesheet" href="{{ asset('css/tiktok-auditoria.css') }}?v={{ filemtime(public_path('css/tiktok-auditoria.css')) }}">
-@endif
-@if(str_starts_with($activo, 'postulaciones') || $activo === 'telegram-cv')
-<link rel="stylesheet" href="{{ asset('css/postulaciones.css') }}?v={{ filemtime(public_path('css/postulaciones.css')) }}">
-@if($activo === 'telegram-cv')<link rel="stylesheet" href="{{ asset('css/telegram-cv.css') }}?v={{ filemtime(public_path('css/telegram-cv.css')) }}">@endif
 @endif
 <style>:root{--jz-azul-800: {{ \App\Support\Color::rgb($colorPrimario) }};--jz-oro-500: {{ \App\Support\Color::rgb($colorSecundario, '#C9971F') }};--jz-oro-700: {{ \App\Support\Color::oscuro($colorSecundario) }};}</style>
 <style>[x-cloak]{display:none!important}</style>
@@ -127,7 +120,6 @@
 }
 </style>
 @include('partials.iconos-js')
-<link rel="stylesheet" href="{{ asset('css/modulos.css') }}?v={{ filemtime(public_path('css/modulos.css')) }}">
 </head>
 <body class="min-h-screen bg-gray-100 text-gray-800 antialiased">
 <div class="flex min-h-screen">

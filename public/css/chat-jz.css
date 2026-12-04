@@ -1,65 +1,65 @@
 /* =====================================================================
-   SMSJZ — hoja de estilos propia (sin frameworks)
+   SMSJZ — hoja propia del chat, alineada a la paleta de tema.css (azul-800, oro-500, grises)
    Tema claro/oscuro · color de marca configurable desde el admin (--brand)
    ===================================================================== */
 
 :root {
-    --brand: #0fa47a;
+    --brand: #0b3c74;
     --brand-ink: #fff;
     --brand-soft: color-mix(in oklab, var(--brand) 14%, transparent);
     --brand-strong: color-mix(in oklab, var(--brand) 80%, #000);
 
-    --bg: #eef2f1;
+    --bg: #f3f4f6;
     --surface: #ffffff;
-    --surface-2: #f5f7f7;
-    --surface-3: #e9eeed;
-    --hover: #f0f3f3;
-    --line: #e1e7e6;
-    --text: #0f1d19;
-    --muted: #61716c;
-    --faint: #93a29d;
+    --surface-2: #f9fafb;
+    --surface-3: #e5e7eb;
+    --hover: #f3f4f6;
+    --line: #e5e7eb;
+    --text: #061a33;
+    --muted: #6b7280;
+    --faint: #9ca3af;
 
-    --chat-bg: #e9efe9;
-    --chat-pattern: rgba(20, 60, 45, 0.055);
+    --chat-bg: #eef1f5;
+    --chat-pattern: rgba(11, 60, 116, 0.045);
     --bubble-in: #ffffff;
     --bubble-out: color-mix(in oklab, var(--brand) 20%, #ffffff);
-    --bubble-text: #0f1d19;
-    --tick-read: #3a9bf0;
+    --bubble-text: #061a33;
+    --tick-read: #c9971f;
 
     --danger: #e5484d;
     --warn: #f0a020;
     --ok: #17a96b;
 
-    --shadow-1: 0 1px 2px rgba(10, 30, 25, 0.08);
-    --shadow-2: 0 8px 28px rgba(10, 30, 25, 0.14);
-    --shadow-3: 0 24px 70px rgba(10, 30, 25, 0.25);
+    --shadow-1: 0 1px 2px rgba(6, 26, 51, 0.08);
+    --shadow-2: 0 8px 28px rgba(6, 26, 51, 0.14);
+    --shadow-3: 0 24px 70px rgba(6, 26, 51, 0.25);
 
     --radius: 14px;
     --radius-sm: 10px;
     --font:
-        "Inter", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system,
-        Roboto, "Helvetica Neue", Arial, sans-serif;
+        ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
+        "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
     --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
     color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-        --bg: #070d0c;
-        --surface: #101a18;
-        --surface-2: #15211f;
-        --surface-3: #1c2a27;
-        --hover: #182522;
-        --line: #22312e;
-        --text: #e7efed;
-        --muted: #8fa29d;
-        --faint: #62746f;
-        --chat-bg: #0a1311;
-        --chat-pattern: rgba(160, 230, 205, 0.035);
-        --bubble-in: #172421;
-        --bubble-out: color-mix(in oklab, var(--brand) 38%, #0d1a17);
-        --bubble-text: #e9f2ef;
-        --tick-read: #5cb6ff;
+        --bg: #030712;
+        --surface: #111827;
+        --surface-2: #1a2232;
+        --surface-3: #1f2937;
+        --hover: #1f2937;
+        --line: #374151;
+        --text: #f3f4f6;
+        --muted: #9ca3af;
+        --faint: #6b7280;
+        --chat-bg: #0b1220;
+        --chat-pattern: rgba(160, 190, 230, 0.035);
+        --bubble-in: #1f2937;
+        --bubble-out: color-mix(in oklab, var(--brand) 38%, #111827);
+        --bubble-text: #f3f4f6;
+        --tick-read: #e0b54a;
         --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
         --shadow-2: 0 10px 30px rgba(0, 0, 0, 0.45);
         --shadow-3: 0 30px 80px rgba(0, 0, 0, 0.6);
@@ -67,21 +67,21 @@
     }
 }
 :root[data-theme="dark"] {
-    --bg: #070d0c;
-    --surface: #101a18;
-    --surface-2: #15211f;
-    --surface-3: #1c2a27;
-    --hover: #182522;
-    --line: #22312e;
-    --text: #e7efed;
-    --muted: #8fa29d;
-    --faint: #62746f;
-    --chat-bg: #0a1311;
-    --chat-pattern: rgba(160, 230, 205, 0.035);
-    --bubble-in: #172421;
-    --bubble-out: color-mix(in oklab, var(--brand) 38%, #0d1a17);
-    --bubble-text: #e9f2ef;
-    --tick-read: #5cb6ff;
+    --bg: #030712;
+    --surface: #111827;
+    --surface-2: #1a2232;
+    --surface-3: #1f2937;
+    --hover: #1f2937;
+    --line: #374151;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --faint: #6b7280;
+    --chat-bg: #0b1220;
+    --chat-pattern: rgba(160, 190, 230, 0.035);
+    --bubble-in: #1f2937;
+    --bubble-out: color-mix(in oklab, var(--brand) 38%, #111827);
+    --bubble-text: #f3f4f6;
+    --tick-read: #e0b54a;
     --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
     --shadow-2: 0 10px 30px rgba(0, 0, 0, 0.45);
     --shadow-3: 0 30px 80px rgba(0, 0, 0, 0.6);
@@ -505,7 +505,7 @@ textarea.input {
     --muted: #9db3ac;
     --faint: #75908a;
     --hover: rgba(255, 255, 255, 0.08);
-    --text: #e7efed;
+    --text: #f3f4f6;
 }
 @keyframes rise {
     from {

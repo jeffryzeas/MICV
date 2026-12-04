@@ -1,5 +1,5 @@
 <x-layout titulo="Monitoreo del VPS" activo="monitoreo">
-<header class="page-heading"><div><h2 class="page-title">Estado del servidor y de Mi CV</h2><p class="text-sm text-gray-500 mt-1">Lectura de recursos, servicios y trabajos pendientes. Actualización automática cada diez segundos.</p></div><x-ui.button type="button" icon="refresh-cw" id="monitor-refrescar">Actualizar</x-ui.button></header>
+<header class="page-heading"><div><p class="text-sm text-gray-500 mt-1">Lectura de recursos, servicios y trabajos pendientes. Actualización automática cada diez segundos.</p></div><x-ui.button type="button" icon="refresh-cw" id="monitor-refrescar">Actualizar</x-ui.button></header>
 <div id="monitor-vps" data-url="{{ route('admin.monitoreo.estado') }}">
 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
 @foreach(['cpu'=>'CPU','memoria'=>'Memoria RAM','disco'=>'Disco','fallidos'=>'Trabajos fallidos'] as $key=>$nombre)

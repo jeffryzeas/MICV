@@ -14,7 +14,7 @@ if ! grep -qw avx2 /proc/cpuinfo; then
     exit 1
 fi
 for micv_herramienta in curl tar sha256sum ffmpeg; do
-    command -v "$micv_herramienta" >/dev/null || { echo "Falta $micv_herramienta. Instale las dependencias indicadas en LEAME-VIDEO-CINE.md." >&2; exit 1; }
+    command -v "$micv_herramienta" >/dev/null || { echo "Falta $micv_herramienta. Instale las dependencias indicadas en docs/modulos/LEAME-VIDEO-CINE.md." >&2; exit 1; }
 done
 [[ -f .env && -f vendor/autoload.php ]] || { echo 'Ejecute este instalador en el proyecto instalado, con .env y vendor existentes.' >&2; exit 1; }
 micv_temporal="$(mktemp -d)"

@@ -3,7 +3,7 @@
 
     <div class="gestion gestion-clientes">
     <header class="page-heading">
-        <div><h2 class="page-title">{{ $esAdmin ? 'Clientes y usuarios' : 'Clientes' }}</h2><p class="mt-1 text-sm text-gray-500">Fichas personales y currículums registrados.</p></div>
+        <div><p class="mt-1 text-sm text-gray-500">Fichas personales y currículums registrados.</p></div>
         <div class="gestion-actions"><details class="gestion-export"><summary class="btn btn-sec"><x-icono name="download" class="size-4"/>Exportar</summary><x-exportar :ruta="route('clientes.exportar')"/></details><x-ui.button :href="route('clientes.create')" icon="user-plus">Registrar cliente</x-ui.button></div>
     </header>
     <dl class="gestion-totals"><div><dt>Total</dt><dd>{{ $total }}</dd></div><div><dt>Hombres</dt><dd>{{ $totalHombres }}</dd></div><div><dt>Mujeres</dt><dd>{{ $totalMujeres }}</dd></div></dl>
