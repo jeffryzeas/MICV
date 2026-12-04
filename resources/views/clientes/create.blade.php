@@ -20,13 +20,13 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
             <div>
                 <label class="block text-xs font-semibold uppercase text-azul-800 mb-1">1. País emisor del documento</label>
-                <select id="paisDoc" class="w-full border border-gray-300 rounded-lg px-3 py-2.5">
+                <select id="paisDoc" class="campo">
                     @foreach(\App\Support\Pais::porRegion() as $region => $lista)<optgroup label="{{ $region }}">@foreach($lista as $cod => $p)<option value="{{ $cod }}">{{ $p['nombre'] }}</option>@endforeach</optgroup>@endforeach
                 </select>
             </div>
             <div>
                 <label class="block text-xs font-semibold uppercase text-azul-800 mb-1">2. Tipo de documento</label>
-                <select id="tipoDoc" class="w-full border border-gray-300 rounded-lg px-3 py-2.5">
+                <select id="tipoDoc" class="campo">
                     @foreach(\App\Support\Pais::de('NI')['documentos'] as $k => $t)<option value="{{ $k }}">{{ $t }}</option>@endforeach
                 </select>
             </div>
@@ -41,7 +41,7 @@
         </div>
         <div id="otroDocInput" class="mt-4" style="display:none;">
             <label class="block text-xs font-semibold uppercase text-azul-800 mb-1">Número</label>
-            <input type="text" id="numeroDoc" placeholder="Número de documento" class="w-full max-w-sm border border-gray-300 rounded-lg px-3 py-2.5">
+            <input type="text" id="numeroDoc" placeholder="Número de documento" class="campo max-w-sm">
             <p id="ayudaDoc" class="text-xs text-gray-400 mt-1"></p>
         </div>
         <div id="liveStatus" class="live-status"></div>

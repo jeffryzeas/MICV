@@ -127,7 +127,7 @@
         </details>
 
         <label class="flex items-start gap-3 text-sm text-gray-600 bg-gray-50 rounded-xl p-3">
-            <input type="checkbox" name="acepto" value="1" required class="mt-1 size-4" @checked(old('acepto'))>
+            <input type="checkbox" name="acepto" value="1" required class="casilla mt-1 size-4" @checked(old('acepto'))>
             <span>Autorizo a <b>{{ $cyber->nombre }}</b> a usar estos datos solo para hacer mi CV, según el <a href="{{ route('legal.ver', 'privacidad') }}" target="_blank" class="text-azul-800 underline">aviso de privacidad</a>. Si no llego a atenderme, se borran solos en {{ \App\Models\AutoservicioSolicitud::DIAS_GUARDADO }} días.</span>
         </label>
 

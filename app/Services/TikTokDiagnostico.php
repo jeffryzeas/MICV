@@ -12,7 +12,7 @@ class TikTokDiagnostico
         $this->fuentes=[];
         if(!preg_match('/^[a-z0-9_.]{2,24}$/D',$usuario))throw new \InvalidArgumentException('Usuario inválido.');
         if(!is_executable(config('tiktok.python')))throw new \RuntimeException('No se encontró el Python configurado para TikTok.');
-        $p=new Process([config('tiktok.python'),'-u',resource_path('tiktok/diagnosticar.py'),$usuario],base_path(),['PYTHONDONTWRITEBYTECODE'=>'1']);
+        $p=new Process([config('tiktok.python'),'-u',resource_path('tiktok/diagnosticar.py'),$usuario],base_path(),TikTokProceso::entorno(['PYTHONDONTWRITEBYTECODE'=>'1']));
         $p->setTimeout(45);$buffer='';$total=0;$errores='';
         try{
             $p->start();

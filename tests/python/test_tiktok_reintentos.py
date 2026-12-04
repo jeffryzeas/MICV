@@ -1,0 +1,137 @@
+"""Reintentos internos, reconexión del LIVE y vías independientes del capturador."""
+import asyncio
+import importlib.util
+import io
+import json
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+from unittest.mock import AsyncMock, patch
+
+import httpx
+
+spec = importlib.util.spec_from_file_location('capturar', Path(__file__).resolve().parents[2] / 'resources/tiktok/capturar.py')
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+m.ESPERAS = (0, 0, 0)
+
+
+async def sin_espera(segundos, control):
+    return None
+
+
+def respuesta(codigo, url, texto=''):
+    return httpx.Response(codigo, text=texto, request=httpx.Request('GET', url))
+
+
+def ejecutar_con(pasos):
+    """Ejecuta el controlador con intentos simulados y devuelve los estados emitidos."""
+    secuencia = iter(pasos)
+
+    async def una_vez(usuario, sala, control):
+        paso = next(secuencia)
+        if paso == 'timeout':
+            raise asyncio.TimeoutError()
+        if paso == 'limite':
+            raise httpx.HTTPStatusError('x', request=httpx.Request('GET', 'https://www.tiktok.com/x'), response=respuesta(429, 'https://www.tiktok.com/x'))
+        if paso == 'corte_en_vivo':
+            control['listo_intento'] = True
+            raise ConnectionResetError()
+        if paso == 'sin_live':
+            from TikTokLive.client.errors import UserOfflineError
+            raise UserOfflineError()
+        return paso
+
+    out = io.StringIO()
+    with patch.object(m, 'ejecutar_una_vez', una_vez), patch.object(m, 'esperar_con_latido', sin_espera), redirect_stdout(out):
+        asyncio.run(m.ejecutar('demo'))
+    return [json.loads(x) for x in out.getvalue().splitlines() if json.loads(x)['tipo'] == 'estado']
+
+
+class ReintentosTest(unittest.TestCase):
+    def test_fallos_pasajeros_se_reintentan_y_luego_conecta(self):
+        estados = ejecutar_con(['timeout', 'timeout', 'fin'])
+        self.assertEqual([e['estado'] for e in estados], ['conectando', 'conectando'])
+        self.assertIn('Reintento 2 de 3', estados[-1]['detalle'])
+
+    def test_se_informa_el_error_cuando_se_agotan_los_reintentos(self):
+        estados = ejecutar_con(['timeout'] * 4)
+        self.assertEqual(estados[-1]['estado'], 'error')
+        self.assertEqual(sum('Reintento' in e['detalle'] for e in estados), 3)
+
+    def test_el_limite_429_no_se_reintenta(self):
+        estados = ejecutar_con(['limite'])
+        self.assertEqual([e['estado'] for e in estados], ['limitado'])
+
+    def test_un_live_cortado_se_reconecta_al_instante(self):
+        estados = ejecutar_con(['caida', 'corte_en_vivo', 'fin'])
+        self.assertEqual(len(estados), 2)
+        self.assertTrue(all('Reconectando' in e['detalle'] for e in estados))
+
+    def test_si_el_live_ya_termino_tras_el_corte_se_informa_sin_live(self):
+        estados = ejecutar_con(['caida', 'sin_live'])
+        self.assertEqual(estados[-1]['estado'], 'sin_live')
+
+
+class ViasIndependientesTest(unittest.TestCase):
+    def test_un_403_de_la_api_no_impide_hallar_la_sala_en_la_pagina_live(self):
+        from TikTokLive.client.errors import UserOfflineError
+        html = '<script id="SIGI_STATE">' + json.dumps({'LiveRoom': {'liveRoomUserInfo': {'user': {'uniqueId': 'ana.cr', 'roomId': '7412345678901234567'}, 'liveRoom': {'status': 2}}}}) + '</script>'
+
+        async def run():
+            listo = asyncio.Event()
+
+            class Web:
+                params = {}
+
+                async def get(self, url=None, **kwargs):
+                    if url.endswith('/@ana.cr'):
+                        return respuesta(403, url)
+                    if url.endswith('/@ana.cr/live'):
+                        return respuesta(200, url, html)
+                    return respuesta(404, url)
+
+            class Client:
+                def __init__(self):
+                    self.web = Web()
+                    self.salas = []
+
+                async def connect(self, **kwargs):
+                    self.salas.append(kwargs.get('room_id'))
+                    if kwargs.get('room_id') == 7412345678901234567:
+                        listo.set()
+                        return
+                    raise UserOfflineError()
+
+            api = AsyncMock(side_effect=httpx.HTTPStatusError('x', request=httpx.Request('GET', 'https://www.tiktok.com/api-live/user/room/'), response=respuesta(403, 'https://www.tiktok.com/api-live/user/room/')))
+            c = Client()
+            m.instrumentar_consultas(c)
+            with patch('TikTokLive.client.web.routes.fetch_room_id_api.FetchRoomIdAPIRoute.fetch_user_room_data', new=api), redirect_stdout(io.StringIO()):
+                await m.conectar_con_comprobacion(c, listo, 'ana.cr')
+            self.assertTrue(listo.is_set())
+            self.assertEqual(c.salas[-1], 7412345678901234567)
+
+        asyncio.run(run())
+
+    def test_un_fallo_del_video_no_tumba_el_chat(self):
+        self.assertIsNone(m.video_publico({'stream_url': {'hls_pull_url_map': 'formato raro'}}))
+        with redirect_stdout(io.StringIO()):
+            self.assertIsNone(m.video_flv_publico(None))
+
+
+class DatosUsuarioTest(unittest.TestCase):
+    def test_comentario_trae_datos_publicos_completos_del_usuario(self):
+        from TikTokLive.events import CommentEvent
+        ev = CommentEvent.from_dict({'common': {'msgId': '7300000000000000001', 'createTime': '1733350000000'}, 'content': 'hola',
+                                     'userIdentity': {'isFollowerOfAnchor': True},
+                                     'user': {'idStr': '123', 'nickname': 'Ana', 'displayId': 'ana.cr', 'secUid': 'MS4x',
+                                              'avatarMedium': {'urlList': ['https://p16-sign.tiktokcdn.com/a.jpg']},
+                                              'followInfo': {'followerCount': '55'}}}, ignore_unknown_fields=True)
+        d = m.comentario(ev, '7400000000000000000')
+        self.assertEqual((d['autor'], d['nombre']), ('ana.cr', 'Ana'))
+        self.assertEqual(d['publico']['avatar'], 'https://p16-sign.tiktokcdn.com/a.jpg')
+        self.assertEqual((d['publico']['sec_uid'], d['publico']['seguidores'], d['publico']['sigue_al_anfitrion']), ('MS4x', 55, True))
+
+
+if __name__ == '__main__':
+    unittest.main()

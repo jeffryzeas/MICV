@@ -8,6 +8,8 @@ import unittest
 from contextlib import redirect_stdout
 from types import SimpleNamespace as S
 spec=importlib.util.spec_from_file_location('capturar',Path(__file__).resolve().parents[2] / 'resources/tiktok/capturar.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+# Reintentos internos sin espera en las pruebas.
+m.ESPERAS=(0,0,0)
 class AdapterTest(unittest.TestCase):
  def test_owner_public_ids_preserve_large_integer_for_creator_matching(self):
   p=m.perfil_publico({'id':9999999999999999999,'display_id':'titular_publico','nickname':'Nombre'})

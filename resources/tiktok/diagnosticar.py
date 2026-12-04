@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Diagnóstico público acotado: no firma WebSockets, no guarda comentarios ni credenciales."""
 import argparse
+import os
 import asyncio
 import hashlib
 import importlib.metadata
@@ -102,7 +103,7 @@ async def diagnosticar(usuario):
     from TikTokLive import TikTokLiveClient
     from TikTokLive.client.web.web_settings import WebDefaults
     c=TikTokLiveClient(unique_id=usuario)
-    emitir('inicio',usuario=usuario,python=platform.python_version(),tiktoklive=importlib.metadata.version('TikTokLive'),consultas=4,
+    emitir('inicio',usuario=usuario,python=platform.python_version(),tiktoklive=importlib.metadata.version('TikTokLive'),consultas=4,clave_firma=bool(os.environ.get('SIGN_API_KEY')),
            parametros_base={k:c.web.params[k]for k in ('aid','app_name','device_platform','app_language','browser_language','region')if k in c.web.params})
     consultas=[('perfil_html',f'https://www.tiktok.com/@{usuario}',{}),('live_html',f'https://www.tiktok.com/@{usuario}/live',{}),
                ('api_usuario',WebDefaults.tiktok_app_url+'/api-live/user/room/',{'uniqueId':usuario,'sourceType':54}),
@@ -116,8 +117,9 @@ async def diagnosticar(usuario):
             except Exception as exc:
                 datos={'resultado':'error_cliente','mensaje':'La consulta no terminó. Revise la clase de error y la conectividad del VPS.','error':{'clase':type(exc).__name__}}
             emitir('respuesta',etapa=etapa,duracion_ms=round((time.monotonic()-inicio)*1000),**datos)
-            if datos.get('http') in (401,403,429):
-                emitir('fin',interrumpido=True,mensaje='La comprobación se detuvo para respetar la denegación o el límite del servidor.');return
+            if datos.get('http')==429:
+                emitir('fin',interrumpido=True,mensaje='La comprobación se detuvo para respetar el límite del servidor.');return
+            # Un 401/403 bloquea solo esa vía: el capturador también prueba las siguientes.
         emitir('fin',interrumpido=False,mensaje='Comprobación terminada. No se abrió un WebSocket ni se modificó la captura.')
     finally:
         await c.web.close()

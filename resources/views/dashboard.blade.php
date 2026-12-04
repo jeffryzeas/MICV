@@ -102,7 +102,7 @@
                 <li class="py-10 text-center">
                     <x-icono name="user-plus" class="size-10 text-gray-300 mx-auto" />
                     <p class="text-gray-500 mt-2">Todavía no hay clientes.</p>
-                    <a href="{{ route('clientes.create') }}" class="inline-block mt-3 bg-azul-800 text-white text-sm font-semibold px-4 py-2 rounded-lg">Registrar el primero</a>
+                    <a href="{{ route('clientes.create') }}" class="btn btn-pri mt-3">Registrar el primero</a>
                 </li>
             @endforelse
             </ul>

@@ -23,22 +23,54 @@ def enviar(tipo, **datos):
     print(json.dumps({"v": 1, "tipo": tipo, "capturado_ms": ahora_ms(), **datos}, ensure_ascii=True), flush=True)
 
 
+def _leer(objeto, *nombres):
+    """Primer atributo con valor; tolera cambios de nombre entre versiones del SDK."""
+    for nombre in nombres:
+        try:
+            valor = getattr(objeto, nombre, None)
+        except Exception:
+            valor = None
+        if valor not in (None, "", 0):
+            return valor
+    return None
+
+
+def _avatar(usuario):
+    for nombre in ("avatar_thumb", "avatar_medium", "avatar_large", "avatar_jpg"):
+        imagen = _leer(usuario, nombre)
+        for url in (getattr(imagen, "url_list", None) or []):
+            if isinstance(url, str) and url.startswith("https://") and len(url) <= 2048:
+                return url
+    return None
+
+
+def _entero(valor):
+    try:
+        n = int(valor)
+        return n if 0 <= n < 10**12 else None
+    except (TypeError, ValueError):
+        return None
+
+
 def comentario(evento, sala):
-    usuario = getattr(evento, "user", None)
+    usuario = _leer(evento, "user", "user_info")
     comun = getattr(evento, "common", None)
     ts = int(getattr(comun, "create_time", 0) or 0)
     texto = str(getattr(evento, "comment", None) or getattr(evento, "content", "") or "")
-    avatar = getattr(usuario, "avatar_thumb", None)
-    urls = getattr(avatar, "url_list", None) or []
-    unique_id = str(getattr(usuario, "unique_id", "") or getattr(usuario, "display_id", "") or "")
-    uid = str(getattr(usuario, "id_str", "") or getattr(usuario, "id", 0) or getattr(usuario, "user_id", "") or "")
+    unique_id = str(_leer(usuario, "unique_id", "display_id", "username") or "")
+    uid = str(_leer(usuario, "id_str", "id", "user_id") or "")
+    seguimiento = _leer(usuario, "follow_info")
+    identidad = _leer(evento, "user_identity")
     return dict(sala=str(sala), id=str(getattr(comun, "msg_id", 0) or uuid.uuid4()),
                 autor=unique_id[:100] or uid[:80] or "sin_identificador",
                 nombre=str(getattr(usuario, "nickname", "") or "")[:150],
                 texto=texto[:4000],
                 ocurrido_ms=(ts * 1000 if ts and ts < 10**12 else ts) or ahora_ms(),
                 publico={"id_evento_fuente": "tiktok" if getattr(comun, "msg_id", 0) else "generado_por_adaptador", "fecha_declarada_original": str(ts) if ts else None, "fecha_evento_origen": "plataforma" if ts else "reloj_capturador", "id_usuario": uid[:80] or None, "usuario": unique_id[:100] or None,
-                         "avatar": next((str(u) for u in urls if isinstance(u, str) and len(u)<=2048), None),
+                         "avatar": _avatar(usuario),
+                         "sec_uid": str(_leer(usuario, "sec_uid") or "")[:200] or None,
+                         "seguidores": _entero(_leer(seguimiento, "follower_count")),
+                         "sigue_al_anfitrion": bool(_leer(identidad, "is_follower_of_anchor")) if identidad is not None else None,
                          "bio": str(getattr(usuario, "bio_description", "") or "")[:500] or None,
                          "idioma_comentario": str(getattr(evento, "content_language", "") or "")[:20] or None,
                          "texto_recortado": len(texto)>4000, "sha256_texto_original": hashlib.sha256(texto.encode("utf-8")).hexdigest(),
@@ -62,6 +94,14 @@ def perfil_publico(owner):
 
 
 def video_publico(info):
+    """Video opcional: un formato inesperado devuelve None en vez de cortar el chat."""
+    try:
+        return _video_publico(info)
+    except Exception:
+        return None
+
+
+def _video_publico(info):
     """Solo HLS entregado en la sala pública, sin consultar perfiles privados."""
     stream = info.get("stream_url") or {'live_core_sdk_data':info.get('streamData') or {}}
     if not isinstance(stream, dict):
@@ -93,9 +133,18 @@ def video_publico(info):
 
 
 def video_flv_publico(info):
-    from traer_video import extraer_flv
-    fuentes = extraer_flv(info)
-    return fuentes[0]['url'] if fuentes else None
+    """Video opcional: cualquier fallo aquí nunca debe tumbar la captura del chat."""
+    try:
+        import os
+        carpeta = os.path.dirname(os.path.abspath(__file__))
+        if carpeta not in sys.path:
+            sys.path.insert(0, carpeta)
+        from traer_video import extraer_flv
+        fuentes = extraer_flv(info if isinstance(info, dict) else {})
+        return fuentes[0]['url'] if fuentes else None
+    except Exception as exc:
+        enviar("diagnostico", codigo="video_flv_opcional", clase=type(exc).__name__ if re.fullmatch(r"[A-Za-z0-9_]{1,80}", type(exc).__name__) else "Exception", http=None)
+        return None
 
 
 class SalaNoDeterminada(Exception):
@@ -166,13 +215,15 @@ def instrumentar_consultas(client):
     """Registra la etapa; nunca URLs, cookies, firmas o cuerpos remotos."""
     original_get = getattr(client.web,'get',None)
     cache = {}
-    denegacion = None
+    limite = None          # 429: se respeta para todas las rutas
+    rechazadas = {}        # 401/403: solo bloquea esa ruta; las demás vías siguen disponibles
     if callable(original_get):
         async def get(*args, **kwargs):
-            nonlocal denegacion
-            if denegacion is not None: raise denegacion
+            nonlocal limite
+            if limite is not None: raise limite
             url = kwargs.get('url') or (args[0] if args else '')
             ruta = urlparse(str(url)).path
+            if ruta in rechazadas: raise rechazadas[ruta]
             reutilizable = bool(re.fullmatch(r'/@[a-zA-Z0-9_.]{2,24}(?:/live)?/?',ruta) or ruta == '/api-live/user/room/')
             clave = (str(url),json.dumps(kwargs.get('extra_params',{}),sort_keys=True),kwargs.get('base_params',True))
             if reutilizable and clave in cache and time.monotonic()-cache[clave][0]<20:
@@ -180,7 +231,10 @@ def instrumentar_consultas(client):
             r = await original_get(*args,**kwargs)
             if getattr(r,'status_code',None) in (401,403,429):
                 try:r.raise_for_status()
-                except Exception as exc:denegacion=exc;raise
+                except Exception as exc:
+                    if r.status_code == 429: limite = exc
+                    else: rechazadas[ruta] = exc
+                    raise
             if reutilizable and getattr(r,'status_code',None)==200 and len(r.content)<=2*1024*1024:
                 if len(cache)>=6:cache.clear()
                 cache[clave]=(time.monotonic(),r)
@@ -352,6 +406,17 @@ def espera_indicada(respuesta):
     return min(86400, espera)
 
 
+def es_limite(exc):
+    """429 o límite del servicio de firma: hay que respetar la espera, no insistir."""
+    try:
+        from TikTokLive.client.errors import SignatureRateLimitError
+        if isinstance(exc, SignatureRateLimitError):
+            return True
+    except ImportError:
+        pass
+    return getattr(getattr(exc, "response", None), "status_code", None) == 429
+
+
 def clasificar_error(exc):
     """Solo códigos, clase y estado HTTP: nunca str(exc), tokens o cuerpos remotos."""
     from TikTokLive.client.errors import AgeRestrictedError, UserOfflineError, UserNotFoundError, SignAPIError, SignatureRateLimitError, WebcastBlockedError
@@ -455,6 +520,15 @@ async def conectar_con_comprobacion(client, listo, usuario, solo_comentarios=Fal
     enviar("diagnostico", codigo="verificando_sala", clase="ConsultaPublica", http=None)
     intentadas = set()
     leido = False
+    errores = []
+
+    def registrar_fallo(exc, via):
+        """Una vía fallida no cancela las siguientes. Solo el límite 429 detiene la búsqueda."""
+        if listo.is_set() or getattr(client, "_micv_etapa", None) == "firma" or es_limite(exc):
+            raise exc
+        errores.append(exc)
+        d = clasificar_error(exc)
+        enviar("diagnostico", codigo="via_fallida", clase=d["clase"], http=d["http"], etapa=via)
 
     async def intentar_sala(sala, fuente, perfil=None, info=None):
         if type(sala) not in (str, int) or not re.fullmatch(r'[1-9][0-9]{4,39}',str(sala)):
@@ -473,6 +547,11 @@ async def conectar_con_comprobacion(client, listo, usuario, solo_comentarios=Fal
         except UserOfflineError:
             if listo.is_set():
                 raise
+            return False
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            registrar_fallo(exc, "conexion_sala")
             return False
 
     async def intentar(perfil, fuente):
@@ -495,16 +574,23 @@ async def conectar_con_comprobacion(client, listo, usuario, solo_comentarios=Fal
                 for referencia in referencias_stream_usuario(data,usuario):
                     if await intentar_sala(referencia['sala'],'metadatos_stream',perfil,referencia['info']):
                         return
-    except (UserNotFoundError, FailedParseRoomIdError, KeyError, ValueError, TypeError):
-        if listo.is_set() or getattr(client, "_micv_etapa", None) == "firma":
-            raise
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:
+        registrar_fallo(exc, "api_usuario")
     # Solo el perfil del usuario solicitado: nunca recomendaciones u otras cuentas.
     for sufijo in ("", "/live"):
         client._micv_etapa = "perfil_html" if not sufijo else "live_html"
-        respuesta = await asyncio.wait_for(client.web.get(url=f"https://www.tiktok.com/@{usuario}{sufijo}", base_params=False), 15)
-        respuesta.raise_for_status()
-        if len(respuesta.content) > 2 * 1024 * 1024:
-            raise ValueError("Estado público demasiado grande")
+        try:
+            respuesta = await asyncio.wait_for(client.web.get(url=f"https://www.tiktok.com/@{usuario}{sufijo}", base_params=False), 15)
+            respuesta.raise_for_status()
+            if len(respuesta.content) > 2 * 1024 * 1024:
+                raise ValueError("Estado público demasiado grande")
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            registrar_fallo(exc, client._micv_etapa)
+            continue
         perfil = usuario_de_perfil_html(respuesta.text, usuario)
         if perfil:
             leido = True
@@ -528,13 +614,28 @@ async def conectar_con_comprobacion(client, listo, usuario, solo_comentarios=Fal
             leido = True
             if await intentar_sala(sala, "api_sala", info=info):
                 return
-    except (UserOfflineError, InformacionSalaNoDisponible, json.JSONDecodeError, KeyError, ValueError, TypeError):
-        if listo.is_set() or getattr(client, "_micv_etapa", None) == "firma":
-            raise
-    raise SalaNoDeterminada() if leido else PerfilPublicoNoDisponible()
+    except UserOfflineError:
+        leido = True
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:
+        registrar_fallo(exc, "api_sala")
+    from TikTokLive.client.errors import AgeRestrictedError
+    restringido = next((e for e in errores if isinstance(e, AgeRestrictedError)), None)
+    if restringido:
+        raise restringido
+    if leido:
+        raise SalaNoDeterminada()
+    # Fallos de red o HTTP se informan tal cual (y se reintentan); respuestas sin datos = perfil no legible.
+    import httpx
+    de_red = next((e for e in errores if isinstance(e, (httpx.HTTPError, asyncio.TimeoutError, OSError))), None)
+    if de_red:
+        raise de_red
+    raise PerfilPublicoNoDisponible()
 
 
-async def ejecutar(usuario, sala_publica=None):
+async def ejecutar_una_vez(usuario, sala_publica, control):
+    """Un intento completo. Devuelve 'caida' si el LIVE se cortó sin terminar; lanza si no conectó."""
     fuente = sala_publica or usuario
     # Una fuente alternativa puede ser anfitrión o invitado. El video es
     # opcional y su ausencia nunca condiciona el registro del chat conectado.
@@ -544,7 +645,7 @@ async def ejecutar(usuario, sala_publica=None):
         from TikTokLive.events import ConnectEvent, CommentEvent, DisconnectEvent, LiveEndEvent, RoomUserSeqEvent
     except ImportError:
         enviar("estado", estado="error", detalle="Falta TikTokLive. Ejecute el instalador del módulo; el monitoreo permanece activado.")
-        return
+        return "fin"
     client = None
     autorizado = False
     finalizado = False
@@ -556,6 +657,8 @@ async def ejecutar(usuario, sala_publica=None):
     tarea_perfil = None
     try:
         client = TikTokLiveClient(unique_id=fuente)
+        control["cliente"] = client
+        control["caida"] = False
         if getattr(client, "web", None):
             client.web.fetch_room_info = InfoSalaParaChat(client.web)
             instrumentar_consultas(client)
@@ -628,8 +731,9 @@ async def ejecutar(usuario, sala_publica=None):
 
         @client.on(DisconnectEvent)
         async def salida(_):
-            if autorizado and not finalizado:
-                enviar("estado", estado="error", detalle="La conexión con el LIVE se interrumpió. El monitoreo sigue activado y volverá a conectar automáticamente.")
+            # El controlador decide: reconecta enseguida y solo informa si no lo logra.
+            if autorizado and not finalizado and not control.get("detener"):
+                control["caida"] = True
 
         async def latidos():
             while True:
@@ -654,21 +758,19 @@ async def ejecutar(usuario, sala_publica=None):
                         enviar("video", sala=str(client.room_id), video_hls=None,video_flv=None)
                     await asyncio.sleep(max(0, datos.get("espera_segundos", 90) - 90))
 
-        async def parar():
-            nonlocal finalizado
-            finalizado = True
-            await client.disconnect()
-
-        loop = asyncio.get_running_loop()
-        for sig in (signal.SIGTERM, signal.SIGINT):
-            loop.add_signal_handler(sig, lambda: asyncio.create_task(parar()))
         tarea = asyncio.create_task(latidos())
         tarea_video = None if solo_comentarios else asyncio.create_task(refrescar_video())
-        enviar("estado", estado="conectando", detalle=("Solo comentarios. Comprobando el chat público de @" + fuente + "." if solo_comentarios else "Monitoreo automático activado. Comprobando si hay un LIVE público disponible."))
+        if control.get("primera", True):
+            enviar("estado", estado="conectando", detalle=("Solo comentarios. Comprobando el chat público de @" + fuente + "." if solo_comentarios else "Monitoreo automático activado. Comprobando si hay un LIVE público disponible."))
         await conectar_con_comprobacion(client, listo, fuente, solo_comentarios=solo_comentarios, publicar_perfil=fuente == usuario)
-    except Exception as exc:
+        if control.get("caida") and not finalizado and not control.get("detener"):
+            return "caida"
+        return "fin"
+    except Exception:
         finalizado = True
-        informar_error(exc, getattr(client, "_micv_etapa", None))
+        control["listo_intento"] = listo.is_set()
+        control["etapa"] = getattr(client, "_micv_etapa", None)
+        raise
     finally:
         if tarea_perfil:
             tarea_perfil.cancel()
@@ -689,6 +791,80 @@ async def ejecutar(usuario, sala_publica=None):
                     await client.web.close()
             except Exception:
                 pass
+
+
+# Códigos que suelen resolverse solos en segundos: se reintentan dentro del mismo proceso.
+TRANSITORIOS = {"tiempo_agotado", "conexion_red", "servicio_firma", "respuesta_http", "metadatos_no_disponibles",
+                "perfil_no_legible", "respuesta_incompatible", "conexion_desconocida", "solicitud_rechazada"}
+REINTENTOS = 3                 # intentos extra antes de informar el error
+ESPERAS = (5, 15, 40)          # segundos entre intentos (más un poco de azar)
+RECONEXIONES = 30              # cortes de un LIVE en curso que se reconectan al instante
+
+
+async def esperar_con_latido(segundos, control):
+    """Mantiene vivo el proceso para Laravel mientras espera."""
+    fin = time.monotonic() + segundos
+    while not control.get("detener") and time.monotonic() < fin:
+        enviar("latido")
+        await asyncio.sleep(min(10, max(0, fin - time.monotonic())))
+
+
+async def ejecutar(usuario, sala_publica=None):
+    import random
+    control = {"detener": False, "primera": True}
+
+    async def parar():
+        control["detener"] = True
+        cliente = control.get("cliente")
+        if cliente:
+            try:
+                await cliente.disconnect()
+            except Exception:
+                pass
+
+    loop = asyncio.get_running_loop()
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        loop.add_signal_handler(sig, lambda: asyncio.create_task(parar()))
+
+    fallos = 0
+    reconexiones = 0
+    while not control["detener"]:
+        inicio = time.monotonic()
+        control["listo_intento"] = False
+        try:
+            resultado = await ejecutar_una_vez(usuario, sala_publica, control)
+        except Exception as exc:
+            if control["detener"]:
+                return
+            datos = clasificar_error(exc)
+            if control.get("listo_intento") and not es_limite(exc):
+                # Ya estaba capturando: es un corte del LIVE, no un fallo de búsqueda.
+                resultado = "caida"
+            elif datos["codigo"] in TRANSITORIOS and fallos < REINTENTOS:
+                base = ESPERAS[min(fallos, len(ESPERAS) - 1)]
+                espera = base + (random.uniform(0, 3) if base else 0)
+                fallos += 1
+                enviar("diagnostico", codigo="reintento", clase=datos["clase"], http=datos["http"], etapa=control.get("etapa") if isinstance(control.get("etapa"), str) else None)
+                enviar("estado", estado="conectando", detalle=f"TikTok no respondió bien ({datos['codigo']}). Reintento {fallos} de {REINTENTOS} en {int(espera)} segundos; el monitoreo sigue activado.")
+                control["primera"] = False
+                await esperar_con_latido(espera, control)
+                continue
+            else:
+                informar_error(exc, control.get("etapa"))
+                return
+        if resultado == "caida" and reconexiones < RECONEXIONES and not control["detener"]:
+            # Una sesión larga y estable reinicia el contador de cortes.
+            if time.monotonic() - inicio > 600:
+                reconexiones = 0
+            reconexiones += 1
+            fallos = 0
+            control["primera"] = False
+            enviar("estado", estado="conectando", detalle=f"Se cortó la conexión con el LIVE. Reconectando automáticamente (intento {reconexiones}).")
+            await esperar_con_latido(min(30, 2 * reconexiones), control)
+            continue
+        if resultado == "caida":
+            enviar("estado", estado="error", detalle="La conexión con el LIVE se interrumpió varias veces seguidas. El monitoreo sigue activado y volverá a conectar en el siguiente ciclo.")
+        return
 
 
 if __name__ == "__main__":

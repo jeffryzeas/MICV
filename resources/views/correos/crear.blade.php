@@ -118,7 +118,7 @@
             </div>
 
             <label class="md:col-span-2 flex gap-3 items-start p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50">
-                <input type="checkbox" name="confirmado" value="1" required class="mt-1">
+                <input type="checkbox" name="confirmado" value="1" required class="casilla mt-1">
                 <span class="text-sm">
                     Confirmo con el titular que el correo funciona, el celular de recuperación está vinculado y autorizó registrar sus datos para entregarle el comprobante.
                 </span>

@@ -28,10 +28,10 @@
                 <form method="POST" action="{{ route('mi-cuenta.solicitar') }}" class="space-y-3" onsubmit="return confEliminar(event)">
                     @csrf
                     <div><label class="block text-xs font-semibold uppercase text-azul-800 mb-1">Motivo (opcional)</label>
-                        <textarea name="motivo" rows="2" maxlength="1000" class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm"></textarea></div>
+                        <textarea name="motivo" rows="2" maxlength="1000" class="campo"></textarea></div>
                     <div><label class="block text-xs font-semibold uppercase text-azul-800 mb-1">Su contraseña, para confirmar</label>
-                        <input type="password" name="password" required autocomplete="current-password" class="w-full border border-gray-300 rounded-lg px-3 py-2.5"></div>
-                    <label class="flex items-start gap-2 text-sm text-gray-600"><input type="checkbox" name="confirmo" value="1" class="mt-1"> Entiendo que mis datos se borrarán para siempre.</label>
+                        <input type="password" name="password" required autocomplete="current-password" class="campo"></div>
+                    <label class="flex items-start gap-2 text-sm text-gray-600"><input type="checkbox" name="confirmo" value="1" class="casilla mt-1"> Entiendo que mis datos se borrarán para siempre.</label>
                     <button class="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg"><x-icono name="trash-2" class="size-4" /> Solicitar eliminación</button>
                 </form>
             @endif

@@ -38,13 +38,20 @@ class DiagnosticoTest(unittest.TestCase):
         self.assertEqual(d['resultado'],'sala_finalizada_segun_api');self.assertIn('invitado',d['mensaje'])
     def test_limita_tamano_y_numeros_no_finitos(self):
         self.assertEqual(m.analizar(r(text='x'*(2*1024*1024+1)),'demo')['resultado'],'respuesta_demasiado_grande');self.assertEqual(m.sanear(float('nan')),'[numero no finito]')
-    def test_diagnostico_se_detiene_en_denegacion_sin_consultar_otras_rutas(self):
+    def test_diagnostico_continua_tras_403_y_se_detiene_en_limite_429(self):
+        # Un 403 en una vía no impide revisar las demás (igual que el capturador).
         class Client:
             instance=None
             def __init__(self,**kwargs):Client.instance=self;self.web=S(params={},get=AsyncMock(return_value=r({},403)),close=AsyncMock())
         out=io.StringIO()
         with patch('TikTokLive.TikTokLiveClient',Client),redirect_stdout(out):asyncio.run(m.diagnosticar('demo'))
-        self.assertEqual(Client.instance.web.get.await_count,1);rows=[json.loads(s)for s in out.getvalue().splitlines()];self.assertEqual(rows[-1]['tipo'],'fin');self.assertTrue(rows[-1]['interrumpido'])
+        self.assertEqual(Client.instance.web.get.await_count,4);rows=[json.loads(s)for s in out.getvalue().splitlines()];self.assertEqual(rows[-1]['tipo'],'fin');self.assertFalse(rows[-1]['interrumpido'])
+        # Un 429 detiene la comprobación para respetar el límite.
+        class Limitado(Client):
+            def __init__(self,**kwargs):Client.instance=self;self.web=S(params={},get=AsyncMock(return_value=r({},429)),close=AsyncMock())
+        out=io.StringIO()
+        with patch('TikTokLive.TikTokLiveClient',Limitado),redirect_stdout(out):asyncio.run(m.diagnosticar('demo'))
+        self.assertEqual(Client.instance.web.get.await_count,1);rows=[json.loads(s)for s in out.getvalue().splitlines()];self.assertTrue(rows[-1]['interrumpido'])
     def test_api_utiliza_parametros_sdk_y_html_no(self):
         class Client:
             instance=None

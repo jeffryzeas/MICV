@@ -11,6 +11,8 @@ import httpx
 
 spec=importlib.util.spec_from_file_location('capturar_resiliente',Path(__file__).resolve().parents[2]/'resources/tiktok/capturar.py')
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+# Reintentos internos sin espera en las pruebas.
+m.ESPERAS=(0,0,0)
 def respuesta(data=None,status=200,text=None):
     kw={'text':text} if text is not None else {'json':data}
     return httpx.Response(status,request=httpx.Request('GET','https://www.tiktok.com/fixture'),**kw)

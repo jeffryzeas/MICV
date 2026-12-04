@@ -17,7 +17,7 @@
                 <div class="relative">
                     <span class="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-bold text-gray-400">{{ $cfg->simbolo }}</span>
                     <input type="number" name="monto_inicial" min="0" step="{{ $cfg->decimales ? '0.01' : '1' }}" value="{{ old('monto_inicial', 0) }}" required autofocus
-                           class="w-full border border-gray-300 rounded-xl pl-14 pr-4 py-4 text-3xl font-bold text-center tabular-nums">
+                           class="campo pl-14 pr-4 py-4 text-3xl font-bold text-center tabular-nums">
                 </div>
                 <button class="w-full inline-flex items-center justify-center gap-2 bg-azul-800 hover:bg-oro-500 text-white font-semibold py-3.5 rounded-xl"><x-icono name="lock-open" class="size-5" /> Abrir caja y empezar a vender</button>
             </form>

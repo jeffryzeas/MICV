@@ -16,13 +16,19 @@
         </form>
     @endif
 
+    @if($usuarios->isEmpty())
+        <div class="panel py-10 text-center text-sm text-gray-500">
+            <x-icono name="users" class="mx-auto mb-2 size-8 text-gray-400" />
+            Todavía no hay cajeros asignados.
+        </div>
+    @else
     <div class="table-wrap">
         <table class="tabla">
             <thead>
                 <tr><th>Nombre</th><th>Usuario</th><th>Estado</th><th class="text-right">Acciones</th></tr>
             </thead>
             <tbody>
-            @forelse($usuarios as $usuario)
+            @foreach($usuarios as $usuario)
                 <tr>
                     <td class="font-semibold text-azul-950">{{ $usuario->name }}</td>
                     <td class="font-mono text-xs">{{ $usuario->usuario }}</td>
@@ -36,13 +42,9 @@
                         <x-ui.button :href="route('equipo.editar', ['usuario' => $usuario, 'cyber_id' => $cyber->id])" variant="secondary" icon="shield-check">Editar y permisos</x-ui.button>
                     </td>
                 </tr>
-            @empty
-                <tr><td colspan="4" class="py-10 text-center text-gray-500">
-                    <x-icono name="users" class="mx-auto mb-2 size-8 text-gray-400" />
-                    Todavía no hay cajeros asignados.
-                </td></tr>
-            @endforelse
+            @endforeach
             </tbody>
         </table>
     </div>
+    @endif
 </x-layout>

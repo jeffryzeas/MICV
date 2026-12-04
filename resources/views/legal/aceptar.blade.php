@@ -4,12 +4,12 @@
     <form method="POST" action="{{ route('legal.aceptar.guardar') }}" class="space-y-4">
         @csrf
         <label class="flex items-start gap-2 text-sm text-gray-600">
-            <input type="checkbox" name="acepto" value="1" class="mt-1">
+            <input type="checkbox" name="acepto" value="1" class="casilla mt-1">
             <span>Leí y acepto los <a href="{{ route('legal.ver', 'terminos') }}" target="_blank" class="underline font-semibold text-[#0B3C74]">Términos y condiciones</a> y la <a href="{{ route('legal.ver', 'privacidad') }}" target="_blank" class="underline font-semibold text-[#0B3C74]">Política de privacidad</a>.</span>
         </label>
         @if($user->esCyber())
         <label class="flex items-start gap-2 text-sm text-gray-600">
-            <input type="checkbox" name="contrato" value="1" class="mt-1">
+            <input type="checkbox" name="contrato" value="1" class="casilla mt-1">
             <span>En nombre de mi Negocio acepto el <a href="{{ route('legal.ver', 'contrato') }}" target="_blank" class="underline font-semibold text-[#0B3C74]">Contrato de servicio y tratamiento de datos</a>.</span>
         </label>
         @endif

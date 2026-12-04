@@ -7,7 +7,7 @@
             <label for="regPais" class="block text-xs font-semibold uppercase text-gray-500 mb-1">¿De qué país es su documento?</label>
             <div class="relative">
                 <span id="regBandera" class="absolute left-3 top-1/2 -translate-y-1/2 text-xl leading-none pointer-events-none"><x-icono name="globe" class="size-5"/></span>
-                <select name="pais" id="regPais" required class="w-full appearance-none border border-gray-300 rounded-lg pl-11 pr-9 py-2.5 bg-white font-semibold text-gray-800 focus:outline-none focus:border-[#0B3C74]">
+                <select name="pais" id="regPais" required class="campo appearance-none pl-11 pr-9 font-semibold text-gray-800">
                     @foreach(\App\Support\Pais::porRegion() as $region => $lista)
                         <optgroup label="{{ $region }}">
                             @foreach($lista as $cod => $p)<option value="{{ $cod }}" @selected(old('pais', 'NI') === $cod)>{{ $p['nombre'] }}</option>@endforeach
@@ -26,26 +26,26 @@
         </fieldset>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div><label class="block text-xs font-semibold uppercase text-gray-500 mb-1">Primer nombre</label>
-                <input type="text" name="primer_nombre" value="{{ old('primer_nombre') }}" required autocomplete="given-name" maxlength="60" placeholder="Ej: María" class="w-full border border-gray-300 rounded-lg px-3 py-2.5"></div>
+                <input type="text" name="primer_nombre" value="{{ old('primer_nombre') }}" required autocomplete="given-name" maxlength="60" placeholder="Ej: María" class="campo"></div>
             <div><label class="block text-xs font-semibold uppercase text-gray-500 mb-1">Primer apellido</label>
-                <input type="text" name="primer_apellido" value="{{ old('primer_apellido') }}" required autocomplete="family-name" maxlength="60" placeholder="Ej: López" class="w-full border border-gray-300 rounded-lg px-3 py-2.5"></div>
+                <input type="text" name="primer_apellido" value="{{ old('primer_apellido') }}" required autocomplete="family-name" maxlength="60" placeholder="Ej: López" class="campo"></div>
         </div>
         <div class="relative">
             <label class="block text-xs font-semibold uppercase text-gray-500 mb-1">Correo electrónico</label>
             <x-icono name="mail" class="absolute left-3 top-[30px] size-4 text-gray-400" />
-            <input type="email" name="email" value="{{ old('email') }}" required autocomplete="email" inputmode="email" placeholder="Ej: maria.lopez@gmail.com" class="w-full border border-gray-300 rounded-lg pl-9 pr-3 py-2.5">
+            <input type="email" name="email" value="{{ old('email') }}" required autocomplete="email" inputmode="email" placeholder="Ej: maria.lopez@gmail.com" class="campo pl-9 pr-3">
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div><label class="block text-xs font-semibold uppercase text-gray-500 mb-1">Contraseña (mín. 8)</label>
-                <input type="password" name="password" id="regPass" required minlength="8" autocomplete="new-password" class="w-full border border-gray-300 rounded-lg px-3 py-2.5">
+                <input type="password" name="password" id="regPass" required minlength="8" autocomplete="new-password" class="campo">
                 <div class="h-1 rounded-full bg-gray-100 mt-1.5 overflow-hidden"><div id="regFuerza" class="h-full w-0 transition-all"></div></div>
                 <p id="regFuerzaTxt" class="text-[11px] text-gray-400 mt-0.5">Use letras y números.</p></div>
             <div><label class="block text-xs font-semibold uppercase text-gray-500 mb-1">Repetir contraseña</label>
-                <input type="password" name="password_confirmation" id="regPass2" required minlength="8" autocomplete="new-password" class="w-full border border-gray-300 rounded-lg px-3 py-2.5">
+                <input type="password" name="password_confirmation" id="regPass2" required minlength="8" autocomplete="new-password" class="campo">
                 <p id="regIgual" class="text-[11px] mt-0.5 h-4"></p></div>
         </div>
         <label class="flex items-start gap-2 text-sm text-gray-600">
-            <input type="checkbox" name="acepto" value="1" class="mt-1" @checked(old('acepto'))>
+            <input type="checkbox" name="acepto" value="1" class="casilla mt-1" @checked(old('acepto'))>
             <span>Leí y acepto los <a href="{{ route('legal.ver', 'terminos') }}" target="_blank" class="underline font-semibold text-[#0B3C74]">Términos y condiciones</a> y la <a href="{{ route('legal.ver', 'privacidad') }}" target="_blank" class="underline font-semibold text-[#0B3C74]">Política de privacidad</a>. Doy mi consentimiento para que mis datos se usen para crear mi CV y mis cartas. Tengo 18 años o más (o tengo entre 15 y 17 años y el permiso de mi madre, padre o representante legal).</span>
         </label>
         <button type="submit" class="w-full text-white font-semibold uppercase text-sm tracking-wide py-3 rounded-lg" style="background-color:#0B3C74;"

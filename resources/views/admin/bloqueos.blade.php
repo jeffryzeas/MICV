@@ -11,7 +11,7 @@
                     <input type="text" name="numero" value="{{ old('numero') }}" required maxlength="40" placeholder="Ej: 001-150890-1234A" class="{{ $in }} font-mono uppercase"></div>
                 <div><label class="{{ $lb }}">Motivo (solo lo ve el admin)</label>
                     <input type="text" name="motivo" value="{{ old('motivo') }}" maxlength="255" placeholder="Ej: lo pidió la persona / orden judicial" class="{{ $in }}"></div>
-                <label class="flex items-start gap-2 text-sm text-gray-600"><input type="checkbox" name="desactivar_cuenta" value="1" class="mt-1"> También desactivar la cuenta de usuario que tenga ese documento (no podrá entrar).</label>
+                <label class="flex items-start gap-2 text-sm text-gray-600"><input type="checkbox" name="desactivar_cuenta" value="1" class="casilla mt-1"> También desactivar la cuenta de usuario que tenga ese documento (no podrá entrar).</label>
                 <button class="w-full inline-flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-5 py-2.5 rounded-lg"><x-icono name="lock" class="size-4" /> Agregar a la lista privada</button>
             </form>
         </div>

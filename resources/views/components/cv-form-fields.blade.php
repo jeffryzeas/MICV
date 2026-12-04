@@ -55,14 +55,14 @@
         </button>
     </div>
     <textarea name="perfil_profesional" rows="3" maxlength="1500" placeholder="Ej: Persona responsable y puntual, con experiencia en atención al cliente…"
-              class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm">{{ old('perfil_profesional', $cliente->perfil_profesional) }}</textarea>
+              class="campo">{{ old('perfil_profesional', $cliente->perfil_profesional) }}</textarea>
     <details class="mt-3 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2" @if(old('perfil_en', $cliente->perfil_en) || old('profesion_en', $cliente->profesion_en)) open @endif>
         <summary class="cursor-pointer text-sm font-semibold text-azul-800 flex items-center gap-2"><span><x-icono name="languages" class="size-4"/></span> Para el CV en inglés (opcional)</summary>
         <p class="text-xs text-gray-500 mt-2 mb-2">Los títulos del CV se traducen solos. Lo que usted escribe (perfil y oficio) se traduce aquí; si lo deja vacío, sale en español.</p>
         <label class="block text-[11px] font-semibold uppercase text-gray-500 mb-1">Profesión u oficio en inglés</label>
-        <input type="text" name="profesion_en" maxlength="120" value="{{ old('profesion_en', $cliente->profesion_en) }}" placeholder="Ej: Cashier, Accounting assistant" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm mb-2">
+        <input type="text" name="profesion_en" maxlength="120" value="{{ old('profesion_en', $cliente->profesion_en) }}" placeholder="Ej: Cashier, Accounting assistant" class="campo mb-2">
         <label class="block text-[11px] font-semibold uppercase text-gray-500 mb-1">Perfil en inglés</label>
-        <textarea name="perfil_en" rows="3" maxlength="1500" placeholder="Ej: Responsible and punctual person with experience in customer service…" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">{{ old('perfil_en', $cliente->perfil_en) }}</textarea>
+        <textarea name="perfil_en" rows="3" maxlength="1500" placeholder="Ej: Responsible and punctual person with experience in customer service…" class="campo">{{ old('perfil_en', $cliente->perfil_en) }}</textarea>
     </details>
 </div>
 
@@ -84,7 +84,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-6 gap-2 p-3 bg-gray-50 rounded-lg flex-1">
             <div>
                 <label class="block text-[10px] font-semibold uppercase text-gray-500 mb-0.5">Nivel</label>
-                <select name="estudios[{{ $i }}][nivel]" class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm">
+                <select name="estudios[{{ $i }}][nivel]" class="campo">
                     <option value="">—</option>
                     @foreach(\App\Models\ClienteEstudio::NIVELES as $val => $lab)
                         <option value="{{ $val }}" @selected(($est['nivel'] ?? '') === $val)>{{ $lab }}</option>
@@ -94,23 +94,23 @@
             <div class="sm:col-span-2">
                 <label class="block text-[10px] font-semibold uppercase text-gray-500 mb-0.5">Título / nombre</label>
                 <input type="text" name="estudios[{{ $i }}][titulo]" value="{{ $est['titulo'] ?? '' }}"
-                       class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm" placeholder="Lic. en Enfermería">
+                       class="campo" placeholder="Lic. en Enfermería">
             </div>
             <div>
                 <label class="block text-[10px] font-semibold uppercase text-gray-500 mb-0.5">Institución</label>
                 <input type="text" name="estudios[{{ $i }}][institucion]" value="{{ $est['institucion'] ?? '' }}"
-                       class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm">
+                       class="campo">
             </div>
             <div>
                 <label class="block text-[10px] font-semibold uppercase text-gray-500 mb-0.5">Año</label>
                 <input type="number" name="estudios[{{ $i }}][anio]" value="{{ $est['anio'] ?? '' }}"
-                       class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm" min="1950" max="2100">
+                       class="campo" min="1950" max="2100">
             </div>
-            <div><label class="block text-xs font-semibold text-gray-500">Período de estudios (ej. 2021 – 2025)</label><input type="text" name="estudios[{{ $i }}][periodo]" maxlength="255" value="{{ $est['periodo'] ?? '' }}" class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm"></div>
+            <div><label class="block text-xs font-semibold text-gray-500">Período de estudios (ej. 2021 – 2025)</label><input type="text" name="estudios[{{ $i }}][periodo]" maxlength="255" value="{{ $est['periodo'] ?? '' }}" class="campo"></div>
 <div>
                 <label class="block text-[10px] font-semibold uppercase text-gray-500 mb-0.5">Detalle</label>
                 <input type="text" name="estudios[{{ $i }}][detalle]" value="{{ $est['detalle'] ?? '' }}"
-                       class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm">
+                       class="campo">
             </div>
         </div>
         <button type="button" onclick="jzEliminarFila(this)" title="Quitar esta fila" class="mt-6 text-gray-400 hover:text-red-600 shrink-0">
@@ -139,30 +139,30 @@
             <div>
                 <label class="block text-[10px] font-semibold uppercase text-gray-500 mb-0.5">Cargo</label>
                 <input type="text" name="experiencias[{{ $i }}][cargo]" value="{{ $exp['cargo'] ?? '' }}"
-                       class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm" placeholder="Agricultor">
+                       class="campo" placeholder="Agricultor">
             </div>
             <div>
                 <label class="block text-[10px] font-semibold uppercase text-gray-500 mb-0.5">Empresa / lugar</label>
                 <input type="text" name="experiencias[{{ $i }}][empresa]" value="{{ $exp['empresa'] ?? '' }}"
-                       class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm">
+                       class="campo">
             </div>
             <div>
                 <label class="block text-[10px] font-semibold uppercase text-gray-500 mb-0.5">Desde</label>
                 <input type="date" name="experiencias[{{ $i }}][fecha_inicio]" value="{{ $exp['fecha_inicio'] ?? '' }}"
-                       class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm">
+                       class="campo">
             </div>
             <div>
                 <label class="block text-[10px] font-semibold uppercase text-gray-500 mb-0.5">Hasta (vacío = actual)</label>
                 <input type="date" name="experiencias[{{ $i }}][fecha_fin]" value="{{ $exp['fecha_fin'] ?? '' }}"
-                       class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm">
+                       class="campo">
             </div>
-            <div><label class="block text-xs font-semibold text-gray-500">Ubicación del empleo</label><input type="text" name="experiencias[{{ $i }}][ubicacion]" maxlength="255" value="{{ $exp['ubicacion'] ?? '' }}" class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm"></div>
-<div><label class="block text-xs font-semibold text-gray-500">Jornada (ej. Tiempo completo)</label><input type="text" name="experiencias[{{ $i }}][jornada]" maxlength="255" value="{{ $exp['jornada'] ?? '' }}" class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm"></div>
-<div><label class="block text-xs font-semibold text-gray-500">Duración (ej. 3 años)</label><input type="text" name="experiencias[{{ $i }}][duracion]" maxlength="255" value="{{ $exp['duracion'] ?? '' }}" class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm"></div>
+            <div><label class="block text-xs font-semibold text-gray-500">Ubicación del empleo</label><input type="text" name="experiencias[{{ $i }}][ubicacion]" maxlength="255" value="{{ $exp['ubicacion'] ?? '' }}" class="campo"></div>
+<div><label class="block text-xs font-semibold text-gray-500">Jornada (ej. Tiempo completo)</label><input type="text" name="experiencias[{{ $i }}][jornada]" maxlength="255" value="{{ $exp['jornada'] ?? '' }}" class="campo"></div>
+<div><label class="block text-xs font-semibold text-gray-500">Duración (ej. 3 años)</label><input type="text" name="experiencias[{{ $i }}][duracion]" maxlength="255" value="{{ $exp['duracion'] ?? '' }}" class="campo"></div>
 <div>
                 <label class="block text-[10px] font-semibold uppercase text-gray-500 mb-0.5">Descripción</label>
                 <input type="text" name="experiencias[{{ $i }}][descripcion]" value="{{ $exp['descripcion'] ?? '' }}"
-                       class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm">
+                       class="campo">
             </div>
         </div>
         <button type="button" onclick="jzEliminarFila(this)" title="Quitar esta fila" class="mt-6 text-gray-400 hover:text-red-600 shrink-0">
@@ -250,23 +250,23 @@
             <div>
                 <label class="block text-[10px] font-semibold uppercase text-gray-500 mb-0.5">Tratamiento</label>
                 <input type="text" name="referencias[{{ $i }}][tratamiento]" value="{{ $ref['tratamiento'] ?? '' }}"
-                       class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm" placeholder="Lic. / Sr. / Dra.">
+                       class="campo" placeholder="Lic. / Sr. / Dra.">
             </div>
             <div>
                 <label class="block text-[10px] font-semibold uppercase text-gray-500 mb-0.5">Nombre y apellido</label>
                 <input type="text" name="referencias[{{ $i }}][nombre]" value="{{ $ref['nombre'] ?? '' }}"
-                       class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm">
+                       class="campo">
             </div>
             <div>
                 <label class="block text-[10px] font-semibold uppercase text-gray-500 mb-0.5">Celular</label>
                 <input type="text" name="referencias[{{ $i }}][telefono]" value="{{ $ref['telefono'] ?? '' }}"
-                       class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm">
+                       class="campo">
             </div>
-            <div><label class="block text-xs font-semibold text-gray-500">Cargo, empresa o detalle de la referencia</label><input type="text" name="referencias[{{ $i }}][detalle]" maxlength="255" value="{{ $ref['detalle'] ?? '' }}" class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm"></div>
+            <div><label class="block text-xs font-semibold text-gray-500">Cargo, empresa o detalle de la referencia</label><input type="text" name="referencias[{{ $i }}][detalle]" maxlength="255" value="{{ $ref['detalle'] ?? '' }}" class="campo"></div>
 <div>
                 <label class="block text-[10px] font-semibold uppercase text-gray-500 mb-0.5">Correo (opcional)</label>
                 <input type="email" name="referencias[{{ $i }}][correo]" value="{{ $ref['correo'] ?? '' }}"
-                       class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm">
+                       class="campo">
             </div>
         </div>
         <button type="button" onclick="jzEliminarFila(this)" title="Quitar esta fila" class="mt-6 text-gray-400 hover:text-red-600 shrink-0">
@@ -287,19 +287,19 @@
             return `<div class="flex gap-2 items-start fila-repetible">
             <div class="grid grid-cols-1 sm:grid-cols-6 gap-2 p-3 bg-gray-50 rounded-lg flex-1">
                 <div><label class="block text-[10px] font-semibold uppercase text-gray-500 mb-0.5">Nivel</label>
-                <select name="estudios[${i}][nivel]" class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm">
+                <select name="estudios[${i}][nivel]" class="campo">
                     <option value="">—</option>
                     @foreach(\App\Models\ClienteEstudio::NIVELES as $val => $lab)<option value="{{ $val }}">{{ $lab }}</option>@endforeach
                 </select></div>
                 <div class="sm:col-span-2"><label class="block text-[10px] font-semibold uppercase text-gray-500 mb-0.5">Título / nombre</label>
-                <input type="text" name="estudios[${i}][titulo]" class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm"></div>
+                <input type="text" name="estudios[${i}][titulo]" class="campo"></div>
                 <div><label class="block text-[10px] font-semibold uppercase text-gray-500 mb-0.5">Institución</label>
-                <input type="text" name="estudios[${i}][institucion]" class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm"></div>
+                <input type="text" name="estudios[${i}][institucion]" class="campo"></div>
                 <div><label class="block text-[10px] font-semibold uppercase text-gray-500 mb-0.5">Año</label>
-                <input type="number" name="estudios[${i}][anio]" class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm" min="1950" max="2100"></div>
-                <div><label class="block text-xs font-semibold text-gray-500">Período de estudios (ej. 2021 – 2025)</label><input type="text" name="estudios[${i}][periodo]" maxlength="255" class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm"></div>
+                <input type="number" name="estudios[${i}][anio]" class="campo" min="1950" max="2100"></div>
+                <div><label class="block text-xs font-semibold text-gray-500">Período de estudios (ej. 2021 – 2025)</label><input type="text" name="estudios[${i}][periodo]" maxlength="255" class="campo"></div>
 <div><label class="block text-[10px] font-semibold uppercase text-gray-500 mb-0.5">Detalle</label>
-                <input type="text" name="estudios[${i}][detalle]" class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm"></div>
+                <input type="text" name="estudios[${i}][detalle]" class="campo"></div>
             </div>
             <button type="button" onclick="jzEliminarFila(this)" title="Quitar esta fila" class="mt-6 text-gray-400 hover:text-red-600 shrink-0">
                 <x-icono name="trash-2" class="size-4" />
@@ -311,18 +311,18 @@
             return `<div class="flex gap-2 items-start fila-repetible">
             <div class="grid grid-cols-1 sm:grid-cols-5 gap-2 p-3 bg-gray-50 rounded-lg flex-1">
                 <div><label class="block text-[10px] font-semibold uppercase text-gray-500 mb-0.5">Cargo</label>
-                <input type="text" name="experiencias[${i}][cargo]" class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm"></div>
+                <input type="text" name="experiencias[${i}][cargo]" class="campo"></div>
                 <div><label class="block text-[10px] font-semibold uppercase text-gray-500 mb-0.5">Empresa / lugar</label>
-                <input type="text" name="experiencias[${i}][empresa]" class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm"></div>
+                <input type="text" name="experiencias[${i}][empresa]" class="campo"></div>
                 <div><label class="block text-[10px] font-semibold uppercase text-gray-500 mb-0.5">Desde</label>
-                <input type="date" name="experiencias[${i}][fecha_inicio]" class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm"></div>
+                <input type="date" name="experiencias[${i}][fecha_inicio]" class="campo"></div>
                 <div><label class="block text-[10px] font-semibold uppercase text-gray-500 mb-0.5">Hasta</label>
-                <input type="date" name="experiencias[${i}][fecha_fin]" class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm"></div>
-                <div><label class="block text-xs font-semibold text-gray-500">Ubicación del empleo</label><input type="text" name="experiencias[${i}][ubicacion]" maxlength="255" class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm"></div>
-<div><label class="block text-xs font-semibold text-gray-500">Jornada (ej. Tiempo completo)</label><input type="text" name="experiencias[${i}][jornada]" maxlength="255" class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm"></div>
-<div><label class="block text-xs font-semibold text-gray-500">Duración (ej. 3 años)</label><input type="text" name="experiencias[${i}][duracion]" maxlength="255" class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm"></div>
+                <input type="date" name="experiencias[${i}][fecha_fin]" class="campo"></div>
+                <div><label class="block text-xs font-semibold text-gray-500">Ubicación del empleo</label><input type="text" name="experiencias[${i}][ubicacion]" maxlength="255" class="campo"></div>
+<div><label class="block text-xs font-semibold text-gray-500">Jornada (ej. Tiempo completo)</label><input type="text" name="experiencias[${i}][jornada]" maxlength="255" class="campo"></div>
+<div><label class="block text-xs font-semibold text-gray-500">Duración (ej. 3 años)</label><input type="text" name="experiencias[${i}][duracion]" maxlength="255" class="campo"></div>
 <div><label class="block text-[10px] font-semibold uppercase text-gray-500 mb-0.5">Descripción</label>
-                <input type="text" name="experiencias[${i}][descripcion]" class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm"></div>
+                <input type="text" name="experiencias[${i}][descripcion]" class="campo"></div>
             </div>
             <button type="button" onclick="jzEliminarFila(this)" title="Quitar esta fila" class="mt-6 text-gray-400 hover:text-red-600 shrink-0">
                 <x-icono name="trash-2" class="size-4" />
@@ -334,14 +334,14 @@
             return `<div class="flex gap-2 items-start fila-repetible">
             <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 p-3 bg-gray-50 rounded-lg flex-1">
                 <div><label class="block text-[10px] font-semibold uppercase text-gray-500 mb-0.5">Tratamiento</label>
-                <input type="text" name="referencias[${i}][tratamiento]" class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm" placeholder="Lic. / Sr."></div>
+                <input type="text" name="referencias[${i}][tratamiento]" class="campo" placeholder="Lic. / Sr."></div>
                 <div><label class="block text-[10px] font-semibold uppercase text-gray-500 mb-0.5">Nombre y apellido</label>
-                <input type="text" name="referencias[${i}][nombre]" class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm"></div>
+                <input type="text" name="referencias[${i}][nombre]" class="campo"></div>
                 <div><label class="block text-[10px] font-semibold uppercase text-gray-500 mb-0.5">Celular</label>
-                <input type="text" name="referencias[${i}][telefono]" class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm"></div>
-                <div><label class="block text-xs font-semibold text-gray-500">Cargo, empresa o detalle de la referencia</label><input type="text" name="referencias[${i}][detalle]" maxlength="255" class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm"></div>
+                <input type="text" name="referencias[${i}][telefono]" class="campo"></div>
+                <div><label class="block text-xs font-semibold text-gray-500">Cargo, empresa o detalle de la referencia</label><input type="text" name="referencias[${i}][detalle]" maxlength="255" class="campo"></div>
 <div><label class="block text-[10px] font-semibold uppercase text-gray-500 mb-0.5">Correo</label>
-                <input type="email" name="referencias[${i}][correo]" class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm"></div>
+                <input type="email" name="referencias[${i}][correo]" class="campo"></div>
             </div>
             <button type="button" onclick="jzEliminarFila(this)" title="Quitar esta fila" class="mt-6 text-gray-400 hover:text-red-600 shrink-0">
                 <x-icono name="trash-2" class="size-4" />
@@ -413,7 +413,7 @@
         Swal.fire({
             title: 'Ideas para su perfil',
             html: '<label class="block text-left text-xs font-semibold uppercase text-gray-500 mb-1">Oficio</label>'
-                + '<select id="jzOfSel" class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm mb-3"><option value="">General (cualquier trabajo)</option>' + opciones + '</select>'
+                + '<select id="jzOfSel" class="campo mb-3"><option value="">General (cualquier trabajo)</option>' + opciones + '</select>'
                 + '<p class="text-left text-xs text-gray-500 mb-2">Toque una frase para usarla. Luego puede cambiarla a su gusto.</p><div id="jzFrases">' + pintar(frases) + '</div>',
             showConfirmButton: false, showCancelButton: true, cancelButtonText: 'Cerrar', width: 560,
             didOpen: function (pop) {

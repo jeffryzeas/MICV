@@ -23,7 +23,7 @@
                 <div class="mb-4">
                     <label class="block text-xs font-semibold uppercase text-azul-800 mb-1">Persona a quien es la carta *</label>
                     <input type="text" id="buscarCliente" placeholder="Nombre, apellido o documento…" autocomplete="off" value="{{ $preseleccionado?->nombreCompleto() }}"
-                           class="w-full border border-gray-300 rounded-lg px-3 py-2.5">
+                           class="campo">
                     <div id="resultadosCliente" class="mt-1 border border-gray-200 rounded-lg divide-y max-h-40 overflow-y-auto hidden"></div>
                     <input type="hidden" name="cliente_id" id="clienteIdSeleccionado" value="{{ $preseleccionado?->id }}">
                     <p id="clienteSeleccionadoTexto" class="text-sm text-emerald-600 mt-1 {{ $preseleccionado ? '' : 'hidden' }}">{{ $preseleccionado ? 'Seleccionado: ' . $preseleccionado->nombreCompleto() : '' }}</p>
@@ -32,7 +32,7 @@
 
                 <div class="mb-4">
                     <label class="block text-xs font-semibold uppercase text-azul-800 mb-1">Modelo de redacción</label>
-                    <select name="modelo" id="modeloSelect" class="w-full border border-gray-300 rounded-lg px-3 py-2.5">
+                    <select name="modelo" id="modeloSelect" class="campo">
                         @for($i = 1; $i <= $cantidadModelos; $i++)
                             <option value="{{ $i }}">Modelo {{ $i }}</option>
                         @endfor
@@ -43,18 +43,18 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
                     <div>
                         <label class="block text-xs font-semibold uppercase text-azul-800 mb-1">Fecha de la carta</label>
-                        <input type="date" name="fecha_carta" value="{{ now()->format('Y-m-d') }}" class="w-full border border-gray-300 rounded-lg px-3 py-2.5">
+                        <input type="date" name="fecha_carta" value="{{ now()->format('Y-m-d') }}" class="campo">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold uppercase text-azul-800 mb-1">Lugar</label>
-                        <input type="text" name="lugar" placeholder="Por defecto usa su municipio de nacimiento" class="w-full border border-gray-300 rounded-lg px-3 py-2.5">
+                        <input type="text" name="lugar" placeholder="Por defecto usa su municipio de nacimiento" class="campo">
                     </div>
                 </div>
 
                 @if($tipo === 'renuncia_15dias')
                 <div class="mb-4">
                     <label class="block text-xs font-semibold uppercase text-azul-800 mb-1">Fecha en que se hace efectiva la renuncia</label>
-                    <input type="date" name="fecha_renuncia" class="w-full border border-gray-300 rounded-lg px-3 py-2.5">
+                    <input type="date" name="fecha_renuncia" class="campo">
                     <p class="text-xs text-gray-400 mt-1">Si la dejas vacía, dice el plazo de preaviso de ley a partir de la fecha de la carta (Nicaragua: 15 días; Costa Rica: art. 28 del Código de Trabajo).</p>
                 </div>
                 @endif
@@ -62,25 +62,25 @@
                 @if(in_array($tipo, ['renuncia_inmediata', 'renuncia_15dias', 'solicitud_empleo', 'presentacion']))
                 <div class="mb-4">
                     <label class="block text-xs font-semibold uppercase text-azul-800 mb-1">Empresa</label>
-                    <input type="text" name="empresa" placeholder="Nombre de la empresa" class="w-full border border-gray-300 rounded-lg px-3 py-2.5">
+                    <input type="text" name="empresa" placeholder="Nombre de la empresa" class="campo">
                 </div>
                 <div class="mb-4">
                     <label class="block text-xs font-semibold uppercase text-azul-800 mb-1">Nombre del encargado de la empresa (opcional)</label>
-                    <input type="text" name="encargado_nombre" placeholder="A quién va dirigida" class="w-full border border-gray-300 rounded-lg px-3 py-2.5">
+                    <input type="text" name="encargado_nombre" placeholder="A quién va dirigida" class="campo">
                 </div>
                 @endif
 
                 @if(in_array($tipo, ['renuncia_inmediata', 'renuncia_15dias', 'recomendacion_laboral']))
                 <div class="mb-4">
                     <label class="block text-xs font-semibold uppercase text-azul-800 mb-1">Cargo</label>
-                    <input type="text" name="cargo" placeholder="Ej: Vendedor(a)" class="w-full border border-gray-300 rounded-lg px-3 py-2.5">
+                    <input type="text" name="cargo" placeholder="Ej: Vendedor(a)" class="campo">
                 </div>
                 @endif
 
                 @if($tipo === 'presentacion')
                 <div class="mb-4">
                     <label class="block text-xs font-semibold uppercase text-azul-800 mb-1">Puesto al que aplica</label>
-                    <input type="text" name="cargo" placeholder="Si lo deja vacío se usa su profesión u oficio" class="w-full border border-gray-300 rounded-lg px-3 py-2.5">
+                    <input type="text" name="cargo" placeholder="Si lo deja vacío se usa su profesión u oficio" class="campo">
                     <p class="text-xs text-gray-400 mt-1">La experiencia, los estudios y las habilidades se toman de su CV. Si cambia su CV, la carta se actualiza sola.</p>
                 </div>
                 @endif
@@ -88,25 +88,25 @@
                 @if($tipo === 'solicitud_empleo')
                 <div class="mb-4">
                     <label class="block text-xs font-semibold uppercase text-azul-800 mb-1">Área o puesto deseado</label>
-                    <input type="text" name="area" placeholder="Ej: atención al cliente" class="w-full border border-gray-300 rounded-lg px-3 py-2.5">
+                    <input type="text" name="area" placeholder="Ej: atención al cliente" class="campo">
                 </div>
                 @endif
 
                 @if($tipo === 'recomendacion_laboral')
                 <div class="mb-4">
                     <label class="block text-xs font-semibold uppercase text-azul-800 mb-1">Empresa donde laboró</label>
-                    <input type="text" name="empresa" placeholder="Nombre de la empresa" class="w-full border border-gray-300 rounded-lg px-3 py-2.5">
+                    <input type="text" name="empresa" placeholder="Nombre de la empresa" class="campo">
                 </div>
                 <div class="mb-4">
                     <label class="block text-xs font-semibold uppercase text-azul-800 mb-1">Tiempo laborado</label>
-                    <input type="text" name="tiempo_laborado" placeholder="Ej: 2 años" class="w-full border border-gray-300 rounded-lg px-3 py-2.5">
+                    <input type="text" name="tiempo_laborado" placeholder="Ej: 2 años" class="campo">
                 </div>
                 @endif
 
                 @if($tipo === 'recomendacion_personal')
                 <div class="mb-4">
                     <label class="block text-xs font-semibold uppercase text-azul-800 mb-1">Relación con la persona</label>
-                    <input type="text" name="relacion" placeholder="Ej: vecino(a) mío(a) desde hace 5 años" class="w-full border border-gray-300 rounded-lg px-3 py-2.5">
+                    <input type="text" name="relacion" placeholder="Ej: vecino(a) mío(a) desde hace 5 años" class="campo">
                 </div>
                 @endif
 
@@ -116,7 +116,7 @@
                     @unless($esCliente)
                     <p class="text-xs text-gray-500 mb-2">Búscalo primero en el sistema. Si no está registrado, escribe su nombre y celular a mano abajo.</p>
                     <input type="text" id="buscarFirmante" placeholder="Buscar por nombre o documento…" autocomplete="off"
-                           class="w-full border border-gray-300 rounded-lg px-3 py-2.5">
+                           class="campo">
                     <div id="resultadosFirmante" class="mt-1 border border-gray-200 rounded-lg divide-y max-h-40 overflow-y-auto hidden bg-white"></div>
                     <input type="hidden" name="firmante_cliente_id" id="firmanteIdSeleccionado">
                     <p id="firmanteSeleccionadoTexto" class="text-sm text-emerald-600 mt-1 hidden"></p>
@@ -127,15 +127,15 @@
                     <div id="firmanteManual" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3">
                         <div>
                             <label class="block text-[11px] font-semibold uppercase text-gray-500 mb-1">Nombre (si no está registrado)</label>
-                            <input type="text" name="firmante_nombre" class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm">
+                            <input type="text" name="firmante_nombre" class="campo">
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold uppercase text-gray-500 mb-1">Celular</label>
-                            <input type="text" name="firmante_celular" class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm">
+                            <input type="text" name="firmante_celular" class="campo">
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold uppercase text-gray-500 mb-1">Sexo (para el lenguaje correcto)</label>
-                            <select name="firmante_sexo" class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm">
+                            <select name="firmante_sexo" class="campo">
                                 <option value="">—</option>
                                 <option value="M">Masculino</option><option value="F">Femenino</option>
                             </select>

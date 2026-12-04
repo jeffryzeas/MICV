@@ -108,14 +108,14 @@
         <div>
             <label class="{{ $lb }}">Celular</label>
             <div class="grid grid-cols-[7rem_1fr] sm:grid-cols-[7rem_1fr_7rem] gap-2">
-                <select name="telefono_codigo_pais" id="fCodTel" class="w-full border border-gray-300 rounded-lg px-2 py-2.5 text-sm">
+                <select name="telefono_codigo_pais" id="fCodTel" class="campo">
                     @foreach(\App\Support\Pais::telefonos() as $cv => $cl)<option value="{{ $cv }}" @selected($val('telefono_codigo_pais', $P['telefono'] ?: '+505') === $cv)>{{ $cl }}</option>@endforeach
                 </select>
                 <div class="jz-campo sin-label">
                     <x-icono name="phone" class="jz-icono size-4" /><x-icono name="check-circle-2" class="jz-check size-4" />
                     <input type="tel" name="telefono" inputmode="tel" placeholder="8888 8888" value="{{ $val('telefono') }}" class="{{ $in }}">
                 </div>
-                <select name="telefono_red" class="jz-redes col-span-2 sm:col-span-1 w-full border border-gray-300 rounded-lg px-2 py-2.5 text-sm" data-actual="{{ $val('telefono_red') }}">
+                <select name="telefono_red" class="campo jz-redes col-span-2 sm:col-span-1" data-actual="{{ $val('telefono_red') }}">
                     @foreach($redes as $r)<option value="{{ $r }}" @selected($val('telefono_red') === $r)>{{ $r }}</option>@endforeach
                 </select>
             </div>
@@ -129,7 +129,7 @@
                     <x-icono name="phone" class="jz-icono size-4" /><x-icono name="check-circle-2" class="jz-check size-4" />
                     <input type="tel" name="telefono_secundario" inputmode="tel" placeholder="Opcional" value="{{ $val('telefono_secundario') }}" class="{{ $in }}">
                 </div>
-                <select name="telefono_secundario_red" class="jz-redes w-full border border-gray-300 rounded-lg px-2 py-2.5 text-sm" data-vacio="1" data-actual="{{ $val('telefono_secundario_red') }}">
+                <select name="telefono_secundario_red" class="campo jz-redes" data-vacio="1" data-actual="{{ $val('telefono_secundario_red') }}">
                     <option value="">—</option>
                     @foreach($redes as $r)<option value="{{ $r }}" @selected($val('telefono_secundario_red') === $r)>{{ $r }}</option>@endforeach
                 </select>

@@ -39,12 +39,12 @@
                             @else
                                 <input type="hidden" name="borrar_ficha" value="1">
                             @endif
-                            <input type="text" name="nota" maxlength="1000" placeholder="Nota (opcional)" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                            <input type="text" name="nota" maxlength="1000" placeholder="Nota (opcional)" class="campo">
                             <button class="w-full inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-2 rounded-lg"><x-icono name="check" class="size-4" /> Aprobar y eliminar</button>
                         </form>
                         <form method="POST" action="{{ route('admin.solicitudes.rechazar', $s) }}" class="border border-red-200 rounded-lg p-3 space-y-2">
                             @csrf
-                            <textarea name="nota" required maxlength="1000" rows="2" placeholder="Motivo del rechazo (se le envía a la persona)" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></textarea>
+                            <textarea name="nota" required maxlength="1000" rows="2" placeholder="Motivo del rechazo (se le envía a la persona)" class="campo"></textarea>
                             <button class="w-full inline-flex items-center justify-center gap-2 bg-white border border-red-300 text-red-700 hover:bg-red-50 text-sm font-semibold px-4 py-2 rounded-lg"><x-icono name="x" class="size-4" /> Rechazar</button>
                         </form>
                     </div>

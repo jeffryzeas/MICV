@@ -7,14 +7,14 @@
     <form method="POST" action="{{ route('recuperar.restablecer') }}" class="space-y-4">
         @csrf
         <div><label class="block text-xs font-semibold uppercase text-gray-500 mb-1">Correo</label>
-            <input type="email" name="email" value="{{ old('email', $email) }}" required class="w-full border border-gray-300 rounded-lg px-3 py-2.5"></div>
+            <input type="email" name="email" value="{{ old('email', $email) }}" required class="campo"></div>
         <div><label class="block text-xs font-semibold uppercase text-gray-500 mb-1">Código de 6 dígitos</label>
             <input type="text" name="codigo" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required placeholder="000000" class="w-full text-center tracking-[0.6em] font-mono text-2xl border-2 border-gray-300 rounded-xl px-3 py-3"></div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div><label class="block text-xs font-semibold uppercase text-gray-500 mb-1">Nueva contraseña</label>
-                <input type="password" name="password" required autocomplete="new-password" class="w-full border border-gray-300 rounded-lg px-3 py-2.5"></div>
+                <input type="password" name="password" required autocomplete="new-password" class="campo"></div>
             <div><label class="block text-xs font-semibold uppercase text-gray-500 mb-1">Repetirla</label>
-                <input type="password" name="password_confirmation" required autocomplete="new-password" class="w-full border border-gray-300 rounded-lg px-3 py-2.5"></div>
+                <input type="password" name="password_confirmation" required autocomplete="new-password" class="campo"></div>
         </div>
         <button type="submit" class="w-full text-white font-semibold uppercase text-sm tracking-wide py-3 rounded-lg" style="background-color:#0B3C74;">Cambiar contraseña</button>
     </form>

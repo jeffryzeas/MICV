@@ -9,7 +9,7 @@
                 <div class="flex gap-2">
                     <div class="relative flex-1">
                         <x-icono name="scan-barcode" class="size-5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                        <input id="buscar" type="search" autocomplete="off" placeholder="Buscar o escanear código…  (F2)" class="w-full border border-gray-300 rounded-xl pl-10 pr-3 py-2.5 text-sm focus:border-azul-800 focus:ring-1 focus:ring-azul-800">
+                        <input id="buscar" type="search" autocomplete="off" placeholder="Buscar o escanear código…  (F2)" class="campo pl-10 pr-3">
                     </div>
                     <button type="button" id="btnLibre" class="shrink-0 inline-flex items-center gap-1.5 border border-gray-300 hover:border-azul-800 text-azul-800 text-sm font-semibold px-3 rounded-xl" title="Cobrar algo que no está en la lista"><x-icono name="plus" class="size-4" /><span class="hidden sm:inline">Otro</span></button>
                 </div>
@@ -73,16 +73,16 @@
                 <div class="mt-4">
                     <label class="block text-xs font-semibold uppercase text-azul-800 mb-1" id="lblMonto">Monto</label>
                     <div class="relative"><span class="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-bold text-gray-400">{{ $cfg->simbolo }}</span>
-                        <input id="monto" type="number" min="0" step="{{ $cfg->decimales ? '0.01' : '1' }}" class="w-full border border-gray-300 rounded-xl pl-14 pr-4 py-3 text-2xl font-bold text-right tabular-nums"></div>
+                        <input id="monto" type="number" min="0" step="{{ $cfg->decimales ? '0.01' : '1' }}" class="campo pl-14 pr-4 py-3 text-2xl font-bold text-right tabular-nums"></div>
                     <div id="billetes" class="flex flex-wrap gap-1.5 mt-2"></div>
-                    <input id="referencia" type="text" maxlength="60" placeholder="Referencia o comprobante (opcional)" class="hidden mt-2 w-full border border-gray-300 rounded-xl px-3 py-2 text-sm">
+                    <input id="referencia" type="text" maxlength="60" placeholder="Referencia o comprobante (opcional)" class="campo hidden mt-2">
                     <button type="button" id="btnAgregarPago" class="mt-2 text-sm font-semibold text-azul-800 hover:underline">+ Pagar una parte con otro método</button>
                 </div>
                 <ul id="pagosLista" class="mt-3 space-y-1"></ul>
                 <div class="mt-4 rounded-2xl p-3 flex items-center justify-between" id="cajaCambio">
                     <span class="font-semibold" id="lblCambio">Cambio</span><span id="cCambio" class="text-3xl font-black tabular-nums"></span>
                 </div>
-                <input id="notas" type="text" maxlength="300" placeholder="Nota (opcional)" class="mt-3 w-full border border-gray-200 rounded-xl px-3 py-2 text-sm">
+                <input id="notas" type="text" maxlength="300" placeholder="Nota (opcional)" class="campo mt-3">
                 <button type="button" id="btnConfirmar" class="mt-4 w-full inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-bold text-lg py-4 rounded-2xl"><x-icono name="check" class="size-6" /> Confirmar venta <span class="text-xs opacity-75">(Enter)</span></button>
             </div>
             <div id="pasoListo" class="hidden p-6 text-center">

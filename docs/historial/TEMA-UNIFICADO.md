@@ -26,3 +26,45 @@ El CSS ya va compilado. Si edita `resources/css/tema.css`, ejecute `npm run css`
 - `php artisan test`: 371 pruebas en verde.
 - Recorrido de todas las páginas con administrador, negocio y cliente: sin errores 500, sin errores de
   JavaScript y sin desbordes horizontales.
+
+---
+
+# 2026.12-tema-unificado.2 — Capturador de TikTok más resistente y resto del diseño
+
+## Capturador de LIVE público (`resources/tiktok/capturar.py`)
+- **Vías independientes.** Antes, un 403 en el perfil (frecuente desde un VPS) bloqueaba todas las demás
+  consultas y la búsqueda terminaba con error aunque el LIVE fuera público. Ahora un 401/403 bloquea solo esa
+  ruta y se siguen probando la API del usuario, la página `/@usuario/live` y la consulta directa de sala.
+  Solo un 429 (límite) detiene todo, para respetar la espera.
+- **Reintentos internos.** Tiempos agotados, fallos de red, del servicio de firma o respuestas raras se
+  reintentan 3 veces (5, 15 y 40 s) dentro del mismo proceso antes de informar el error.
+- **Reconexión automática.** Si un LIVE en curso se corta sin terminar, vuelve a conectar al instante
+  (hasta 30 veces seguidas; una sesión estable de 10 min reinicia el contador).
+- **El video ya no tumba el chat.** Un fallo al leer la señal de video (opcional) cortaba la captura de
+  comentarios. Ahora se registra como diagnóstico y el chat sigue.
+- **Más datos públicos del usuario en cada comentario:** foto (varias resoluciones de respaldo), `sec_uid`,
+  cantidad de seguidores y si sigue al anfitrión. Se guardan en `datos_publicos` y entran en el hash.
+- El diagnóstico ya no se detiene en el primer 403 e indica si hay clave de firma configurada.
+
+### Clave del servicio de firma (recomendada)
+TikTokLive firma la conexión con Euler Stream. Sin clave usa el plan gratuito, que limita y falla a ratos.
+Agregue en `.env`:
+```
+TIKTOK_SIGN_API_KEY=su_clave
+```
+Luego `php artisan config:cache` y reinicie el servicio `micv-tiktok`.
+
+## Diseño
+- TikTok ya no carga `tiktok.css` ni `tiktok-auditoria.css`: sus reglas pasaron a `tema.css` con la escala de
+  letra, esquinas y colores del tema (incluido modo oscuro). Solo quedan `tema.css` y `chat-jz.css`.
+- Vistas que estaban en una sola línea ahora son Blade legible (TikTok, negocios, municipios, tarjeta de
+  Telegram, acceso a solicitud de CV). Se comprobó que el HTML generado es el mismo.
+- Municipios usa las piezas del tema. 116 campos y botones sueltos pasaron a `.campo` / `.btn`.
+- Modo oscuro: los títulos y acentos azules dentro de componentes ahora se aclaran (antes quedaban ilegibles).
+- Celular: los filtros de las barras ocupan todo el ancho; casillas de aceptación ya no se aplastan.
+
+## Verificación
+- `php artisan test`: 371 pruebas en verde.
+- Pruebas Python del capturador: 78 en verde (`python -m unittest discover -s tests/python`).
+  El original tenía 5 fallando.
+- Recorrido de las tres cuentas, modo oscuro, ancho de celular y páginas públicas: sin errores.

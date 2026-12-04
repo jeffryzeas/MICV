@@ -12,6 +12,8 @@ import httpx
 
 ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT/'resources/tiktok'))
 spec=importlib.util.spec_from_file_location('captura_invitados',ROOT/'resources/tiktok/capturar.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+# Reintentos internos sin espera en las pruebas.
+m.ESPERAS=(0,0,0)
 def respuesta(d=None,text=None,status=200):return httpx.Response(status,request=httpx.Request('GET','https://www.tiktok.com/@invitado/live'),**({'text':text}if text is not None else{'json':d}))
 def html(room,user=None):return '<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__">'+json.dumps({'__DEFAULT_SCOPE__':{'webapp.live-detail':{'liveRoomUserInfo':{'user':user or{},'liveRoom':room}}}})+'</script>'
 
@@ -49,10 +51,16 @@ class InvitadosTest(unittest.TestCase):
         async def run():
             get=AsyncMock(return_value=respuesta(text='Please wait'));c=S(web=S(get=get));m.instrumentar_consultas(c)
             await c.web.get(url='https://www.tiktok.com/@invitado/live',base_params=False);await c.web.get(url='https://www.tiktok.com/@invitado/live',base_params=False);self.assertEqual(get.await_count,1)
+            # Un 403 bloquea solo esa ruta: no se repite, pero las demás vías siguen disponibles.
             original=AsyncMock(return_value=respuesta({},status=403));c=S(web=S(get=original));m.instrumentar_consultas(c)
+            for url in ('https://www.tiktok.com/@invitado/live','https://www.tiktok.com/@invitado/live','https://www.tiktok.com/api-live/user/room/'):
+                with self.assertRaises(httpx.HTTPStatusError):await c.web.get(url=url)
+            self.assertEqual(original.await_count,2)
+            # Un 429 sí detiene todas las rutas para respetar el límite.
+            limite=AsyncMock(return_value=respuesta({},status=429));c=S(web=S(get=limite));m.instrumentar_consultas(c)
             for url in ('https://www.tiktok.com/@invitado/live','https://www.tiktok.com/api-live/user/room/'):
                 with self.assertRaises(httpx.HTTPStatusError):await c.web.get(url=url)
-            self.assertEqual(original.await_count,1)
+            self.assertEqual(limite.await_count,1)
         asyncio.run(run())
 
     def test_comentarios_del_invitado_sin_anfitrion_se_emiten_normalmente(self):
