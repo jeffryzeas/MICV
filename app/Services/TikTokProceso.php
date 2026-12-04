@@ -21,7 +21,10 @@ class TikTokProceso
     public static function entorno(array $extra = []): array
     {
         $clave = config('tiktok.sign_api_key');
+        $proxy = config('tiktok.proxy');
 
-        return $extra + (is_string($clave) && $clave !== '' ? ['SIGN_API_KEY' => $clave] : []);
+        return $extra
+            + (is_string($clave) && $clave !== '' ? ['SIGN_API_KEY' => $clave] : [])
+            + (is_string($proxy) && $proxy !== '' ? ['TIKTOK_PROXY' => $proxy] : []);
     }
 }

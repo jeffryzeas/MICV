@@ -68,3 +68,29 @@ Luego `php artisan config:cache` y reinicie el servicio `micv-tiktok`.
 - Pruebas Python del capturador: 78 en verde (`python -m unittest discover -s tests/python`).
   El original tenía 5 fallando.
 - Recorrido de las tres cuentas, modo oscuro, ancho de celular y páginas públicas: sin errores.
+
+---
+
+# 2026.12-tema-unificado.3 — Capturador: anfitriones que conectaban "a ratos"
+
+- **La comprobación de LIVE sin respuesta ya no cancela la búsqueda.** Cuando TikTok detecta el VPS, la
+  comprobación de la librería devuelve "sin datos" (`MissingRoomIdInResponse`). Antes eso terminaba en error
+  sin probar las otras vías; ahora sigue con la API del usuario, `/@usuario/live` y la consulta de sala.
+- **Conexión directa a la sala del propio @usuario** cuando esa comprobación no responde. Si TikTok dice
+  claramente "no está en vivo", no se fuerza. Una sala terminada tampoco se registra: los metadatos de la
+  sala la rechazan antes de abrir el chat.
+- **Proxies con rotación.** `TIKTOK_PROXY` acepta uno o varios proxies HTTP(S) separados por coma. Cada
+  reintento usa el siguiente; un 429 de TikTok (por IP) salta al siguiente proxy. El límite del servicio de
+  firma (por clave) se sigue respetando.
+- Se mantiene: una restricción de acceso (+18) o un bloqueo explícito no se reintenta por otras vías.
+
+## Configuración recomendada en `.env`
+```
+TIKTOK_SIGN_API_KEY=su_clave_de_eulerstream
+TIKTOK_PROXY=http://usuario:clave@proxy1:puerto,http://usuario:clave@proxy2:puerto
+```
+Después: `php artisan config:cache` y reiniciar el servicio `micv-tiktok`.
+Use proxies residenciales o móviles: TikTok bloquea con frecuencia las IP de centros de datos.
+
+## Verificación
+- `php artisan test`: 371 en verde. Pruebas Python del capturador: 82 en verde.

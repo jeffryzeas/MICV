@@ -133,5 +133,95 @@ class DatosUsuarioTest(unittest.TestCase):
         self.assertEqual((d['publico']['sec_uid'], d['publico']['seguidores'], d['publico']['sigue_al_anfitrion']), ('MS4x', 55, True))
 
 
+class Refuerzo2Test(unittest.TestCase):
+    """Casos de anfitriones que conectaban 'cuando quería'."""
+
+    def _cliente(self, comportamiento, html=None):
+        listo = asyncio.Event()
+        llamadas = []
+
+        class Web:
+            params = {}
+
+            async def get(self, url=None, **kwargs):
+                if html and url.endswith('/live'):
+                    return respuesta(200, url, html)
+                return respuesta(200, url, '<html></html>')
+
+        class Client:
+            def __init__(self):
+                self.web = Web()
+
+            async def connect(self, **kwargs):
+                llamadas.append(kwargs)
+                comportamiento(kwargs, listo, len(llamadas))
+
+        return Client(), listo, llamadas
+
+    def test_comprobacion_de_live_sin_respuesta_no_cancela_las_otras_vias(self):
+        from TikTokLive.client.web.routes.fetch_is_live import MissingRoomIdInResponse
+
+        def comportamiento(kwargs, listo, n):
+            if n == 1:
+                raise MissingRoomIdInResponse('detectado')   # primer intento del SDK
+            if kwargs.get('fetch_live_check') is False:
+                listo.set()                                   # chat directo: conecta
+                return
+            raise MissingRoomIdInResponse('detectado')       # comprobación otra vez sin respuesta
+
+        perfil = {'data': {'user': {'uniqueId': 'yaneysitacruz', 'roomId': '7412345678901234567'}}}
+        c, listo, llamadas = self._cliente(comportamiento)
+
+        async def run():
+            with patch('TikTokLive.client.web.routes.fetch_room_id_api.FetchRoomIdAPIRoute.fetch_user_room_data', new=AsyncMock(return_value=perfil)), redirect_stdout(io.StringIO()):
+                await m.conectar_con_comprobacion(c, listo, 'yaneysitacruz')
+        asyncio.run(run())
+        self.assertTrue(listo.is_set())
+        self.assertEqual(llamadas[-1]['room_id'], 7412345678901234567)
+        self.assertFalse(llamadas[-1]['fetch_live_check'])
+
+    def test_si_tiktok_dice_que_no_esta_en_vivo_no_se_fuerza_la_conexion(self):
+        from TikTokLive.client.errors import UserOfflineError
+
+        def comportamiento(kwargs, listo, n):
+            raise UserOfflineError()
+
+        perfil = {'data': {'user': {'uniqueId': 'yaneysitacruz', 'roomId': '7412345678901234567'}}}
+        c, listo, llamadas = self._cliente(comportamiento)
+
+        async def run():
+            with patch('TikTokLive.client.web.routes.fetch_room_id_api.FetchRoomIdAPIRoute.fetch_user_room_data', new=AsyncMock(return_value=perfil)), redirect_stdout(io.StringIO()):
+                with self.assertRaises((m.SalaNoDeterminada, UserOfflineError)):
+                    await m.conectar_con_comprobacion(c, listo, 'yaneysitacruz')
+        asyncio.run(run())
+        self.assertFalse(any(k.get('fetch_live_check') is False for k in llamadas))
+
+    def test_sala_de_la_pagina_live_conecta_directo_si_la_comprobacion_no_responde(self):
+        from TikTokLive.client.web.routes.fetch_is_live import MissingRoomIdInResponse
+        html = '<script id="SIGI_STATE">' + json.dumps({'LiveRoom': {'liveRoomUserInfo': {'user': {}, 'liveRoom': {'id_str': '7412345678901234567', 'status': 2}}}}) + '</script>'
+
+        def comportamiento(kwargs, listo, n):
+            if kwargs.get('room_id') == 7412345678901234567 and kwargs.get('fetch_live_check') is False:
+                listo.set()
+                return
+            raise MissingRoomIdInResponse('detectado')
+
+        c, listo, llamadas = self._cliente(comportamiento, html=html)
+
+        async def run():
+            with patch('TikTokLive.client.web.routes.fetch_room_id_api.FetchRoomIdAPIRoute.fetch_user_room_data', new=AsyncMock(return_value={})), redirect_stdout(io.StringIO()):
+                await m.conectar_con_comprobacion(c, listo, 'yaneysitacruz')
+        asyncio.run(run())
+        self.assertTrue(listo.is_set())
+
+    def test_proxies_se_rotan_entre_intentos(self):
+        with patch.dict('os.environ', {'TIKTOK_PROXY': 'http://u:p@uno.example:8080, http://dos.example:3128,ftp://malo'}):
+            self.assertEqual(len(m.proxies_configurados()), 2)
+            urls = [str(m.opciones_proxy({'intento': i})['web_proxy'].url) for i in range(3)]
+        self.assertIn('uno.example', urls[0]); self.assertIn('dos.example', urls[1]); self.assertIn('uno.example', urls[2])
+        with patch.dict('os.environ', {'TIKTOK_PROXY': ''}):
+            self.assertEqual(m.opciones_proxy({'intento': 0}), {})
+
+
 if __name__ == '__main__':
     unittest.main()

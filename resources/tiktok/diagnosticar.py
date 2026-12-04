@@ -102,8 +102,10 @@ def emitir(tipo,**d):
 async def diagnosticar(usuario):
     from TikTokLive import TikTokLiveClient
     from TikTokLive.client.web.web_settings import WebDefaults
-    c=TikTokLiveClient(unique_id=usuario)
-    emitir('inicio',usuario=usuario,python=platform.python_version(),tiktoklive=importlib.metadata.version('TikTokLive'),consultas=4,clave_firma=bool(os.environ.get('SIGN_API_KEY')),
+    proxies=[v.strip() for v in (os.environ.get('TIKTOK_PROXY') or '').split(',') if re.fullmatch(r'https?://[^\s,]{3,500}',v.strip())]
+    import httpx
+    c=TikTokLiveClient(unique_id=usuario,**({'web_proxy':httpx.Proxy(proxies[0])} if proxies else {}))
+    emitir('inicio',usuario=usuario,python=platform.python_version(),tiktoklive=importlib.metadata.version('TikTokLive'),consultas=4,clave_firma=bool(os.environ.get('SIGN_API_KEY')),proxies=len(proxies),
            parametros_base={k:c.web.params[k]for k in ('aid','app_name','device_platform','app_language','browser_language','region')if k in c.web.params})
     consultas=[('perfil_html',f'https://www.tiktok.com/@{usuario}',{}),('live_html',f'https://www.tiktok.com/@{usuario}/live',{}),
                ('api_usuario',WebDefaults.tiktok_app_url+'/api-live/user/room/',{'uniqueId':usuario,'sourceType':54}),

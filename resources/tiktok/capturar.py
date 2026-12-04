@@ -406,6 +406,12 @@ def espera_indicada(respuesta):
     return min(86400, espera)
 
 
+def es_comprobacion_inconclusa(exc):
+    """La comprobación de LIVE no dio respuesta (no es lo mismo que 'no está en vivo')."""
+    nombre = type(exc).__name__
+    return nombre in ("MissingRoomIdInResponse", "InvalidFetchIsLiveRequest") or isinstance(exc, (json.JSONDecodeError, KeyError, IndexError))
+
+
 def es_limite(exc):
     """429 o límite del servicio de firma: hay que respetar la espera, no insistir."""
     try:
@@ -514,13 +520,25 @@ async def conectar_con_comprobacion(client, listo, usuario, solo_comentarios=Fal
     try:
         await conectar_con_limite(client, listo, con_info=not solo_comentarios)
         return
-    except recuperables:
-        if listo.is_set() or getattr(client, "_micv_etapa", None) == "firma":
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:
+        # Solo la firma, el límite 429 o un chat ya conectado detienen aquí. Lo demás
+        # (HTML bloqueado, comprobación de LIVE sin respuesta, captcha) pasa a las otras vías.
+        from TikTokLive.client.errors import AgeRestrictedError, WebcastBlockedError
+        if listo.is_set() or getattr(client, "_micv_etapa", None) == "firma" or es_limite(exc) \
+                or isinstance(exc, (AgeRestrictedError, WebcastBlockedError)):
             raise
+        primer_error = None if isinstance(exc, recuperables) else exc
+        if primer_error is not None:
+            d = clasificar_error(exc)
+            enviar("diagnostico", codigo="via_fallida", clase=d["clase"], http=d["http"], etapa="sdk")
+    else:
+        primer_error = None
     enviar("diagnostico", codigo="verificando_sala", clase="ConsultaPublica", http=None)
     intentadas = set()
     leido = False
-    errores = []
+    errores = [primer_error] if primer_error is not None else []
 
     def registrar_fallo(exc, via):
         """Una vía fallida no cancela las siguientes. Solo el límite 429 detiene la búsqueda."""
@@ -551,6 +569,22 @@ async def conectar_con_comprobacion(client, listo, usuario, solo_comentarios=Fal
         except asyncio.CancelledError:
             raise
         except Exception as exc:
+            if listo.is_set() or es_limite(exc) or getattr(client, "_micv_etapa", None) == "firma":
+                registrar_fallo(exc, "conexion_sala")
+                return False
+            if es_comprobacion_inconclusa(exc):
+                # TikTok no respondió a la comprobación (suele pasar cuando detecta el VPS).
+                # La sala es del propio @usuario: se intenta el chat directo; si no está en vivo,
+                # TikTok no entrega el WebSocket y no se registra ningún LIVE.
+                enviar("diagnostico", codigo="comprobacion_inconclusa", clase=type(exc).__name__[:80], http=None, etapa="conexion_sala")
+                try:
+                    await conectar_con_limite(client, listo, con_info=not solo_comentarios, room_id=int(sala), fetch_live_check=False)
+                    return True
+                except asyncio.CancelledError:
+                    raise
+                except Exception as segundo:
+                    registrar_fallo(segundo, "conexion_directa")
+                    return False
             registrar_fallo(exc, "conexion_sala")
             return False
 
@@ -656,7 +690,7 @@ async def ejecutar_una_vez(usuario, sala_publica, control):
     tarea_senal = None
     tarea_perfil = None
     try:
-        client = TikTokLiveClient(unique_id=fuente)
+        client = TikTokLiveClient(unique_id=fuente, **opciones_proxy(control))
         control["cliente"] = client
         control["caida"] = False
         if getattr(client, "web", None):
@@ -793,6 +827,28 @@ async def ejecutar_una_vez(usuario, sala_publica, control):
                 pass
 
 
+def proxies_configurados():
+    """TIKTOK_PROXY admite uno o varios proxies separados por coma (http://usuario:clave@host:puerto)."""
+    import os
+    lista = []
+    for valor in (os.environ.get("TIKTOK_PROXY") or "").split(","):
+        valor = valor.strip()
+        if re.fullmatch(r"https?://[^\s,]{3,500}", valor):
+            lista.append(valor)
+    return lista
+
+
+def opciones_proxy(control):
+    """Cada intento usa el siguiente proxy de la lista; sin lista, conexión directa."""
+    lista = proxies_configurados()
+    if not lista:
+        return {}
+    import httpx
+    url = lista[control.get("intento", 0) % len(lista)]
+    control["proxy_n"] = control.get("intento", 0) % len(lista) + 1
+    return {"web_proxy": httpx.Proxy(url), "ws_proxy": httpx.Proxy(url)}
+
+
 # Códigos que suelen resolverse solos en segundos: se reintentan dentro del mismo proceso.
 TRANSITORIOS = {"tiempo_agotado", "conexion_red", "servicio_firma", "respuesta_http", "metadatos_no_disponibles",
                 "perfil_no_legible", "respuesta_incompatible", "conexion_desconocida", "solicitud_rechazada"}
@@ -831,21 +887,28 @@ async def ejecutar(usuario, sala_publica=None):
     while not control["detener"]:
         inicio = time.monotonic()
         control["listo_intento"] = False
+        control["intento"] = control.get("intento", -1) + 1
         try:
             resultado = await ejecutar_una_vez(usuario, sala_publica, control)
         except Exception as exc:
             if control["detener"]:
                 return
             datos = clasificar_error(exc)
+            proxies = len(proxies_configurados())
+            maximo = max(REINTENTOS, proxies)
+            limite_ip = es_limite(exc) and type(exc).__name__ != "SignatureRateLimitError" and proxies > 1
             if control.get("listo_intento") and not es_limite(exc):
                 # Ya estaba capturando: es un corte del LIVE, no un fallo de búsqueda.
                 resultado = "caida"
-            elif datos["codigo"] in TRANSITORIOS and fallos < REINTENTOS:
+            elif (datos["codigo"] in TRANSITORIOS or limite_ip) and fallos < maximo:
                 base = ESPERAS[min(fallos, len(ESPERAS) - 1)]
                 espera = base + (random.uniform(0, 3) if base else 0)
                 fallos += 1
                 enviar("diagnostico", codigo="reintento", clase=datos["clase"], http=datos["http"], etapa=control.get("etapa") if isinstance(control.get("etapa"), str) else None)
-                enviar("estado", estado="conectando", detalle=f"TikTok no respondió bien ({datos['codigo']}). Reintento {fallos} de {REINTENTOS} en {int(espera)} segundos; el monitoreo sigue activado.")
+                if proxies > 1:
+                    espera = min(espera, 3)  # con otro proxy no hace falta esperar tanto
+                via = f" con el proxy {(control.get('intento', 0) + 1) % proxies + 1} de {proxies}" if proxies > 1 else ""
+                enviar("estado", estado="conectando", detalle=f"TikTok no respondió bien ({datos['codigo']}). Reintento {fallos} de {maximo}{via} en {int(espera)} segundos; el monitoreo sigue activado.")
                 control["primera"] = False
                 await esperar_con_latido(espera, control)
                 continue
