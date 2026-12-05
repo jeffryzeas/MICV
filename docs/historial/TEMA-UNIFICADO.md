@@ -94,3 +94,18 @@ Use proxies residenciales o móviles: TikTok bloquea con frecuencia las IP de ce
 
 ## Verificación
 - `php artisan test`: 371 en verde. Pruebas Python del capturador: 82 en verde.
+
+---
+
+# 2026.12-tema-unificado.4 — Caso @yaneysitacruz (diagnóstico del 2026-12-04)
+
+Diagnóstico real: HTML del perfil y de `/live` con la pantalla anti-bot "Please wait"; la API del usuario sí
+publicaba la sala en vivo (status 2); la información de la sala respondía `status_code 4003110` con
+`prompts` vacío. El capturador interpretaba cualquier `prompts` como restricción de acceso y no abría el chat.
+
+- Ahora `4003110` con aviso vacío se trata como metadatos negados (opcionales) y se intenta el chat.
+  Un aviso con texto (restricción real) se sigue respetando.
+- El diagnóstico identifica la pantalla anti-bot (`pagina_antibot`) y los metadatos negados
+  (`metadatos_negados`) con una explicación clara.
+- Prueba con las respuestas reales: falla con el código anterior y conecta con el nuevo.
+- Verificación: 371 pruebas de Laravel y 84 del capturador en verde.

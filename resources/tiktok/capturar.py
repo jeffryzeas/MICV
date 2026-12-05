@@ -187,6 +187,10 @@ class InfoSalaPublica:
         if isinstance(info, dict) and (info.get("status") == 4 or (data.get("status_code") == 30003 and str(info.get("message") or "").lower() == "room has finished")):
             raise UserOfflineError()
         if isinstance(info, dict) and "prompts" in info:
+            # 4003110 con aviso vacío: TikTok niega los metadatos a esa IP, no hay restricción declarada.
+            # Se trata como metadato opcional para que el chat público se intente igual.
+            if data.get("status_code") == 4003110 and not str(info.get("prompts") or "").strip():
+                raise InformacionSalaNoDisponible()
             raise AgeRestrictedError()
         if data.get("status_code", 0) != 0 or not isinstance(info, dict) or len(info) <= 1:
             raise InformacionSalaNoDisponible()

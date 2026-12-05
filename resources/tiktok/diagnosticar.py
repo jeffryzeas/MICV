@@ -92,6 +92,8 @@ def analizar(respuesta, usuario):
     elif respuesta.status_code>=400:d['resultado']='error_http';d['mensaje']='La consulta devolvió un error HTTP.'
     elif d.get('estado_sala_declarado')==4:d['resultado']='sala_finalizada_segun_api'if d['json_valido']else'sala_finalizada_segun_html';d['mensaje']='La respuesta indica una sala finalizada. No permite localizar otra sala donde esta cuenta pudiera estar como invitado.'
     elif d['sala_detectada']:d['resultado']='sala_publicada';d['mensaje']='La respuesta publica una sala asociada al usuario; aún no se ha comprobado el chat.'
+    elif d['json_valido'] and isinstance(d.get('json'),dict) and d['json'].get('status_code')==4003110 and not str(((d['json'].get('data') or {}) if isinstance(d['json'].get('data'),dict) else {}).get('prompts') or '').strip():d['resultado']='metadatos_negados';d['mensaje']='TikTok negó los metadatos de la sala a esta IP (4003110 sin aviso de restricción). El capturador intenta el chat igualmente; una clave de firma o un proxy residencial reducen este bloqueo.'
+    elif not d['json_valido'] and 'please wait' in d.get('texto_html','').lower():d['resultado']='pagina_antibot';d['mensaje']='TikTok mostró su pantalla anti-bot ("Please wait") a esta IP. El capturador usa entonces la API del usuario; un proxy residencial evita esta pantalla.'
     elif not d['json_valido'] and not d['perfil_coincide']:d['resultado']='html_sin_perfil';d['mensaje']='Se recibió HTML sin un perfil legible. HTTP 200 no confirma que se haya recibido la página de LIVE.'
     else:d['resultado']='sin_sala_confirmada';d['mensaje']='La respuesta no permite confirmar una sala activa para este usuario.'
     return d
