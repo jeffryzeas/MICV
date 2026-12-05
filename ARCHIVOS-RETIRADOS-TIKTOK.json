@@ -1,8 +1,0 @@
-{
-  "version": "2026.12-tiktok-live-integrado.1",
-  "archivos_retirados_del_codigo": [
-    "public/js/tiktok-flv.js",
-    "resources/views/admin/tiktok/visor-flv.blade.php"
-  ],
-  "nota": "Listado informativo. No ejecuta borrados. Las rutas y referencias del visor manual ya no están activas."
-}

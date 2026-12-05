@@ -1,6 +1,0 @@
-MI CV ESCRITORIO 1.2
-
-Lea ACTUALIZAR-ESCRITORIO-1.2.txt. Esta versión requiere una migración Laravel y recompilar Windows.
-Todos entran con usuario y contraseña; solo empresas requieren licencia.
-Se conserva la firma existente y los datos locales.
-La réplica completa de todos los módulos web sigue pendiente: consulte el alcance en la guía.
