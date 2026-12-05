@@ -1,111 +1,142 @@
 <x-layout titulo="Vender" activo="pos-vender">
+    {{-- Modo terminal: se aplica antes de pintar para que no parpadee el menú. --}}
+    <script>try { if (localStorage.getItem('pos-terminal') === '1') document.documentElement.classList.add('pos-terminal'); } catch (e) {}</script>
     @include('pos._barra')
     <script src="{{ asset('js/pos-workspace.js') }}" defer></script>
-    <header class="pos-status"><div><strong>{{ $cfg->nombre_comercial ?: $cyberPos->nombre }}</strong><small>Terminal de venta · {{ $cfg->moneda }} · Caja abierta</small></div><span><x-icono name="scan-barcode"/> F2 Buscar · F9 Cobrar</span><button type="button" id="pos-fullscreen" class="btn btn-sec"><x-icono name="maximize"/>Pantalla completa</button></header>
-    <div class="pos-workspace grid grid-cols-1 lg:grid-cols-[1fr_390px] gap-4 lg:h-[calc(100vh-128px)]" id="pos">
+
+    <header class="pos-barra">
+        <div class="pos-barra-negocio min-w-0">
+            <strong class="truncate">{{ $cfg->nombre_comercial ?: $cyberPos->nombre }}</strong>
+            <small>Caja abierta {{ $caja->abierta_en->diffForHumans() }} · {{ $caja->usuario?->name }} · {{ $cfg->moneda }}</small>
+        </div>
+        <div id="ultimaVenta" class="pos-ultima hidden" aria-live="polite">
+            <x-icono name="receipt-text" class="size-4 text-azul-800" />
+            <span>Última venta <b id="uNumero"></b> · <span id="uTotal" class="tabular-nums"></span></span>
+            <button type="button" id="btnReimprimir" class="font-semibold text-azul-800 hover:underline">Reimprimir <span class="text-xs opacity-70">(F10)</span></button>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <button type="button" id="btnAtajos" class="btn btn-sec hidden lg:inline-flex" title="Atajos de teclado (F1)"><x-icono name="keyboard" /><span class="hidden xl:inline">Atajos</span></button>
+            <button type="button" id="btnTerminal" class="btn btn-sec hidden lg:inline-flex" title="Ocultar el menú para usar toda la pantalla"><x-icono name="monitor" /><span id="lblTerminal">Modo terminal</span></button>
+            <button type="button" id="pos-fullscreen" class="btn btn-sec hidden lg:inline-flex"><x-icono name="maximize" /><span class="hidden xl:inline">Pantalla completa</span></button>
+            <x-ui.button :href="route('pos.caja')" variant="secondary" icon="wallet">Caja</x-ui.button>
+        </div>
+    </header>
+
+    <div class="pos-workspace grid grid-cols-1 gap-4 lg:h-[calc(100vh-128px)] lg:grid-cols-[1fr_400px]" id="pos">
         {{-- Productos --}}
-        <section class="bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5 flex flex-col min-h-0">
-            <div class="p-3 border-b border-gray-100 space-y-2">
+        <section class="panel flex min-h-0 flex-col p-0">
+            <div class="space-y-2 border-b border-gray-100 p-3">
                 <div class="flex gap-2">
                     <div class="relative flex-1">
-                        <x-icono name="scan-barcode" class="size-5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                        <input id="buscar" type="search" autocomplete="off" placeholder="Buscar o escanear código…  (F2)" class="campo pl-10 pr-3">
+                        <x-icono name="scan-barcode" class="absolute left-3 top-1/2 size-5 -translate-y-1/2 text-gray-400" />
+                        <input id="buscar" type="search" autocomplete="off" placeholder="Buscar o escanear código · 3*código para 3 unidades  (F2)" class="campo pl-10 pr-3">
                     </div>
-                    <button type="button" id="btnLibre" class="shrink-0 inline-flex items-center gap-1.5 border border-gray-300 hover:border-azul-800 text-azul-800 text-sm font-semibold px-3 rounded-xl" title="Cobrar algo que no está en la lista"><x-icono name="plus" class="size-4" /><span class="hidden sm:inline">Otro</span></button>
+                    <button type="button" id="btnLibre" class="btn btn-sec shrink-0" title="Cobrar algo que no está en la lista (F8)"><x-icono name="plus" /><span class="hidden sm:inline">Otro</span></button>
                 </div>
-                <div class="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1" id="cats">
-                    <button type="button" data-cat="" class="jz-cat shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-azul-800 text-white">Todos</button>
-                    <button type="button" data-cat="fav" class="jz-cat shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600"><x-icono name="star" class="size-4"/> Favoritos</button>
-                    @foreach($categorias as $cat)
-                        <button type="button" data-cat="{{ $cat->id }}" class="jz-cat shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600"><span class="inline-block size-2 rounded-full mr-1" style="background: {{ $cat->color }}"></span>{{ $cat->nombre }}</button>
+                <div class="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" id="cats">
+                    <button type="button" data-cat="" class="jz-cat shrink-0 rounded-full bg-azul-800 px-3 py-1.5 text-xs font-semibold text-white">Todos</button>
+                    <button type="button" data-cat="fav" class="jz-cat shrink-0 rounded-full bg-gray-100 px-3 py-1.5 text-xs font-semibold text-gray-600"><x-icono name="star" class="size-4" /> Favoritos</button>
+                    @foreach ($categorias as $cat)
+                        <button type="button" data-cat="{{ $cat->id }}" class="jz-cat shrink-0 rounded-full bg-gray-100 px-3 py-1.5 text-xs font-semibold text-gray-600"><span class="mr-1 inline-block size-2 rounded-full" style="background: {{ $cat->color }}"></span>{{ $cat->nombre }}</button>
                     @endforeach
                 </div>
             </div>
-            <div id="grid" class="flex-1 overflow-y-auto p-3 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2 content-start max-h-[60vh] lg:max-h-none"></div>
+            <div id="grid" class="grid max-h-[60vh] flex-1 grid-cols-2 content-start gap-2 overflow-y-auto p-3 sm:grid-cols-3 lg:max-h-none xl:grid-cols-4"></div>
         </section>
 
         {{-- Carrito --}}
-        <section class="bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5 flex flex-col min-h-0" id="carritoCaja">
-            <div class="p-3 border-b border-gray-100 relative" style="flex-shrink:0;z-index:30;background:#f0f7ff;border-radius:16px 16px 0 0"><label for="cliente" style="display:block;color:#173e62;font-size:12px;font-weight:700;margin-bottom:6px">Cliente de la venta · opcional</label>
-                <div class="flex items-center gap-2">
-                    <x-icono name="user-round" class="size-5 text-gray-400 shrink-0" />
-                    <input id="cliente" type="text" autocomplete="off" placeholder="Buscar nombre o documento" style="display:block;width:100%;min-height:44px;background:white;color:#172d43;border:1px solid #9bb5cd;border-radius:8px;padding:10px" class="flex-1 min-w-0 border-0 focus:ring-0 text-sm px-0">
-                    <button type="button" id="quitarCliente" class="hidden text-gray-400 hover:text-red-600"><x-icono name="x" class="size-4" /></button>
-                </div><p style="font-size:11px;color:#536b80;margin-top:5px">Sin seleccionar: Cliente general</p>
-                <div id="clientesRes" class="hidden absolute left-2 right-2 top-full z-20 bg-white rounded-xl shadow-lg ring-1 ring-gray-200 max-h-64 overflow-y-auto"></div>
+        <section class="panel flex min-h-0 flex-col p-0" id="carritoCaja">
+            <div class="relative z-30 shrink-0 rounded-t-xl border-b border-gray-100 bg-azul-800/5 p-3">
+                <label for="cliente" class="label-campo">Cliente de la venta · opcional <span class="font-normal normal-case text-gray-400">(F4)</span></label>
+                <div class="relative">
+                    <x-icono name="user-round" class="absolute left-3 top-1/2 size-5 -translate-y-1/2 text-gray-400" />
+                    <input id="cliente" type="text" autocomplete="off" placeholder="Buscar nombre o documento" class="campo pl-10 pr-10">
+                    <button type="button" id="quitarCliente" class="absolute right-2 top-1/2 hidden -translate-y-1/2 rounded-lg p-1 text-gray-400 hover:text-red-600" aria-label="Quitar cliente"><x-icono name="x" class="size-4" /></button>
+                </div>
+                <p class="mt-1 text-xs text-gray-500">Sin seleccionar: Cliente general</p>
+                <div id="clientesRes" class="absolute left-2 right-2 top-full z-20 hidden max-h-64 overflow-y-auto rounded-xl bg-white shadow-lg ring-1 ring-gray-200"></div>
             </div>
-            <ul id="lineas" class="flex-1 overflow-y-auto divide-y divide-gray-100 min-h-[160px]"></ul>
-            <div class="border-t border-gray-100 p-3 space-y-1.5 text-sm">
+            <ul id="lineas" class="min-h-[160px] flex-1 divide-y divide-gray-100 overflow-y-auto"></ul>
+            <div class="space-y-1.5 border-t border-gray-100 p-3 text-sm">
                 <div class="flex justify-between text-gray-500"><span>Subtotal</span><span id="tSub" class="tabular-nums"></span></div>
-                <div class="flex justify-between items-center text-gray-500">
-                    <button type="button" id="btnDesc" class="inline-flex items-center gap-1 hover:text-azul-800"><x-icono name="percent" class="size-3.5" /> Descuento <span id="descPct"></span></button>
+                <div class="flex items-center justify-between text-gray-500">
+                    <button type="button" id="btnDesc" class="inline-flex items-center gap-1 hover:text-azul-800"><x-icono name="percent" class="size-3.5" /> Descuento <span id="descPct"></span> <span class="text-xs text-gray-400">(F6)</span></button>
                     <span id="tDesc" class="tabular-nums"></span>
                 </div>
                 <div class="flex justify-between text-gray-500"><span>{{ $cfg->impuesto_nombre }} {{ $cfg->precios_con_impuesto ? '(incluido)' : '' }}</span><span id="tImp" class="tabular-nums"></span></div>
-                <div class="flex justify-between items-end pt-1"><span class="font-semibold text-azul-950">Total</span><span id="tTotal" class="text-3xl font-black text-azul-950 tabular-nums"></span></div>
-                <div class="flex flex-wrap gap-2 py-1" aria-label="Ventas en espera y cotizaciones">
-                    <button type="button" id="btnEspera" class="btn btn-sec"><x-icono name="clock"/> En espera</button>
-                    <button type="button" id="btnCotizar" class="btn btn-sec"><x-icono name="file-text"/> Cotizar</button>
-                    <a class="btn btn-sec" href="{{ route('pos.pendientes.index') }}"><x-icono name="list"/> Pendientes</a>
+                <div class="pos-total mt-2">
+                    <div><span class="font-semibold">Total</span><small id="tItems">0 artículos</small></div>
+                    <strong id="tTotal"></strong>
                 </div>
-                <div class="grid grid-cols-[auto_1fr] gap-2 pt-2">
-                    <button type="button" id="btnVaciar" class="px-3 rounded-xl border border-gray-300 text-gray-500 hover:text-red-600 hover:border-red-300" title="Vaciar"><x-icono name="trash-2" class="size-5" /></button>
-                    <button type="button" id="btnCobrar" class="inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-bold text-lg py-3.5 rounded-xl"><x-icono name="banknote" class="size-6" /> Cobrar <span class="text-xs font-semibold opacity-75">(F9)</span></button>
+                <div class="grid grid-cols-3 gap-2 pt-2" aria-label="Ventas en espera y cotizaciones">
+                    <button type="button" id="btnEspera" class="btn btn-sec px-2 text-xs" title="Poner en espera (F7)"><x-icono name="clock" class="size-4" /> En espera</button>
+                    <button type="button" id="btnCotizar" class="btn btn-sec px-2 text-xs"><x-icono name="file-text" class="size-4" /> Cotizar</button>
+                    <a class="btn btn-sec px-2 text-xs" href="{{ route('pos.pendientes.index') }}"><x-icono name="list" class="size-4" /> Pendientes</a>
                 </div>
-                <div class="flex justify-between text-[11px] text-gray-400 pt-1">
-                    <span>Caja abierta {{ $caja->abierta_en->diffForHumans() }} · {{ $caja->usuario?->name }}</span>
-                    <a href="{{ route('pos.caja') }}" class="font-semibold text-azul-800 hover:underline">Ver caja →</a>
+                <div class="grid grid-cols-[auto_1fr] gap-2 pt-1">
+                    <button type="button" id="btnVaciar" class="rounded-xl border border-gray-300 px-3 text-gray-500 hover:border-red-300 hover:text-red-600" title="Vaciar la venta" aria-label="Vaciar la venta"><x-icono name="trash-2" class="size-5" /></button>
+                    <button type="button" id="btnCobrar" class="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 py-4 text-lg font-bold text-white hover:bg-emerald-700 disabled:opacity-40"><x-icono name="banknote" class="size-6" /> Cobrar <span class="text-xs font-semibold opacity-75">(F9)</span></button>
                 </div>
             </div>
         </section>
     </div>
 
     {{-- Cobro --}}
-    <div id="modalCobro" class="hidden fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center sm:p-4">
-        <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[95vh] overflow-y-auto">
+    <div id="modalCobro" class="fixed inset-0 z-50 flex hidden items-end justify-center bg-black/60 sm:items-center sm:p-4">
+        <div class="max-h-[95vh] w-full overflow-y-auto rounded-t-3xl bg-white shadow-2xl sm:max-w-lg sm:rounded-3xl">
             <div id="pasoPago" class="p-5">
                 <div class="flex items-center justify-between">
                     <h2 class="text-lg font-bold text-azul-950">Cobrar</h2>
-                    <button type="button" data-cerrar class="text-gray-400 hover:text-gray-600"><x-icono name="x" class="size-6" /></button>
+                    <button type="button" data-cerrar class="text-gray-400 hover:text-gray-600" aria-label="Cerrar"><x-icono name="x" class="size-6" /></button>
                 </div>
-                <div class="text-center my-3"><p class="text-xs uppercase tracking-widest text-gray-400 font-semibold">Total a pagar</p><p id="cTotal" class="text-5xl font-black text-azul-950 tabular-nums"></p></div>
-                <div id="metodos" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+                <div class="my-3 text-center"><p class="text-xs font-semibold uppercase tracking-widest text-gray-400">Total a pagar</p><p id="cTotal" class="text-5xl font-black tabular-nums text-azul-950"></p></div>
+                <div id="metodos" class="grid grid-cols-2 gap-2 sm:grid-cols-4"></div>
                 <div class="mt-4">
-                    <label class="block text-xs font-semibold uppercase text-azul-800 mb-1" id="lblMonto">Monto</label>
+                    <label class="label-campo" id="lblMonto" for="monto">Monto</label>
                     <div class="relative"><span class="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-bold text-gray-400">{{ $cfg->simbolo }}</span>
-                        <input id="monto" type="number" min="0" step="{{ $cfg->decimales ? '0.01' : '1' }}" class="campo pl-14 pr-4 py-3 text-2xl font-bold text-right tabular-nums"></div>
-                    <div id="billetes" class="flex flex-wrap gap-1.5 mt-2"></div>
-                    <input id="referencia" type="text" maxlength="60" placeholder="Referencia o comprobante (opcional)" class="campo hidden mt-2">
+                        <input id="monto" type="number" inputmode="decimal" min="0" step="{{ $cfg->decimales ? '0.01' : '1' }}" class="campo py-3 pl-14 pr-4 text-right text-2xl font-bold tabular-nums"></div>
+                    <div id="billetes" class="mt-2 flex flex-wrap gap-1.5"></div>
+                    <div id="teclado" class="pos-teclado" aria-label="Teclado numérico">
+                        @foreach (['7', '8', '9', '⌫', '4', '5', '6', 'C', '1', '2', '3', '00'] as $k)
+                            <button type="button" data-k="{{ $k }}" @if ($k === '⌫') aria-label="Borrar" @endif>{{ $k }}</button>
+                        @endforeach
+                        @if ($cfg->decimales)
+                            <button type="button" data-k="0">0</button><button type="button" data-k=".">.</button><button type="button" data-k="000" class="col-span-2">000</button>
+                        @else
+                            <button type="button" data-k="0" class="col-span-2">0</button><button type="button" data-k="000" class="col-span-2">000</button>
+                        @endif
+                    </div>
+                    <input id="referencia" type="text" maxlength="60" placeholder="Referencia o comprobante (opcional)" class="campo mt-2 hidden">
                     <button type="button" id="btnAgregarPago" class="mt-2 text-sm font-semibold text-azul-800 hover:underline">+ Pagar una parte con otro método</button>
                 </div>
                 <ul id="pagosLista" class="mt-3 space-y-1"></ul>
-                <div class="mt-4 rounded-2xl p-3 flex items-center justify-between" id="cajaCambio">
+                <div class="mt-4 flex items-center justify-between rounded-2xl p-3" id="cajaCambio">
                     <span class="font-semibold" id="lblCambio">Cambio</span><span id="cCambio" class="text-3xl font-black tabular-nums"></span>
                 </div>
                 <input id="notas" type="text" maxlength="300" placeholder="Nota (opcional)" class="campo mt-3">
-                <button type="button" id="btnConfirmar" class="mt-4 w-full inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-bold text-lg py-4 rounded-2xl"><x-icono name="check" class="size-6" /> Confirmar venta <span class="text-xs opacity-75">(Enter)</span></button>
+                <button type="button" id="btnConfirmar" class="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-4 text-lg font-bold text-white hover:bg-emerald-700 disabled:opacity-40"><x-icono name="check" class="size-6" /> Confirmar venta <span class="text-xs opacity-75">(Enter)</span></button>
             </div>
             <div id="pasoListo" class="hidden p-6 text-center">
-                <div class="mx-auto size-16 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center"><x-icono name="check" class="size-9" /></div>
-                <h2 class="text-xl font-bold text-azul-950 mt-3">Venta <span id="lNumero"></span></h2>
+                <div class="mx-auto flex size-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-600"><x-icono name="check" class="size-9" /></div>
+                <h2 class="mt-3 text-xl font-bold text-azul-950">Venta <span id="lNumero"></span></h2>
                 <p class="text-gray-500"><span id="lTotal"></span></p>
-                <div id="lCambioCaja" class="mt-4 rounded-2xl bg-amber-50 text-amber-800 py-4"><p class="text-xs uppercase tracking-widest font-semibold">Entregue de cambio</p><p id="lCambio" class="text-5xl font-black tabular-nums"></p></div>
-                <div class="grid grid-cols-2 gap-2 mt-5">
-                    <button type="button" id="btnImprimir" class="col-span-2 inline-flex items-center justify-center gap-2 bg-azul-800 hover:bg-oro-500 text-white font-semibold py-3 rounded-xl"><x-icono name="printer" class="size-5" /> Imprimir voucher</button>
-                    <button type="button" id="btnWhats" class="inline-flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#1ebe5b] text-white font-semibold py-3 rounded-xl"><x-icono name="message-circle" class="size-5" /> WhatsApp</button>
-                    <button type="button" id="btnCorreo" class="inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-azul-800 font-semibold py-3 rounded-xl"><x-icono name="mail" class="size-5" /> Correo</button>
-                    <a id="btnFacturaA4" href="#" target="_blank" rel="noopener" class="btn btn-sec"><x-icono name="file-text" class="size-4"/>Factura A4</a>
-                    <a id="btnVer" href="#" class="inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-azul-800 font-semibold py-3 rounded-xl"><x-icono name="receipt-text" class="size-5" /> Ver</a>
+                <div id="lCambioCaja" class="mt-4 rounded-2xl bg-amber-50 py-4 text-amber-800"><p class="text-xs font-semibold uppercase tracking-widest">Entregue de cambio</p><p id="lCambio" class="text-5xl font-black tabular-nums"></p></div>
+                <div class="mt-5 grid grid-cols-2 gap-2">
+                    <button type="button" id="btnImprimir" class="btn btn-pri col-span-2"><x-icono name="printer" class="size-5" /> Imprimir voucher <span class="text-xs opacity-75">(F10)</span></button>
+                    <button type="button" id="btnWhats" class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] py-3 font-semibold text-white hover:bg-[#1ebe5b]"><x-icono name="message-circle" class="size-5" /> WhatsApp</button>
+                    <button type="button" id="btnCorreo" class="btn btn-sec"><x-icono name="mail" class="size-5" /> Correo</button>
+                    <a id="btnFacturaA4" href="#" target="_blank" rel="noopener" class="btn btn-sec"><x-icono name="file-text" class="size-4" />Factura A4</a>
+                    <a id="btnVer" href="#" class="btn btn-sec"><x-icono name="receipt-text" class="size-5" /> Ver</a>
                 </div>
-                <button type="button" id="btnNueva" class="mt-3 w-full inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-lg py-3.5 rounded-2xl"><x-icono name="plus" class="size-5" /> Nueva venta <span class="text-xs opacity-75">(Esc)</span></button>
+                <button type="button" id="btnNueva" class="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-3.5 text-lg font-bold text-white hover:bg-emerald-700"><x-icono name="plus" class="size-5" /> Nueva venta <span class="text-xs opacity-75">(Esc)</span></button>
             </div>
         </div>
     </div>
     <iframe id="impresion" class="hidden" title="Impresión"></iframe>
 
     {{-- En celular: botón fijo para ir a cobrar --}}
-    <div class="lg:hidden fixed bottom-0 inset-x-0 z-30 p-3 bg-white/95 backdrop-blur border-t border-gray-200">
-        <button type="button" onclick="document.getElementById('carritoCaja').scrollIntoView({behavior:'smooth'})" class="w-full flex items-center justify-between bg-azul-800 text-white font-semibold px-4 py-3 rounded-xl"><span><span id="mCant">0</span> artículos</span><span id="mTotal" class="text-lg font-black tabular-nums"></span></button>
+    <div class="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 p-3 backdrop-blur lg:hidden">
+        <button type="button" onclick="document.getElementById('carritoCaja').scrollIntoView({behavior:'smooth'})" class="flex w-full items-center justify-between rounded-xl bg-azul-800 px-4 py-3 font-semibold text-white"><span><span id="mCant">0</span> artículos</span><span id="mTotal" class="text-lg font-black tabular-nums"></span></button>
     </div>
     <div class="h-20 lg:hidden"></div>
 
@@ -113,14 +144,16 @@
     <script>
     (function () {
         const CFG = @json($cfg->paraJs());
-        const PUEDE_PRECIO=@json(auth()->user()->tienePermiso('pos.precios')),PUEDE_DESCUENTO=@json(auth()->user()->tienePermiso('pos.descuentos'));
+        const PUEDE_PRECIO = @json(auth()->user()->tienePermiso('pos.precios')), PUEDE_DESCUENTO = @json(auth()->user()->tienePermiso('pos.descuentos'));
         let PRODUCTOS = @json($productos);
+        const COLORES = @json($categorias->pluck('color', 'id'));
         const URL_VENTA = @json(route('pos.ventas.guardar')), URL_CLIENTES = @json(route('cartas.buscar'));
         const URL_PENDIENTES = @json(route('pos.pendientes.guardar'));
         const PENDIENTE_PRE = {{ Illuminate\Support\Js::from($pendientePre) }};
         const token = document.querySelector('meta[name=csrf-token]').content;
         const $ = id => document.getElementById(id);
-        $('btnLibre').hidden=!PUEDE_PRECIO; $('btnLibre').style.display=PUEDE_PRECIO?'':'none'; $('btnDesc').hidden=!PUEDE_DESCUENTO; $('btnDesc').style.display=PUEDE_DESCUENTO?'':'none';
+        $('btnLibre').hidden = !PUEDE_PRECIO; $('btnLibre').style.display = PUEDE_PRECIO ? '' : 'none';
+        $('btnDesc').hidden = !PUEDE_DESCUENTO; $('btnDesc').style.display = PUEDE_DESCUENTO ? '' : 'none';
 
         const nf = new Intl.NumberFormat(CFG.locale, { minimumFractionDigits: CFG.decimales, maximumFractionDigits: CFG.decimales });
         const nfFracciones = new Intl.NumberFormat(CFG.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -128,8 +161,11 @@
         const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
         const rd = n => { const f = Math.pow(10, CFG.decimales); return Math.round((n + Number.EPSILON) * f) / f; };
         const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const nfCant = n => Number.isInteger(+n) ? String(+n) : (+n).toFixed(2);
+        const aviso = (titulo, icono = 'warning') => Swal.fire({ toast: true, position: 'top', icon: icono, title: titulo, showConfirmButton: false, timer: 1800 });
 
-        const CLAVE_CARRITO='pos-venta-'+@json($cyberPos->id)+'-usuario-'+@json(auth()->id());
+        const CLAVE_CARRITO = 'pos-venta-' + @json($cyberPos->id) + '-usuario-' + @json(auth()->id());
+        const CLAVE_ULTIMA = CLAVE_CARRITO + '-ultima';
         // Cada cajero conserva su propio carrito.
         let venta = { lineas: [], descPct: 0, cliente: @json($clientePre), clienteNombre: '' };
         try { const g = JSON.parse(localStorage.getItem(CLAVE_CARRITO)); if (g && g.lineas && !venta.cliente) venta = Object.assign(venta, g); } catch (e) {}
@@ -158,22 +194,37 @@
             venta.lineas.forEach(l => { const c = linea(l); sub += c.bruto; desc += c.desc; imp += c.imp; total += c.total; });
             return { sub: r2(sub), desc: r2(desc), imp: r2(imp), total: rd(total) };
         }
+        const enCarrito = id => venta.lineas.filter(l => l.id === id).reduce((a, l) => a + l.cant, 0);
 
         // ── Productos
         let catActual = '';
-        function pintarProductos() {
-            const q = $('buscar').value.trim().toLowerCase();
-            const lista = PRODUCTOS.filter(p => (!catActual || (catActual === 'fav' ? p.f : String(p.cat) === catActual)) && (!q || p.n.toLowerCase().includes(q) || (p.c || '').toLowerCase() === q)).slice(0, 120);
-            $('grid').innerHTML = lista.length ? lista.map(p => `
-                <button type="button" data-id="${p.id}" class="jz-prod text-left rounded-xl border border-gray-200 hover:border-azul-800 hover:shadow-md p-3 transition flex flex-col justify-between min-h-[92px] ${p.s !== null && p.s <= 0 ? 'opacity-50' : ''}">
-                    ${p.foto ? `<img src="${esc(p.foto)}" alt="" loading="lazy" style="width:100%;height:85px;object-fit:contain;margin-bottom:8px;border-radius:8px">` : ''}
-                    <span class="text-sm font-semibold text-azul-950 leading-tight line-clamp-2">${p.f ? '<span class="text-oro-500">'+window.jzIcono('star','size-4')+'</span> ' : ''}${esc(p.n)}</span>
-                    <span class="flex items-end justify-between gap-1 mt-2"><span class="font-bold text-azul-800 tabular-nums">${din(p.p)}</span>
-                    ${p.s !== null ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${p.s <= 0 ? 'bg-red-50 text-red-600' : 'bg-gray-100 text-gray-500'}">${p.s <= 0 ? 'Agotado' : nfCant(p.s) + ' ' + esc(p.u)}</span>` : ''}</span>
-                </button>`).join('')
-                : `<div class="col-span-full text-center text-gray-400 py-10">${PRODUCTOS.length ? 'Nada coincide con la búsqueda.' : 'Todavía no hay productos. <a class="text-azul-800 underline font-semibold" href="{{ route('pos.productos') }}">Agregar productos</a>'}</div>`;
+        function insigniaStock(p) {
+            if (p.s === null || p.s === undefined) return '';
+            if (p.s <= 0) return '<span class="pos-insignia bg-red-50 text-red-700">Agotado</span>';
+            if (p.min !== null && p.s <= p.min) return `<span class="pos-insignia bg-amber-50 text-amber-800">Quedan ${nfCant(p.s)}</span>`;
+            return `<span class="pos-insignia bg-gray-100 text-gray-500">${nfCant(p.s)} ${esc(p.u)}</span>`;
         }
-        const nfCant = n => Number.isInteger(+n) ? String(+n) : (+n).toFixed(2);
+        function pintarProductos() {
+            const q = $('buscar').value.trim().toLowerCase().replace(/^\d+(?:[.,]\d+)?\s*[*x]\s*/, '');
+            const lista = PRODUCTOS.filter(p => (!catActual || (catActual === 'fav' ? p.f : String(p.cat) === catActual)) && (!q || p.n.toLowerCase().includes(q) || (p.c || '').toLowerCase() === q)).slice(0, 120);
+            $('grid').innerHTML = lista.length ? lista.map(p => {
+                const cant = enCarrito(p.id);
+                return `<button type="button" data-id="${p.id}" class="jz-prod pos-prod ${p.s !== null && p.s <= 0 ? 'opacity-50' : ''}" style="--cat:${esc(COLORES[p.cat] || 'transparent')}">
+                    <span class="pos-prod-cant ${cant ? '' : 'hidden'}" data-cant>${nfCant(cant)}</span>
+                    ${p.foto ? `<img src="${esc(p.foto)}" alt="" loading="lazy" class="mb-2 h-20 w-full rounded-lg object-contain">` : ''}
+                    <span class="line-clamp-2 pr-6 text-sm font-semibold leading-tight text-azul-950">${p.f ? '<span class="text-oro-500">' + window.jzIcono('star', 'size-4') + '</span> ' : ''}${esc(p.n)}</span>
+                    <span class="mt-2 flex items-end justify-between gap-1"><span class="text-base font-bold tabular-nums text-azul-800">${din(p.p)}</span>${insigniaStock(p)}</span>
+                </button>`;
+            }).join('')
+                : `<div class="col-span-full py-10 text-center text-gray-400">${PRODUCTOS.length ? 'Nada coincide con la búsqueda.' : 'Todavía no hay productos. <a class="font-semibold text-azul-800 underline" href="{{ route('pos.productos') }}">Agregar productos</a>'}</div>`;
+        }
+        // Actualiza solo los contadores de las tarjetas, sin volver a dibujar la cuadrícula.
+        function actualizarCantidades() {
+            document.querySelectorAll('#grid .jz-prod').forEach(b => {
+                const c = enCarrito(+b.dataset.id), s = b.querySelector('[data-cant]');
+                if (s) { s.textContent = nfCant(c); s.classList.toggle('hidden', !c); }
+            });
+        }
         $('grid').addEventListener('click', e => { const b = e.target.closest('.jz-prod'); if (b) agregar(PRODUCTOS.find(p => p.id === +b.dataset.id)); });
         $('cats').addEventListener('click', e => {
             const b = e.target.closest('.jz-cat'); if (!b) return; catActual = b.dataset.cat;
@@ -183,26 +234,29 @@
         $('buscar').addEventListener('input', pintarProductos);
         $('buscar').addEventListener('keydown', e => {
             if (e.key !== 'Enter') return; e.preventDefault();
-            const q = $('buscar').value.trim().toLowerCase(); if (!q) return;
+            let q = $('buscar').value.trim().toLowerCase(); if (!q) return;
+            // Multiplicador: "3*código" o "3x código" agrega 3 unidades.
+            let n = 1; const m = q.match(/^(\d+(?:[.,]\d+)?)\s*[*x]\s*(.+)$/);
+            if (m) { n = +m[1].replace(',', '.'); q = m[2].trim(); }
+            if (!(n > 0)) return;
             const exacto = PRODUCTOS.find(p => (p.c || '').toLowerCase() === q);
             const vis = PRODUCTOS.filter(p => p.n.toLowerCase().includes(q));
             const p = exacto || (vis.length === 1 ? vis[0] : null);
-            if (p) { agregar(p); $('buscar').value = ''; pintarProductos(); }
-            else if (!vis.length) Swal.fire({ toast: true, position: 'top', icon: 'warning', title: 'No hay ningún producto con ese código', showConfirmButton: false, timer: 1800 });
+            if (p) { if (agregar(p, null, n)) { $('buscar').value = ''; pintarProductos(); } }
+            else if (!vis.length) aviso('No hay ningún producto con ese código');
         });
 
-        function agregar(p, extra) {
+        function agregar(p, extra, n = 1) {
             if (p.s !== null && p.s !== undefined) {
-                const ya = venta.lineas.filter(l => l.id === p.id).reduce((a, l) => a + l.cant, 0);
-                if (ya + 1 > p.s) { Swal.fire({ toast: true, position: 'top', icon: 'warning', title: p.s <= 0 ? 'Producto agotado' : 'Solo quedan ' + nfCant(p.s), showConfirmButton: false, timer: 1800 }); return; }
+                if (enCarrito(p.id) + n > p.s) { aviso(p.s <= 0 ? 'Producto agotado' : 'Solo quedan ' + nfCant(p.s)); return false; }
             }
             const igual = venta.lineas.find(l => l.id && l.id === p.id && l.precio === p.p && !l.desc);
-            if (igual && !extra) igual.cant = r2(igual.cant + 1);
-            else venta.lineas.push(Object.assign({ id: p.id, n: p.n, precio: p.p, cant: 1, desc: 0, tasa: p.tasa, u: p.u }, extra || {}));
-            pintarCarrito(true);
+            if (igual && !extra) { igual.cant = r2(igual.cant + n); abierta = venta.lineas.indexOf(igual); pintarCarrito(); }
+            else { venta.lineas.push(Object.assign({ id: p.id, n: p.n, precio: p.p, cant: n, desc: 0, tasa: p.tasa, u: p.u }, extra || {})); pintarCarrito(true); }
+            return true;
         }
-        $('btnLibre').addEventListener('click', async () => {
-            if(!PUEDE_PRECIO)return;
+        async function articuloLibre() {
+            if (!PUEDE_PRECIO) return;
             const r = await Swal.fire({ title: 'Otro artículo o servicio', html:
                 '<input id="lDesc" class="swal2-input" placeholder="Descripción (ej: Impresión 3 hojas)" maxlength="150">' +
                 '<input id="lPrecio" type="number" min="0" step="any" class="swal2-input" placeholder="Precio unitario">' +
@@ -212,50 +266,59 @@
                 preConfirm: () => { const d = document.getElementById('lDesc').value.trim(), p = +document.getElementById('lPrecio').value, c = +document.getElementById('lCant').value || 1;
                     if (!d || !(p >= 0) || document.getElementById('lPrecio').value === '') { Swal.showValidationMessage('Escriba la descripción y el precio'); return false; } return { d, p, c }; } });
             if (r.isConfirmed) agregar({ id: null, n: r.value.d, p: r.value.p, tasa: CFG.tasa, u: '' }, { cant: r.value.c });
-        });
+        }
+        $('btnLibre').addEventListener('click', articuloLibre);
 
         // ── Carrito
         let abierta = -1;
         function pintarCarrito(nuevo) {
             if (nuevo) abierta = venta.lineas.length - 1;
             const ul = $('lineas');
-            if (!venta.lineas.length) { ul.innerHTML = '<li class="h-full flex flex-col items-center justify-center text-gray-300 py-10"><x-icono name="shopping-cart" class="size-12" /><p class="text-sm mt-2 text-gray-400">Toque un producto para agregarlo</p></li>'; }
+            if (!venta.lineas.length) { ul.innerHTML = '<li class="flex h-full flex-col items-center justify-center py-10 text-gray-300"><x-icono name="shopping-cart" class="size-12" /><p class="mt-2 text-sm text-gray-400">Toque un producto o escanee un código</p></li>'; }
             else ul.innerHTML = venta.lineas.map((l, i) => { const c = linea(l); return `
-                <li class="px-3 py-2.5 ${i === abierta ? 'bg-blue-50/60' : ''}" data-i="${i}">
+                <li class="px-3 py-2.5 ${i === abierta ? 'bg-azul-800/5' : ''}" data-i="${i}">
                     <div class="flex items-start gap-2">
-                        <button type="button" data-acc="abrir" class="flex-1 min-w-0 text-left"><span class="block text-sm font-semibold text-azul-950 truncate">${esc(l.n)}</span>
-                            <span class="text-xs text-gray-500 tabular-nums">${nfCant(l.cant)} × ${din(l.precio)}${l.desc ? ' − ' + din(l.desc) : ''}</span></button>
-                        <div class="flex items-center gap-1 shrink-0">
-                            <button type="button" data-acc="menos" class="size-7 rounded-lg bg-gray-100 hover:bg-gray-200 font-bold text-gray-600">−</button>
-                            <span class="w-7 text-center text-sm font-bold tabular-nums">${nfCant(l.cant)}</span>
-                            <button type="button" data-acc="mas" class="size-7 rounded-lg bg-gray-100 hover:bg-gray-200 font-bold text-gray-600">+</button>
+                        <button type="button" data-acc="abrir" class="min-w-0 flex-1 text-left"><span class="block truncate text-sm font-semibold text-azul-950">${esc(l.n)}</span>
+                            <span class="text-xs tabular-nums text-gray-500">${nfCant(l.cant)} × ${din(l.precio)}${l.desc ? ' − ' + din(l.desc) : ''}</span></button>
+                        <div class="flex shrink-0 items-center gap-1">
+                            <button type="button" data-acc="menos" class="size-8 rounded-lg bg-gray-100 font-bold text-gray-600 hover:bg-gray-200" aria-label="Una unidad menos">−</button>
+                            <span class="w-8 text-center text-sm font-bold tabular-nums">${nfCant(l.cant)}</span>
+                            <button type="button" data-acc="mas" class="size-8 rounded-lg bg-gray-100 font-bold text-gray-600 hover:bg-gray-200" aria-label="Una unidad más">+</button>
                         </div>
-                        <span class="w-24 text-right font-bold text-azul-950 tabular-nums text-sm">${din(c.total)}</span>
+                        <span class="w-24 text-right text-sm font-bold tabular-nums text-azul-950">${din(c.total)}</span>
                     </div>
-                    ${i === abierta ? `<div class="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 mt-2 text-[11px] text-gray-500">
-                        <label>Cantidad<input data-campo="cant" type="number" min="0.01" step="any" value="${l.cant}" class="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-sm"></label>
-                        <label>Precio<input data-campo="precio" ${PUEDE_PRECIO ? '' : 'disabled'} type="number" min="0" step="any" value="${l.precio}" class="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-sm"></label>
-                        <label>Descuento<input data-campo="desc" ${PUEDE_DESCUENTO ? '' : 'disabled'} type="number" min="0" step="any" value="${l.desc || ''}" class="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-sm"></label>
-                        <button type="button" data-acc="quitar" class="self-end size-9 rounded-lg text-red-500 hover:bg-red-50 flex items-center justify-center" title="Quitar"><x-icono name="trash-2" class="size-4" /></button>
+                    ${i === abierta ? `<div class="mt-2 grid grid-cols-[1fr_1fr_1fr_auto] gap-2 text-[11px] text-gray-500">
+                        <label>Cantidad<input data-campo="cant" type="number" min="0.01" step="any" value="${l.cant}" class="campo min-h-0 px-2 py-1.5"></label>
+                        <label>Precio<input data-campo="precio" ${PUEDE_PRECIO ? '' : 'disabled'} type="number" min="0" step="any" value="${l.precio}" class="campo min-h-0 px-2 py-1.5"></label>
+                        <label>Descuento<input data-campo="desc" ${PUEDE_DESCUENTO ? '' : 'disabled'} type="number" min="0" step="any" value="${l.desc || ''}" class="campo min-h-0 px-2 py-1.5"></label>
+                        <button type="button" data-acc="quitar" class="flex size-9 items-center justify-center self-end rounded-lg text-red-500 hover:bg-red-50" title="Quitar (Supr)"><x-icono name="trash-2" class="size-4" /></button>
                     </div>` : ''}
                 </li>`; }).join('');
-            const t = totales();
+            const t = totales(), unidades = venta.lineas.reduce((a, l) => a + l.cant, 0);
             $('tSub').textContent = din(t.sub); $('tDesc').textContent = t.desc ? '−' + din(t.desc) : din(0); $('tImp').textContent = din(t.imp); $('tTotal').textContent = din(t.total);
+            $('tItems').textContent = nfCant(unidades) + (unidades === 1 ? ' artículo' : ' artículos');
             $('descPct').textContent = venta.descPct ? '(' + venta.descPct + ' %)' : '';
             $('btnCobrar').disabled = !venta.lineas.length;
             $('btnEspera').disabled = $('btnCotizar').disabled = !venta.lineas.length;
-            $('mCant').textContent = venta.lineas.reduce((a, l) => a + l.cant, 0); $('mTotal').textContent = din(t.total);
+            $('mCant').textContent = nfCant(unidades); $('mTotal').textContent = din(t.total);
             const cl = $('cliente'); if (venta.cliente) { cl.value = venta.cliente.texto; cl.readOnly = true; $('quitarCliente').classList.remove('hidden'); } else { cl.readOnly = false; $('quitarCliente').classList.add('hidden'); if (document.activeElement !== cl) cl.value = venta.clienteNombre || ''; }
-            lucide.createIcons(); guardarLocal();
+            const sel = ul.querySelector(`[data-i="${abierta}"]`); if (sel) sel.scrollIntoView({ block: 'nearest' });
+            lucide.createIcons(); guardarLocal(); actualizarCantidades();
+        }
+        function cambiarCantidad(i, delta) {
+            const l = venta.lineas[i]; if (!l) return;
+            if (delta > 0) { const p = PRODUCTOS.find(x => x.id === l.id); if (p && p.s !== null && enCarrito(p.id) + delta > p.s) { aviso('Solo quedan ' + nfCant(p.s)); return; } }
+            l.cant = r2(l.cant + delta);
+            if (l.cant <= 0) { venta.lineas.splice(i, 1); abierta = Math.min(abierta, venta.lineas.length - 1); }
+            pintarCarrito();
         }
         $('lineas').addEventListener('click', e => {
             const li = e.target.closest('[data-i]'), b = e.target.closest('[data-acc]'); if (!li || !b) return;
-            const i = +li.dataset.i, l = venta.lineas[i];
-            ({ abrir: () => { abierta = abierta === i ? -1 : i; },
-               mas: () => { const p = PRODUCTOS.find(x => x.id === l.id); if (p && p.s !== null && l.cant + 1 > p.s) return; l.cant = r2(l.cant + 1); },
-               menos: () => { l.cant = r2(l.cant - 1); if (l.cant <= 0) venta.lineas.splice(i, 1); },
-               quitar: () => { venta.lineas.splice(i, 1); abierta = -1; } })[b.dataset.acc]();
-            pintarCarrito();
+            const i = +li.dataset.i;
+            ({ abrir: () => { abierta = abierta === i ? -1 : i; pintarCarrito(); },
+               mas: () => { abierta = i; cambiarCantidad(i, 1); },
+               menos: () => { abierta = i; cambiarCantidad(i, -1); },
+               quitar: () => { venta.lineas.splice(i, 1); abierta = -1; pintarCarrito(); } })[b.dataset.acc]();
         });
         $('lineas').addEventListener('change', e => {
             const inp = e.target.closest('[data-campo]'), li = e.target.closest('[data-i]'); if (!inp || !li) return;
@@ -334,11 +397,12 @@
         }
 
         $('btnVaciar').addEventListener('click', async () => { if (!venta.lineas.length) return; const r = await Swal.fire({ title: '¿Vaciar la venta?', icon: 'question', showCancelButton: true, confirmButtonText: 'Vaciar', cancelButtonText: 'No', confirmButtonColor: '#c0392b' }); if (r.isConfirmed) nuevaVenta(); });
-        $('btnDesc').addEventListener('click', async () => {
-            if(!PUEDE_DESCUENTO)return;
+        async function descuentoGeneral() {
+            if (!PUEDE_DESCUENTO || !venta.lineas.length) return;
             const r = await Swal.fire({ title: 'Descuento a toda la venta', input: 'number', inputValue: venta.descPct || '', inputAttributes: { min: 0, max: 100, step: 'any' }, inputLabel: 'Porcentaje (%)', showCancelButton: true, confirmButtonText: 'Aplicar', cancelButtonText: 'Cancelar', confirmButtonColor: '#0B3C74' });
             if (r.isConfirmed) { venta.descPct = Math.max(0, Math.min(100, +r.value || 0)); pintarCarrito(); }
-        });
+        }
+        $('btnDesc').addEventListener('click', descuentoGeneral);
 
         // ── Cliente
         let tBusca = null;
@@ -347,48 +411,60 @@
             clearTimeout(tBusca); const q = e.target.value.trim(); if (q.length < 2) { $('clientesRes').classList.add('hidden'); return; }
             tBusca = setTimeout(async () => {
                 const r = await fetch(URL_CLIENTES + '?q=' + encodeURIComponent(q), { headers: { Accept: 'application/json' } }); const lista = await r.json().catch(() => []);
-                $('clientesRes').innerHTML = (lista.length ? lista.map(c => `<button type="button" data-id="${c.id}" class="block w-full text-left px-3 py-2 text-sm hover:bg-gray-50">${esc(c.texto)}</button>`).join('') : '') +
-                    `<div class="px-3 py-2 text-[11px] text-gray-400 border-t">O deje el nombre escrito: sale así en el comprobante.</div>`;
+                $('clientesRes').innerHTML = (lista.length ? lista.map(c => `<button type="button" data-id="${c.id}" class="block w-full px-3 py-2 text-left text-sm hover:bg-gray-50">${esc(c.texto)}</button>`).join('') : '') +
+                    `<div class="border-t px-3 py-2 text-[11px] text-gray-400">O deje el nombre escrito: sale así en el comprobante.</div>`;
                 $('clientesRes').classList.remove('hidden');
             }, 250);
         });
-        $('clientesRes').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (!b) return; venta.cliente = { id: +b.dataset.id, texto: b.textContent }; venta.clienteNombre = ''; $('clientesRes').classList.add('hidden'); pintarCarrito(); });
+        $('clientesRes').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (!b) return; venta.cliente = { id: +b.dataset.id, texto: b.textContent }; venta.clienteNombre = ''; $('clientesRes').classList.add('hidden'); pintarCarrito(); $('buscar').focus(); });
         $('quitarCliente').addEventListener('click', () => { venta.cliente = null; venta.clienteNombre = ''; $('cliente').value = ''; pintarCarrito(); });
         document.addEventListener('click', e => { if (!e.target.closest('#clientesRes') && e.target.id !== 'cliente') $('clientesRes').classList.add('hidden'); });
 
         // ── Cobro
-        let pagos = [], metodo = 'efectivo', ultima = null;
+        let pagos = [], metodo = 'efectivo', ultima = null, montoTocado = false;
+        try { ultima = JSON.parse(localStorage.getItem(CLAVE_ULTIMA)); } catch (e) {}
         const nombreMetodo = k => (CFG.metodos.find(m => m.clave === k) || { nombre: k }).nombre;
         function abrirCobro() {
             if (!venta.lineas.length || $('btnCobrar').disabled) return;
             pagos = []; metodo = 'efectivo'; $('pasoPago').classList.remove('hidden'); $('pasoListo').classList.add('hidden');
             $('modalCobro').classList.remove('hidden'); $('notas').value = '';
-            pintarCobro(true);
+            pintarCobro(true); $('monto').focus(); $('monto').select();
         }
         function falta() { return r2(totales().total - pagos.reduce((a, p) => a + p.monto, 0)); }
         function pintarCobro(reiniciar) {
             const t = totales().total, f = falta();
             $('cTotal').textContent = din(t);
-            $('metodos').innerHTML = CFG.metodos.map(m => `<button type="button" data-m="${m.clave}" class="py-3 rounded-xl border-2 text-sm font-semibold ${m.clave === metodo ? 'border-azul-800 bg-blue-50 text-azul-800' : 'border-gray-200 text-gray-600'}">${esc(m.nombre)}</button>`).join('');
-            if (reiniciar) $('monto').value = f > 0 ? f : '';
+            $('metodos').innerHTML = CFG.metodos.map(m => `<button type="button" data-m="${m.clave}" class="rounded-xl border-2 py-3 text-sm font-semibold ${m.clave === metodo ? 'border-azul-800 bg-azul-800/5 text-azul-800' : 'border-gray-200 text-gray-600'}">${esc(m.nombre)}</button>`).join('');
+            if (reiniciar) { $('monto').value = f > 0 ? f : ''; montoTocado = false; }
             $('lblMonto').textContent = metodo === 'efectivo' ? 'Efectivo que entrega el cliente' : 'Monto con ' + nombreMetodo(metodo);
             $('referencia').classList.toggle('hidden', metodo === 'efectivo');
             // Botones de billetes: el exacto y los billetes que alcanzan.
             const bs = metodo === 'efectivo' && f > 0 ? [f].concat(CFG.billetes.filter(b => b >= 1).map(b => Math.ceil(f / b) * b).filter((v, i, a) => v > f && a.indexOf(v) === i).sort((a, b) => a - b).slice(0, 5)) : [];
-            $('billetes').innerHTML = bs.map((b, i) => `<button type="button" data-b="${b}" class="px-3 py-2 rounded-lg ${i === 0 ? 'bg-azul-800 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'} text-sm font-semibold tabular-nums">${i === 0 ? 'Exacto ' : ''}${din(b)}</button>`).join('');
-            $('pagosLista').innerHTML = pagos.map((p, i) => `<li class="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2 text-sm"><span>${esc(nombreMetodo(p.metodo))}${p.referencia ? ' · ' + esc(p.referencia) : ''}</span><span class="flex items-center gap-2 font-semibold tabular-nums">${din(p.monto)}<button type="button" data-quitar="${i}" class="text-gray-400 hover:text-red-600">✕</button></span></li>`).join('');
+            $('billetes').innerHTML = bs.map((b, i) => `<button type="button" data-b="${b}" class="rounded-lg px-3 py-2 text-sm font-semibold tabular-nums ${i === 0 ? 'bg-azul-800 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}">${i === 0 ? 'Exacto ' : ''}${din(b)}</button>`).join('');
+            $('teclado').classList.toggle('hidden', metodo !== 'efectivo');
+            $('pagosLista').innerHTML = pagos.map((p, i) => `<li class="flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2 text-sm"><span>${esc(nombreMetodo(p.metodo))}${p.referencia ? ' · ' + esc(p.referencia) : ''}</span><span class="flex items-center gap-2 font-semibold tabular-nums">${din(p.monto)}<button type="button" data-quitar="${i}" class="text-gray-400 hover:text-red-600" aria-label="Quitar pago">✕</button></span></li>`).join('');
             calcularCambio();
         }
         function calcularCambio() {
             const f = falta(), m = +$('monto').value || 0, resto = r2(f - m);
             const caja = $('cajaCambio');
-            if (resto > 0.004) { $('lblCambio').textContent = 'Falta'; $('cCambio').textContent = din(resto); caja.className = 'mt-4 rounded-2xl p-3 flex items-center justify-between bg-red-50 text-red-700'; }
-            else { $('lblCambio').textContent = metodo === 'efectivo' ? 'Cambio' : 'Completo'; $('cCambio').textContent = din(metodo === 'efectivo' ? -resto : 0); caja.className = 'mt-4 rounded-2xl p-3 flex items-center justify-between bg-emerald-50 text-emerald-700'; }
+            if (resto > 0.004) { $('lblCambio').textContent = 'Falta'; $('cCambio').textContent = din(resto); caja.className = 'mt-4 flex items-center justify-between rounded-2xl bg-red-50 p-3 text-red-700'; }
+            else { $('lblCambio').textContent = metodo === 'efectivo' ? 'Cambio' : 'Completo'; $('cCambio').textContent = din(metodo === 'efectivo' ? -resto : 0); caja.className = 'mt-4 flex items-center justify-between rounded-2xl bg-emerald-50 p-3 text-emerald-700'; }
             $('btnConfirmar').disabled = resto > 0.004 || (metodo !== 'efectivo' && m > f + 0.004);
         }
         $('metodos').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; metodo = b.dataset.m; pintarCobro(true); $('monto').focus(); });
-        $('billetes').addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (!b) return; $('monto').value = b.dataset.b; calcularCambio(); });
-        $('monto').addEventListener('input', calcularCambio);
+        $('billetes').addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (!b) return; $('monto').value = b.dataset.b; montoTocado = true; calcularCambio(); });
+        $('monto').addEventListener('input', () => { montoTocado = true; calcularCambio(); });
+        // Teclado en pantalla: la primera tecla reemplaza el monto sugerido, como en una caja registradora.
+        $('teclado').addEventListener('click', e => {
+            const b = e.target.closest('[data-k]'); if (!b) return;
+            const k = b.dataset.k; let v = montoTocado ? String($('monto').value || '') : '';
+            if (k === 'C') v = '';
+            else if (k === '⌫') v = String($('monto').value || '').slice(0, -1);
+            else if (k === '.') { if (!v.includes('.')) v = (v || '0') + '.'; }
+            else v = (v === '0' ? '' : v) + k;
+            $('monto').value = v; montoTocado = true; calcularCambio();
+        });
         $('btnAgregarPago').addEventListener('click', () => {
             const m = Math.min(+$('monto').value || 0, metodo === 'efectivo' ? Infinity : falta()); if (m <= 0) return;
             pagos.push({ metodo, monto: r2(m), referencia: $('referencia').value.trim() || null }); $('referencia').value = '';
@@ -414,6 +490,8 @@
                 const j = await r.json().catch(() => ({}));
                 if (!r.ok || !j.ok) { const err = j.errors ? Object.values(j.errors)[0][0] : (j.mensaje || j.message || 'No se pudo registrar.'); throw new Error(err); }
                 ultima = j;
+                try { localStorage.setItem(CLAVE_ULTIMA, JSON.stringify({ venta: { numero: j.venta.numero, total: j.venta.total }, urls: j.urls, correo: j.correo || null })); } catch (e) {}
+                pintarUltima();
                 Object.entries(j.stock || {}).forEach(([id, s]) => { const p = PRODUCTOS.find(x => x.id === +id); if (p) p.s = s; });
                 $('lNumero').textContent = j.venta.numero; $('lTotal').textContent = 'Total ' + j.venta.total;
                 $('lCambio').textContent = j.venta.cambioTxt; $('lCambioCaja').classList.toggle('hidden', !(j.venta.cambio > 0));
@@ -426,7 +504,20 @@
         });
 
         // ── Después de la venta
-        $('btnImprimir').addEventListener('click', () => { const f = $('impresion'); f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { window.open(ultima.urls.tiquete, '_blank'); } }; f.src = ultima.urls.tiquete; });
+        function imprimir(url) {
+            if (!url) return;
+            const f = $('impresion');
+            f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { window.open(url, '_blank'); } };
+            f.src = url;
+        }
+        function pintarUltima() {
+            const hay = !!(ultima && ultima.urls);
+            $('ultimaVenta').classList.toggle('hidden', !hay);
+            if (hay) { $('uNumero').textContent = ultima.venta.numero; $('uTotal').textContent = ultima.venta.total; }
+        }
+        const reimprimir = () => imprimir(ultima && ultima.urls.tiquete);
+        $('btnImprimir').addEventListener('click', reimprimir);
+        $('btnReimprimir').addEventListener('click', reimprimir);
         $('btnWhats').addEventListener('click', async () => {
             jzMostrarCargando('Preparando el comprobante…');
             try {
@@ -447,17 +538,54 @@
         $('btnNueva').addEventListener('click', nuevaVenta);
         $('btnCobrar').addEventListener('click', abrirCobro);
 
-        // ── Teclado
+        // ── Modo terminal
+        function pintarTerminal() {
+            const on = document.documentElement.classList.contains('pos-terminal');
+            $('lblTerminal').textContent = on ? 'Salir de modo terminal' : 'Modo terminal';
+        }
+        $('btnTerminal').addEventListener('click', () => {
+            const on = document.documentElement.classList.toggle('pos-terminal');
+            try { localStorage.setItem('pos-terminal', on ? '1' : '0'); } catch (e) {}
+            pintarTerminal(); $('buscar').focus();
+        });
+
+        // ── Atajos
+        const ATAJOS = [
+            ['F1', 'Ver esta ayuda'], ['F2', 'Buscar o escanear'], ['F4', 'Elegir cliente'], ['F6', 'Descuento a toda la venta'],
+            ['F7', 'Poner la venta en espera'], ['F8', 'Artículo que no está en la lista'], ['F9', 'Cobrar'], ['F10', 'Reimprimir la última venta'],
+            ['+ / −', 'Sumar o restar una unidad a la línea marcada'], ['Supr', 'Quitar la línea marcada'],
+            ['3*código', 'Agregar 3 unidades de una vez'], ['Enter', 'Confirmar el cobro'], ['Esc', 'Cerrar el cobro o empezar otra venta'],
+        ];
+        function mostrarAtajos() {
+            Swal.fire({ title: 'Atajos de teclado', confirmButtonText: 'Entendido', confirmButtonColor: '#0B3C74',
+                html: '<table class="pos-atajos"><tbody>' + ATAJOS.map(([k, t]) => `<tr><td><kbd>${esc(k)}</kbd></td><td>${esc(t)}</td></tr>`).join('') + '</tbody></table>' });
+        }
+        $('btnAtajos').addEventListener('click', mostrarAtajos);
+
         document.addEventListener('keydown', e => {
             const modal = !$('modalCobro').classList.contains('hidden'), listo = !$('pasoListo').classList.contains('hidden');
             if (document.querySelector('.swal2-popup:not(.swal2-toast)')) return; // un aviso pequeño no bloquea el teclado
-            if (e.key === 'F2') { e.preventDefault(); $('buscar').focus(); }
-            else if (e.key === 'F9' || (e.ctrlKey && e.key === 'Enter')) { e.preventDefault(); if (!modal) abrirCobro(); }
-            else if (e.key === 'Escape' && modal) { e.preventDefault(); listo ? nuevaVenta() : $('modalCobro').classList.add('hidden'); }
-            else if (e.key === 'Enter' && modal && !listo && e.target.id !== 'referencia' && e.target.id !== 'notas') { e.preventDefault(); $('btnConfirmar').click(); }
+            const escribiendo = e.target.matches('input, textarea, select') && e.target.id !== 'buscar';
+            const enBuscador = e.target.id === 'buscar';
+            const teclas = {
+                F1: mostrarAtajos, F2: () => $('buscar').focus(), F4: () => { if (!venta.cliente) $('cliente').focus(); },
+                F6: descuentoGeneral, F7: () => guardarPendiente('espera'), F8: articuloLibre, F10: reimprimir,
+            };
+            if (teclas[e.key] && !modal) { e.preventDefault(); teclas[e.key](); return; }
+            if (e.key === 'F10' && modal && listo) { e.preventDefault(); reimprimir(); return; }
+            if (e.key === 'F9' || (e.ctrlKey && e.key === 'Enter')) { e.preventDefault(); if (!modal) abrirCobro(); return; }
+            if (e.key === 'Escape' && modal) { e.preventDefault(); listo ? nuevaVenta() : $('modalCobro').classList.add('hidden'); return; }
+            if (e.key === 'Enter' && modal && !listo && e.target.id !== 'referencia' && e.target.id !== 'notas') { e.preventDefault(); $('btnConfirmar').click(); return; }
+            // Sumar, restar o quitar en la línea marcada (o la última), sin interferir al escribir.
+            if (modal || escribiendo || !venta.lineas.length) return;
+            const vacio = !enBuscador || !$('buscar').value;
+            const i = abierta >= 0 ? abierta : venta.lineas.length - 1;
+            if ((e.key === '+' || e.key === 'Add') && vacio) { e.preventDefault(); abierta = i; cambiarCantidad(i, 1); }
+            else if ((e.key === '-' || e.key === 'Subtract') && vacio) { e.preventDefault(); abierta = i; cambiarCantidad(i, -1); }
+            else if (e.key === 'Delete' && vacio) { e.preventDefault(); venta.lineas.splice(i, 1); abierta = -1; pintarCarrito(); }
         });
 
-        pintarProductos(); pintarCarrito(); $('buscar').focus();
+        pintarProductos(); pintarCarrito(); pintarUltima(); pintarTerminal(); $('buscar').focus();
         retomarPendiente();
     })();
     </script>

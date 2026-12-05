@@ -388,3 +388,32 @@
 .dark .label-campo,.dark .btn-sec,.dark .doc-btn,.dark .form-grid>label,.dark .toolbar>label,.dark .permission-group summary,.dark .doc-kicker,.dark .doc-tab[aria-pressed=true],.dark .doc-field,.dark .doc-upload-zone>svg,.dark .cv-card-tag,.dark .cv-card-action,.dark .gestion-more summary,.dark .gestion-link,.dark .editor-options>summary,.dark .module-toolbar a[aria-current=page],.dark .post-nav a[aria-current=page],.dark .post-palette:has(input:checked),.dark .post-choice-row input:checked+span,.dark #video-porcentaje,.dark .video-etapas li[data-fase=actual]{color:#7fb0e8}
 .dark .tt-app,.dark .au-app{--tt-accent:#7fb0e8}
 }
+
+/* Terminal del cajero (POS). */
+@layer components{
+.pos-barra{@apply panel mb-4 flex flex-wrap items-center justify-between gap-3 py-3}
+.pos-barra-negocio strong{@apply block text-base font-semibold text-azul-950}
+.pos-barra-negocio small{@apply text-xs text-gray-500}
+.pos-ultima{@apply flex flex-wrap items-center gap-2 rounded-xl bg-azul-800/5 px-3 py-1.5 text-sm text-azul-950}
+.pos-prod{@apply relative flex min-h-[96px] flex-col justify-between overflow-hidden rounded-xl border border-gray-200 bg-white p-3 pt-4 text-left transition hover:border-azul-800 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-azul-800}
+.pos-prod::before{content:'';position:absolute;inset:0 0 auto 0;height:4px;background:var(--cat,transparent)}
+.pos-prod-cant{@apply absolute right-2 top-2.5 flex h-6 min-w-[24px] items-center justify-center rounded-full bg-oro-500 px-1.5 text-xs font-bold text-azul-950 shadow-sm}
+.pos-insignia{@apply rounded px-1.5 py-0.5 text-[11px] font-semibold}
+.pos-total{@apply flex items-end justify-between gap-3 rounded-xl bg-azul-950 px-4 py-3 text-white}
+.pos-total strong{@apply text-3xl font-black tabular-nums leading-none}
+.pos-total small{@apply block text-xs text-white/70}
+.pos-teclado{@apply mt-3 grid grid-cols-4 gap-2}
+.pos-teclado button{@apply h-12 rounded-xl bg-gray-100 text-lg font-bold text-azul-950 transition hover:bg-gray-200 active:scale-95}
+.pos-atajos{@apply w-full text-left text-sm}
+.pos-atajos kbd{@apply inline-block min-w-[32px] rounded-md border border-gray-300 bg-gray-50 px-1.5 py-0.5 text-center font-mono text-xs font-semibold text-azul-950 shadow-sm}
+.pos-atajos td{@apply border-b border-gray-100 py-1.5 pr-3 align-top}
+.dark .pos-prod{@apply border-gray-700 bg-gray-800}
+.dark .pos-teclado button{@apply bg-gray-700 text-gray-100 hover:bg-gray-600}
+.dark .pos-ultima{@apply bg-gray-700 text-gray-100}
+.dark .pos-barra-negocio strong{color:#eef3fb}
+.dark .pos-total{@apply bg-black/40 ring-1 ring-gray-700}
+}
+/* Modo terminal: la caja ocupa toda la pantalla, sin menú lateral ni barra superior. */
+html.pos-terminal #appSidebar,html.pos-terminal .app-topbar,html.pos-terminal footer{display:none!important}
+html.pos-terminal #appMain{padding:12px!important}
+@media(min-width:1024px){html.pos-terminal .pos-workspace{height:calc(100vh - 96px)!important}}
