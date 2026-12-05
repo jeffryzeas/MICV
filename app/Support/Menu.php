@@ -166,6 +166,7 @@ class Menu
                 "icon" => "shopping-cart",
                 "label" => "Punto de venta",
                 "hijos" => [
+                    ['id' => 'pos-panel', 'url' => route('pos.panel'), 'icon' => 'layout-dashboard', 'label' => 'Panel de ventas'],
                     [
                         "id" => "pos-vender",
                         "url" => route("pos.vender"),
@@ -383,6 +384,7 @@ class Menu
             "pos-compras" => "pos.compras",
             "pos-proveedores" => "pos.proveedores",
             "pos-reportes" => "pos.reportes",
+            "pos-panel" => "pos.reportes",
             "pos-config" => "pos.config",
         ];
         foreach ($items as &$item) {

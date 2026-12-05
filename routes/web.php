@@ -685,6 +685,7 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
                         $P . "CompraController",
                         "anular",
                     ])->name("compras.anular");
+                    Route::get("panel", [$P . "PanelController", "index"])->name("panel");
                     Route::get("reportes", [
                         $P . "ReporteController",
                         "index",

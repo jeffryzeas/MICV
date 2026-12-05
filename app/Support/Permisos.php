@@ -162,6 +162,7 @@ class Permisos
                 "pos.compras" => "pos.compras",
                 "pos.proveedores" => "pos.proveedores",
                 "pos.reportes" => "pos.reportes",
+                "pos.panel" => "pos.reportes",
                 "pos.config" => "pos.config",
                 "marca." => "marca",
             ]

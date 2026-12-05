@@ -28,7 +28,8 @@ class VenderController extends PosBase
         $productos = PosProducto::where('cyber_id', $c['cyberPos']->id)->where('activo', true)->orderByDesc('favorito')->orderBy('nombre')->get()
             ->map(fn ($p) => [
                 'foto' => $p->fotoUrl(), 'id' => $p->id, 'n' => $p->nombre, 'c' => $p->codigo, 'p' => (float) $p->precio, 't' => $p->tipo, 'cat' => $p->categoria_id,
-                's' => $p->controla_stock ? (float) $p->stock : null, 'u' => $p->unidad, 'f' => $p->favorito, 'tasa' => $p->tasa($cfg),
+                's' => $p->controla_stock ? (float) $p->stock : null, 'min' => $p->controla_stock ? (float) $p->stock_minimo : null,
+                'u' => $p->unidad, 'f' => $p->favorito, 'tasa' => $p->tasa($cfg),
             ]);
         $cliente = null;
         if ($request->filled('cliente')) {
