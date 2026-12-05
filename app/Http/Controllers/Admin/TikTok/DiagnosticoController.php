@@ -18,6 +18,7 @@ class DiagnosticoController extends Controller
         $this->admin($r);$r->validate(['usuario'=>'required|string|regex:/^[a-z0-9_.]{2,24}$/D']);$usuario=$r->input('usuario');
         abort_unless(in_array($usuario,[$cuenta->usuario,...$cuenta->salasPublicas()],true),422);
         return response()->stream(function()use($diagnostico,$usuario){
+            @set_time_limit(150);
             try{foreach($diagnostico->eventos($usuario)as$e){echo json_encode($e,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE),"\n";if(ob_get_level()>0)@ob_flush();flush();}}
             catch(\Throwable){echo json_encode(['v'=>1,'tipo'=>'fallo','mensaje'=>'No se pudo completar el diagnóstico. Revise Python, las dependencias y el registro del servidor.']),"\n";}
 

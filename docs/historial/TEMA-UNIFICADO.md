@@ -109,3 +109,15 @@ publicaba la sala en vivo (status 2); la información de la sala respondía `sta
   (`metadatos_negados`) con una explicación clara.
 - Prueba con las respuestas reales: falla con el código anterior y conecta con el nuevo.
 - Verificación: 371 pruebas de Laravel y 84 del capturador en verde.
+
+---
+
+# 2026.12-tema-unificado.5 — El diagnóstico prueba el chat
+
+- Nuevo paso 5, **Prueba del chat en vivo**: si la API publica una sala en vivo, el diagnóstico abre el chat
+  público unos 12 segundos con la misma secuencia del capturador (comprobación de LIVE y, si no responde,
+  conexión directa). Indica si conectó, cuántos comentarios llegaron y, si falla, el motivo: firma limitada,
+  firma fallida, acceso restringido o chat rechazado. Solo cuenta eventos; no guarda ningún comentario.
+- El límite del servicio de firma (`SignAPIError` con motivo `RATE_LIMIT`) se trata como límite: el capturador
+  respeta la espera en vez de reintentar.
+- Tiempo máximo del diagnóstico ampliado a 120 s.

@@ -24,7 +24,7 @@ class DiagnosticoTest(unittest.TestCase):
         self.assertNotIn('SECRETO',json.dumps(m.sanear(d)))
     def test_html_no_ejecuta_ni_muestra_scripts_ni_atributos(self):
         d=m.analizar(r(text='<html><script>token="SECRET"</script><h1 onclick="SECRET">Please wait...</h1></html>'),'demo')
-        self.assertEqual(d['resultado'],'html_sin_perfil');self.assertEqual(d['http'],200);self.assertIn('Please wait',d['texto_html']);self.assertNotIn('SECRET',json.dumps(d));self.assertIn('linea',d['error_json']);self.assertEqual(len(d['sha256_respuesta']),64)
+        self.assertEqual(d['resultado'],'pagina_antibot');self.assertEqual(d['http'],200);self.assertIn('Please wait',d['texto_html']);self.assertNotIn('SECRET',json.dumps(d));self.assertIn('linea',d['error_json']);self.assertEqual(len(d['sha256_respuesta']),64)
     def test_cabeceras_sensibles_no_se_exportan(self):
         response=r({'data':{}});response.headers['Set-Cookie']='SECRET';response.headers['Authorization']='SECRET';self.assertNotIn('SECRET',json.dumps(m.analizar(response,'demo')))
     def test_sala_antigua_no_se_presenta_como_chat_actual(self):
@@ -59,5 +59,64 @@ class DiagnosticoTest(unittest.TestCase):
         out=io.StringIO()
         with patch('TikTokLive.TikTokLiveClient',Client),redirect_stdout(out):asyncio.run(m.diagnosticar('demo'))
         self.assertEqual([v.kwargs['base_params']for v in Client.instance.web.get.call_args_list],[False,False,True,True]);self.assertNotIn('SECRET',out.getvalue())
+
+
+class PruebaChatTest(unittest.TestCase):
+    """Paso 5 del diagnóstico: abre el chat unos segundos, solo cuenta eventos."""
+
+    def _cliente(self, fallos):
+        from TikTokLive.events import ConnectEvent, CommentEvent
+        intentos = []
+
+        class Client:
+            def __init__(self, **kwargs):
+                self.handlers = {}
+                self.web = S(close=AsyncMock())
+
+            def on(self, ev):
+                def reg(f):
+                    self.handlers[ev] = f
+                    return f
+                return reg
+
+            async def start(self, **kwargs):
+                intentos.append(kwargs)
+                fallo = fallos.pop(0) if fallos else None
+                if fallo:
+                    raise fallo
+                await self.handlers[ConnectEvent](S(room_id=kwargs['room_id']))
+                for _ in range(2):
+                    await self.handlers[CommentEvent](S(content='SECRETO'))
+
+            async def disconnect(self):
+                pass
+
+        return Client, intentos
+
+    def _correr(self, fallos):
+        Client, intentos = self._cliente(fallos)
+        with patch('TikTokLive.TikTokLiveClient', Client):
+            d = asyncio.run(m.prueba_chat('yaneysitacruz', '7715576293022714631', [], segundos=0))
+        return d, intentos
+
+    def test_chat_conectado_cuenta_comentarios_sin_guardar_texto(self):
+        d, intentos = self._correr([])
+        self.assertEqual(d['resultado'], 'chat_conectado')
+        self.assertEqual(d['comentarios_recibidos'], 2)
+        self.assertEqual(d['comprobacion_live'], 'confirmada')
+        self.assertNotIn('SECRETO', json.dumps(d))
+
+    def test_comprobacion_sin_respuesta_prueba_conexion_directa(self):
+        from TikTokLive.client.web.routes.fetch_is_live import MissingRoomIdInResponse
+        d, intentos = self._correr([MissingRoomIdInResponse('detectado')])
+        self.assertEqual(d['resultado'], 'chat_conectado')
+        self.assertEqual([i['fetch_live_check'] for i in intentos], [True, False])
+        self.assertEqual(d['comprobacion_live'], 'sin_respuesta_conexion_directa')
+
+    def test_fallo_de_firma_se_explica(self):
+        from TikTokLive.client.errors import SignAPIError
+        d, _ = self._correr([SignAPIError(SignAPIError.ErrorReason.CONNECT_ERROR, 'x')])
+        self.assertEqual(d['resultado'], 'firma_fallida')
+        self.assertIn('TIKTOK_SIGN_API_KEY', d['mensaje'])
 
 if __name__=='__main__':unittest.main()

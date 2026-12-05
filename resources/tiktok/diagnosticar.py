@@ -101,17 +101,90 @@ def analizar(respuesta, usuario):
 def emitir(tipo,**d):
     print(json.dumps({'v':1,'tipo':tipo,'utc':datetime.now(timezone.utc).isoformat(),**d},ensure_ascii=True,allow_nan=False),flush=True)
 
+async def prueba_chat(usuario, sala, proxies, segundos=12):
+    """Abre el chat público unos segundos, igual que el capturador. Solo cuenta eventos: no guarda contenido."""
+    from TikTokLive import TikTokLiveClient
+    from TikTokLive.events import ConnectEvent, CommentEvent, RoomUserSeqEvent
+    import httpx
+    opciones = {'web_proxy': httpx.Proxy(proxies[0]), 'ws_proxy': httpx.Proxy(proxies[0])} if proxies else {}
+    estado = {'conectado': False, 'comentarios': 0, 'espectadores': None}
+    listo = asyncio.Event()
+    resultado = {'sala': str(sala), 'comprobacion_live': 'no_realizada', 'conectado': False, 'comentarios_recibidos': 0}
+    for comprobar in (True, False):
+        client = TikTokLiveClient(unique_id=usuario, **opciones)
+
+        @client.on(ConnectEvent)
+        async def _conectado(_):
+            estado['conectado'] = True; listo.set()
+
+        @client.on(CommentEvent)
+        async def _comentario(_):
+            estado['comentarios'] += 1
+
+        @client.on(RoomUserSeqEvent)
+        async def _audiencia(ev):
+            estado['espectadores'] = int(getattr(ev, 'total', 0) or 0)
+
+        try:
+            await asyncio.wait_for(client.start(room_id=int(sala), fetch_live_check=comprobar, fetch_room_info=False, process_connect_events=True), 12)
+            resultado['comprobacion_live'] = 'confirmada' if comprobar else 'sin_respuesta_conexion_directa'
+            try:
+                await asyncio.wait_for(listo.wait(), 6)
+            except asyncio.TimeoutError:
+                pass
+            fin = time.monotonic() + segundos
+            while time.monotonic() < fin and estado['comentarios'] < 5:
+                await asyncio.sleep(0.5)
+            break
+        except Exception as exc:
+            nombre = type(exc).__name__
+            nombre = nombre if re.fullmatch(r'[A-Za-z0-9_]{1,80}', nombre) else 'Exception'
+            if comprobar and nombre in ('MissingRoomIdInResponse', 'JSONDecodeError', 'KeyError', 'IndexError'):
+                resultado['comprobacion_live'] = 'sin_respuesta'
+                continue
+            resultado['error'] = {'clase': nombre, 'http': getattr(getattr(exc, 'response', None), 'status_code', None), 'motivo': getattr(getattr(exc, 'reason', None), 'name', None)}
+            break
+        finally:
+            try:
+                await client.disconnect()
+            except Exception:
+                pass
+            try:
+                await client.web.close()
+            except Exception:
+                pass
+    resultado.update(conectado=estado['conectado'], comentarios_recibidos=estado['comentarios'], espectadores=estado['espectadores'])
+    clase = (resultado.get('error') or {}).get('clase')
+    if estado['conectado']:
+        resultado['resultado'] = 'chat_conectado'
+        resultado['mensaje'] = f"El chat público conectó. Comentarios recibidos durante la prueba: {estado['comentarios']}. El capturador puede registrar este LIVE."
+    elif clase == 'UserOfflineError':
+        resultado['resultado'] = 'sin_live'; resultado['mensaje'] = 'TikTok indicó que la sala ya no está en vivo.'
+    elif clase in ('SignatureRateLimitError',) or (resultado.get('error') or {}).get('http') == 429 or (resultado.get('error') or {}).get('motivo') == 'RATE_LIMIT':
+        resultado['resultado'] = 'firma_limitada'; resultado['mensaje'] = 'El servicio de firma limitó la conexión. Configure TIKTOK_SIGN_API_KEY para evitarlo.'
+    elif clase in ('SignAPIError', 'AuthenticatedWebSocketConnectionError'):
+        resultado['resultado'] = 'firma_fallida'; resultado['mensaje'] = 'Falló la firma de la conexión al chat. Una clave de firma (TIKTOK_SIGN_API_KEY) suele resolverlo.'
+    elif clase in ('AgeRestrictedError',):
+        resultado['resultado'] = 'acceso_restringido'; resultado['mensaje'] = 'TikTok exige iniciar sesión para este LIVE (restricción de acceso).'
+    elif clase:
+        resultado['resultado'] = 'chat_rechazado'; resultado['mensaje'] = 'TikTok no entregó el chat a esta conexión. Pruebe con un proxy residencial y una clave de firma.'
+    else:
+        resultado['resultado'] = 'chat_sin_evento'; resultado['mensaje'] = 'La conexión se abrió pero TikTok no envió el evento de inicio a tiempo.'
+    return resultado
+
+
 async def diagnosticar(usuario):
     from TikTokLive import TikTokLiveClient
     from TikTokLive.client.web.web_settings import WebDefaults
     proxies=[v.strip() for v in (os.environ.get('TIKTOK_PROXY') or '').split(',') if re.fullmatch(r'https?://[^\s,]{3,500}',v.strip())]
     import httpx
     c=TikTokLiveClient(unique_id=usuario,**({'web_proxy':httpx.Proxy(proxies[0])} if proxies else {}))
-    emitir('inicio',usuario=usuario,python=platform.python_version(),tiktoklive=importlib.metadata.version('TikTokLive'),consultas=4,clave_firma=bool(os.environ.get('SIGN_API_KEY')),proxies=len(proxies),
+    emitir('inicio',usuario=usuario,python=platform.python_version(),tiktoklive=importlib.metadata.version('TikTokLive'),consultas=5,clave_firma=bool(os.environ.get('SIGN_API_KEY')),proxies=len(proxies),
            parametros_base={k:c.web.params[k]for k in ('aid','app_name','device_platform','app_language','browser_language','region')if k in c.web.params})
     consultas=[('perfil_html',f'https://www.tiktok.com/@{usuario}',{}),('live_html',f'https://www.tiktok.com/@{usuario}/live',{}),
                ('api_usuario',WebDefaults.tiktok_app_url+'/api-live/user/room/',{'uniqueId':usuario,'sourceType':54}),
                ('api_sala',WebDefaults.tiktok_webcast_url+'/room/info_by_user/',{'unique_id':usuario})]
+    sala_en_vivo=None
     try:
         for etapa,url,parametros in consultas:
             emitir('consulta',etapa=etapa,url=url,parametros=parametros);inicio=time.monotonic()
@@ -121,10 +194,23 @@ async def diagnosticar(usuario):
             except Exception as exc:
                 datos={'resultado':'error_cliente','mensaje':'La consulta no terminó. Revise la clase de error y la conectividad del VPS.','error':{'clase':type(exc).__name__}}
             emitir('respuesta',etapa=etapa,duracion_ms=round((time.monotonic()-inicio)*1000),**datos)
+            if etapa=='api_usuario' and datos.get('resultado')=='sala_publicada' and datos.get('estado_sala_declarado')==2:
+                try:
+                    u=((r.json().get('data') or {}).get('user') or {})
+                    if str(u.get('uniqueId') or '').lower()==usuario and re.fullmatch(r'[1-9][0-9]{4,39}',str(u.get('roomId') or '')):sala_en_vivo=str(u['roomId'])
+                except Exception:pass
             if datos.get('http')==429:
                 emitir('fin',interrumpido=True,mensaje='La comprobación se detuvo para respetar el límite del servidor.');return
             # Un 401/403 bloquea solo esa vía: el capturador también prueba las siguientes.
-        emitir('fin',interrumpido=False,mensaje='Comprobación terminada. No se abrió un WebSocket ni se modificó la captura.')
+        emitir('consulta',etapa='prueba_chat',url='wss://webcast (chat público)',parametros={'sala':sala_en_vivo})
+        inicio=time.monotonic()
+        if sala_en_vivo:
+            try:datos=await prueba_chat(usuario,sala_en_vivo,proxies)
+            except Exception as exc:datos={'resultado':'error_cliente','mensaje':'La prueba del chat no terminó.','error':{'clase':type(exc).__name__}}
+        else:
+            datos={'resultado':'sin_sala','mensaje':'No se probó el chat: ninguna consulta publicó una sala en vivo de esta cuenta.'}
+        emitir('respuesta',etapa='prueba_chat',duracion_ms=round((time.monotonic()-inicio)*1000),**datos)
+        emitir('fin',interrumpido=False,mensaje='Comprobación terminada, incluida una prueba del chat de unos segundos. No se guardó ningún comentario ni se modificó la captura.')
     finally:
         await c.web.close()
 

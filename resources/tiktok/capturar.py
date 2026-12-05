@@ -422,6 +422,8 @@ def es_limite(exc):
         from TikTokLive.client.errors import SignatureRateLimitError
         if isinstance(exc, SignatureRateLimitError):
             return True
+        if getattr(getattr(exc, "reason", None), "name", None) == "RATE_LIMIT":
+            return True
     except ImportError:
         pass
     return getattr(getattr(exc, "response", None), "status_code", None) == 429
@@ -454,7 +456,7 @@ def clasificar_error(exc):
     elif isinstance(exc, UserOfflineError):
         estado, codigo = "sin_live", "sin_live"
         detalle = "No se detectó una sala pública activa. Esto no descarta que participe como invitado en otra sala. El monitoreo sigue activado y volverá a comprobarlo."
-    elif isinstance(exc, SignatureRateLimitError) or http == 429:
+    elif isinstance(exc, SignatureRateLimitError) or http == 429 or es_limite(exc):
         estado, codigo, espera = "limitado", "limite_peticiones", espera_indicada(respuesta)
         detalle = "TikTok o el proveedor de firma limitaron las peticiones. El monitoreo sigue activado y respetará la espera indicada."
     elif isinstance(exc, WebcastBlockedError) or http in (401, 403):

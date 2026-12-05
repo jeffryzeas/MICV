@@ -223,5 +223,59 @@ class Refuerzo2Test(unittest.TestCase):
             self.assertEqual(m.opciones_proxy({'intento': 0}), {})
 
 
+class CasoYaneysitacruzTest(unittest.TestCase):
+    """Respuestas reales del diagnóstico del 2026-12-04: HTML 'Please wait', API con sala en vivo, 4003110 sin aviso."""
+
+    def test_metadatos_negados_sin_aviso_no_bloquean_el_chat(self):
+        from types import SimpleNamespace as S
+        negado = {'data': {'prompts': ''}, 'extra': {'now': 1796428541258}, 'status_code': 4003110}
+        perfil = {'data': {'user': {'uniqueId': 'yaneysitacruz', 'roomId': '7715576293022714631', 'status': 2},
+                           'liveRoom': {'status': 2}}, 'statusCode': 0}
+
+        async def get(url=None, **kwargs):
+            if 'webcast' in url:
+                return httpx.Response(200, json=negado, request=httpx.Request('GET', url))
+            return respuesta(200, url, '<html><body>Please wait...</body></html>')
+
+        async def run():
+            listo = asyncio.Event()
+            web = S(params={}, get=get)
+            web.fetch_room_info = m.InfoSalaParaChat(web)
+            llamadas = []
+
+            class Client:
+                def __init__(self):
+                    self.web = web
+
+                async def connect(self, **kwargs):
+                    llamadas.append(kwargs)
+                    if not kwargs.get('room_id'):
+                        raise ValueError('Please wait')         # el SDK no lee el HTML anti-bot
+                    web.params['room_id'] = str(kwargs['room_id'])
+                    if kwargs.get('fetch_room_info'):
+                        await web.fetch_room_info()             # antes: AgeRestrictedError aquí
+                    listo.set()
+
+            c = Client()
+            with patch('TikTokLive.client.web.routes.fetch_room_id_api.FetchRoomIdAPIRoute.fetch_user_room_data', new=AsyncMock(return_value=perfil)), redirect_stdout(io.StringIO()):
+                await m.conectar_con_comprobacion(c, listo, 'yaneysitacruz')
+            self.assertTrue(listo.is_set())
+            self.assertEqual(llamadas[-1]['room_id'], 7715576293022714631)
+
+        asyncio.run(run())
+
+    def test_un_aviso_de_restriccion_real_se_sigue_respetando(self):
+        from types import SimpleNamespace as S
+        from TikTokLive.client.errors import AgeRestrictedError
+        restringido = {'data': {'prompts': 'Este LIVE puede no ser apto para menores'}, 'status_code': 4003110}
+
+        async def run():
+            web = S(params={'room_id': '7715576293022714631'}, get=AsyncMock(return_value=httpx.Response(200, json=restringido, request=httpx.Request('GET', 'https://webcast.tiktok.com/x'))))
+            with self.assertRaises(AgeRestrictedError):
+                await m.InfoSalaParaChat(web)()
+
+        asyncio.run(run())
+
+
 if __name__ == '__main__':
     unittest.main()
