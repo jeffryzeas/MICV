@@ -42,6 +42,8 @@ class PosCaja extends Model
         $cambio = (float) (clone $ventas)->sum('cambio');
         $ingresos = (float) $this->movimientos()->where('tipo', 'ingreso')->sum('monto');
         $retiros = (float) $this->movimientos()->where('tipo', 'retiro')->sum('monto');
+        $abonos = (float) $this->movimientos()->where('tipo', 'abono')->sum('monto');
+        $devoluciones = (float) $this->movimientos()->where('tipo', 'devolucion')->sum('monto');
         $efectivoVentas = ($porMetodo['efectivo'] ?? 0) - $cambio;
         return [
             'ventas' => $ids->count(),
@@ -51,7 +53,9 @@ class PosCaja extends Model
             'por_metodo' => array_merge($porMetodo, ['efectivo' => $efectivoVentas]),
             'ingresos' => $ingresos,
             'retiros' => $retiros,
-            'esperado' => round((float) $this->monto_inicial + $efectivoVentas + $ingresos - $retiros, 2),
+            'abonos' => $abonos,
+            'devoluciones' => $devoluciones,
+            'esperado' => round((float) $this->monto_inicial + $efectivoVentas + $ingresos + $abonos - $retiros - $devoluciones, 2),
         ];
     }
 }

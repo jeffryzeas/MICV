@@ -53,7 +53,7 @@
                     <input id="cliente" type="text" autocomplete="off" placeholder="Buscar nombre o documento" class="campo pl-10 pr-10">
                     <button type="button" id="quitarCliente" class="absolute right-2 top-1/2 hidden -translate-y-1/2 rounded-lg p-1 text-gray-400 hover:text-red-600" aria-label="Quitar cliente"><x-icono name="x" class="size-4" /></button>
                 </div>
-                <p class="pos-cliente-ayuda mt-1 text-xs text-gray-500">Sin seleccionar: Cliente general</p>
+                <p id="clienteAyuda" class="pos-cliente-ayuda mt-1 text-xs text-gray-500">Sin seleccionar: Cliente general</p>
                 <div id="clientesRes" class="absolute left-2 right-2 top-full z-20 hidden max-h-64 overflow-y-auto rounded-xl bg-white shadow-lg ring-1 ring-gray-200"></div>
             </div>
             <ul id="lineas" class="min-h-[96px] flex-1 divide-y divide-gray-100 overflow-y-auto"></ul>
@@ -144,6 +144,9 @@
         const COLORES = @json($categorias->pluck('color', 'id'));
         const URL_VENTA = @json(route('pos.ventas.guardar')), URL_CLIENTES = @json(route('cartas.buscar'));
         const URL_PENDIENTES = @json(route('pos.pendientes.guardar'));
+        const URL_SALDO = @json(route('pos.cuentas.saldo'));
+        const PUEDE_CREDITO = @json(auth()->user()->tienePermiso('pos.credito'));
+        let cuentaCliente = null; // saldo y crédito disponible del cliente elegido
         const PENDIENTE_PRE = {{ Illuminate\Support\Js::from($pendientePre) }};
         const token = document.querySelector('meta[name=csrf-token]').content;
         const $ = id => document.getElementById(id);
@@ -297,6 +300,7 @@
             $('btnEspera').disabled = $('btnCotizar').disabled = !venta.lineas.length;
             $('mCant').textContent = nfCant(unidades); $('mTotal').textContent = din(t.total);
             const cl = $('cliente'); if (venta.cliente) { cl.value = venta.cliente.texto; cl.readOnly = true; $('quitarCliente').classList.remove('hidden'); } else { cl.readOnly = false; $('quitarCliente').classList.add('hidden'); if (document.activeElement !== cl) cl.value = venta.clienteNombre || ''; }
+            pintarCuentaCliente();
             const sel = ul.querySelector(`[data-i="${abierta}"]`); if (sel) sel.scrollIntoView({ block: 'nearest' });
             lucide.createIcons(); guardarLocal(); actualizarCantidades();
         }
@@ -400,6 +404,28 @@
         $('btnDesc').addEventListener('click', descuentoGeneral);
 
         // ── Cliente
+        function pintarCuentaCliente() {
+            const p = $('clienteAyuda');
+            p.className = 'pos-cliente-ayuda mt-1 text-xs text-gray-500';
+            if (!venta.cliente) { p.textContent = 'Sin seleccionar: Cliente general'; return; }
+            const c = cuentaCliente && cuentaCliente.id === venta.cliente.id ? cuentaCliente.cuenta : null;
+            if (!c) { p.textContent = CFG.credito && PUEDE_CREDITO ? 'Sin deudas. Puede comprar a crédito.' : 'Cliente registrado.'; return; }
+            if (!c.activo) { p.textContent = 'Crédito suspendido para este cliente.'; p.classList.add('text-amber-700'); return; }
+            if (c.saldo > 0) { p.textContent = 'Debe ' + c.saldo_txt + ' · disponible ' + c.disponible_txt; p.classList.add('font-semibold', 'text-red-700'); }
+            else if (c.saldo < 0) { p.textContent = 'Saldo a favor ' + c.saldo_txt; p.classList.add('font-semibold', 'text-emerald-700'); }
+            else p.textContent = 'Al día · disponible ' + c.disponible_txt;
+        }
+        async function cargarCuentaCliente() {
+            if (!venta.cliente || !(CFG.credito || PUEDE_CREDITO)) { cuentaCliente = null; pintarCuentaCliente(); return; }
+            const id = venta.cliente.id;
+            try {
+                const r = await fetch(URL_SALDO + '?cliente_id=' + id, { headers: { Accept: 'application/json' } });
+                if (!r.ok) return;
+                const j = await r.json();
+                cuentaCliente = { id, cuenta: j.cuenta, limiteNuevo: j.limite_nuevo };
+                pintarCuentaCliente();
+            } catch (e) { /* sin conexión: se valida igual al cobrar */ }
+        }
         let tBusca = null;
         $('cliente').addEventListener('input', e => {
             venta.clienteNombre = e.target.value; guardarLocal();
@@ -411,14 +437,21 @@
                 $('clientesRes').classList.remove('hidden');
             }, 250);
         });
-        $('clientesRes').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (!b) return; venta.cliente = { id: +b.dataset.id, texto: b.textContent }; venta.clienteNombre = ''; $('clientesRes').classList.add('hidden'); pintarCarrito(); $('buscar').focus(); });
-        $('quitarCliente').addEventListener('click', () => { venta.cliente = null; venta.clienteNombre = ''; $('cliente').value = ''; pintarCarrito(); });
+        $('clientesRes').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (!b) return; venta.cliente = { id: +b.dataset.id, texto: b.textContent }; venta.clienteNombre = ''; $('clientesRes').classList.add('hidden'); cuentaCliente = null; pintarCarrito(); cargarCuentaCliente(); $('buscar').focus(); });
+        $('quitarCliente').addEventListener('click', () => { venta.cliente = null; venta.clienteNombre = ''; cuentaCliente = null; $('cliente').value = ''; pintarCarrito(); });
         document.addEventListener('click', e => { if (!e.target.closest('#clientesRes') && e.target.id !== 'cliente') $('clientesRes').classList.add('hidden'); });
 
         // ── Cobro
         let pagos = [], metodo = 'efectivo', ultima = null;
         try { ultima = JSON.parse(localStorage.getItem(CLAVE_ULTIMA)); } catch (e) {}
-        const nombreMetodo = k => (CFG.metodos.find(m => m.clave === k) || { nombre: k }).nombre;
+        // Crédito aparece solo con un cliente registrado, si está activo y el cajero tiene permiso.
+        const metodosCobro = () => CFG.metodos.concat(CFG.credito && PUEDE_CREDITO && venta.cliente && !(cuentaCliente?.cuenta && !cuentaCliente.cuenta.activo) ? [{ clave: 'credito', nombre: 'Crédito (fiado)' }] : []);
+        const nombreMetodo = k => (metodosCobro().find(m => m.clave === k) || { nombre: k === 'credito' ? 'Crédito' : k }).nombre;
+        function creditoDisponible() {
+            const c = cuentaCliente?.cuenta;
+            if (c) return c.disponible;              // null = sin límite
+            return cuentaCliente ? cuentaCliente.limiteNuevo : null;
+        }
         function abrirCobro() {
             if (!venta.lineas.length || $('btnCobrar').disabled) return;
             pagos = []; metodo = 'efectivo'; $('pasoPago').classList.remove('hidden'); $('pasoListo').classList.add('hidden');
@@ -429,10 +462,17 @@
         function pintarCobro(reiniciar) {
             const t = totales().total, f = falta();
             $('cTotal').textContent = din(t);
-            $('metodos').innerHTML = CFG.metodos.map(m => `<button type="button" data-m="${m.clave}" class="rounded-xl border-2 py-3 text-sm font-semibold ${m.clave === metodo ? 'border-azul-800 bg-azul-800/5 text-azul-800' : 'border-gray-200 text-gray-600'}">${esc(m.nombre)}</button>`).join('');
-            if (reiniciar) $('monto').value = f > 0 ? f : '';
-            $('lblMonto').textContent = metodo === 'efectivo' ? 'Efectivo que entrega el cliente' : 'Monto con ' + nombreMetodo(metodo);
-            $('referencia').classList.toggle('hidden', metodo === 'efectivo');
+            $('metodos').innerHTML = metodosCobro().map(m => `<button type="button" data-m="${m.clave}" class="rounded-xl border-2 py-3 text-sm font-semibold ${m.clave === metodo ? 'border-azul-800 bg-azul-800/5 text-azul-800' : 'border-gray-200 text-gray-600'}">${esc(m.nombre)}</button>`).join('');
+            if (reiniciar) {
+                let sugerido = f > 0 ? f : 0;
+                if (metodo === 'credito') { const d = creditoDisponible(); if (d !== null && d !== undefined) sugerido = Math.min(sugerido, Math.max(0, d)); }
+                $('monto').value = sugerido > 0 ? sugerido : '';
+            }
+            const disp = creditoDisponible();
+            $('lblMonto').textContent = metodo === 'efectivo' ? 'Efectivo que entrega el cliente'
+                : metodo === 'credito' ? 'Monto a crédito' + (disp !== null && disp !== undefined ? ' · disponible ' + din(disp) : ' · sin límite')
+                : 'Monto con ' + nombreMetodo(metodo);
+            $('referencia').classList.toggle('hidden', metodo === 'efectivo' || metodo === 'credito');
             // Botones de billetes: el exacto y los billetes que alcanzan.
             const bs = metodo === 'efectivo' && f > 0 ? [f].concat(CFG.billetes.filter(b => b >= 1).map(b => Math.ceil(f / b) * b).filter((v, i, a) => v > f && a.indexOf(v) === i).sort((a, b) => a - b).slice(0, 5)) : [];
             $('billetes').innerHTML = bs.map((b, i) => `<button type="button" data-b="${b}" class="rounded-lg px-3 py-2 text-sm font-semibold tabular-nums ${i === 0 ? 'bg-azul-800 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}">${i === 0 ? 'Exacto ' : ''}${din(b)}</button>`).join('');
@@ -444,7 +484,8 @@
             const caja = $('cajaCambio');
             if (resto > 0.004) { $('lblCambio').textContent = 'Falta'; $('cCambio').textContent = din(resto); caja.className = 'flex items-center justify-between rounded-2xl bg-red-50 p-3 text-red-700'; }
             else { $('lblCambio').textContent = metodo === 'efectivo' ? 'Cambio' : 'Completo'; $('cCambio').textContent = din(metodo === 'efectivo' ? -resto : 0); caja.className = 'flex items-center justify-between rounded-2xl bg-emerald-50 p-3 text-emerald-700'; }
-            $('btnConfirmar').disabled = resto > 0.004 || (metodo !== 'efectivo' && m > f + 0.004);
+            const disp = metodo === 'credito' ? creditoDisponible() : null;
+            $('btnConfirmar').disabled = resto > 0.004 || (metodo !== 'efectivo' && m > f + 0.004) || (disp !== null && disp !== undefined && m > disp + 0.004);
         }
         $('metodos').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; metodo = b.dataset.m; pintarCobro(true); $('monto').focus(); });
         $('billetes').addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (!b) return; $('monto').value = b.dataset.b; calcularCambio(); });
@@ -452,7 +493,7 @@
         $('btnAgregarPago').addEventListener('click', () => {
             const m = Math.min(+$('monto').value || 0, metodo === 'efectivo' ? Infinity : falta()); if (m <= 0) return;
             pagos.push({ metodo, monto: r2(m), referencia: $('referencia').value.trim() || null }); $('referencia').value = '';
-            metodo = CFG.metodos.find(x => x.clave !== metodo)?.clave || 'efectivo'; pintarCobro(true);
+            metodo = metodosCobro().find(x => x.clave !== metodo && !pagos.some(p => p.metodo === x.clave))?.clave || 'efectivo'; pintarCobro(true);
         });
         $('pagosLista').addEventListener('click', e => { const b = e.target.closest('[data-quitar]'); if (b) { pagos.splice(+b.dataset.quitar, 1); pintarCobro(true); } });
         document.querySelectorAll('[data-cerrar]').forEach(b => b.addEventListener('click', () => $('modalCobro').classList.add('hidden')));
@@ -579,7 +620,7 @@
             else if (e.key === 'Delete' && vacio) { e.preventDefault(); venta.lineas.splice(i, 1); abierta = -1; pintarCarrito(); }
         });
 
-        pintarProductos(); pintarCarrito(); pintarUltima(); pintarTerminal(); ajustarAlto(); $('buscar').focus();
+        pintarProductos(); pintarCarrito(); pintarUltima(); pintarTerminal(); ajustarAlto(); cargarCuentaCliente(); $('buscar').focus();
         retomarPendiente();
     })();
     </script>

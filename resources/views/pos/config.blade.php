@@ -65,9 +65,19 @@
                         <div><label class="{{ $lb }}">Prefijo</label><input name="prefijo" maxlength="10" value="{{ $v('prefijo') }}" placeholder="Ej: T-" class="{{ $in }}"></div>
                         <div><label class="{{ $lb }}">Siguiente número</label><input name="siguiente_numero" type="number" min="1" value="{{ $v('siguiente_numero') }}" class="{{ $in }}"></div>
                     </div>
+                    <div><label class="{{ $lb }}">Prefijo de notas de crédito (devoluciones)</label><input name="prefijo_nota" maxlength="10" value="{{ $v('prefijo_nota') ?: 'NC-' }}" placeholder="NC-" class="{{ $in }}"></div>
                     <div><label class="{{ $lb }}">Mensaje al final</label><input name="pie_tiquete" maxlength="300" value="{{ $v('pie_tiquete') }}" class="{{ $in }}"></div>
                     <div><label class="{{ $lb }}">Aviso legal</label><textarea name="aviso_fiscal" rows="2" maxlength="200" class="{{ $in }}">{{ $v('aviso_fiscal') }}</textarea>
                         <p class="text-[11px] text-gray-400 mt-1">Este comprobante es interno. Donde la ley pide factura electrónica (por ejemplo Costa Rica, México, Guatemala…), hágala con su sistema autorizado.</p></div>
+                </div>
+            </section>
+            <section class="{{ $card }}">
+                <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"><x-icono name="hand-coins" class="size-[18px] text-oro-500" /> Crédito a clientes (fiado)</h2>
+                <div class="space-y-4">
+                    <label class="flex items-start gap-2 text-sm"><input type="hidden" name="credito_activo" value="0"><input type="checkbox" name="credito_activo" value="1" class="casilla mt-0.5" @checked(old('credito_activo', $cfg->credito_activo))>
+                        <span>Permitir ventas a crédito<span class="block text-xs text-gray-500">Aparece «Crédito» al cobrar cuando la venta tiene un cliente registrado. Los abonos se reciben en Cuentas por cobrar.</span></span></label>
+                    <div><label class="{{ $lb }}">Límite para cuentas nuevas</label><input name="credito_limite" type="number" min="0" step="any" value="{{ old('credito_limite', $cfg->credito_limite) }}" placeholder="Vacío = sin límite" class="{{ $in }}">
+                        <p class="text-[11px] text-gray-400 mt-1">Cada cliente puede tener su propio límite desde su estado de cuenta.</p></div>
                 </div>
             </section>
             <button class="w-full inline-flex items-center justify-center gap-2 bg-azul-800 hover:bg-oro-500 text-white font-semibold py-3 rounded-xl"><x-icono name="check" class="size-4" /> Guardar configuración</button>

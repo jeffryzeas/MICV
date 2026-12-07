@@ -5,7 +5,8 @@
         <section class="{{ $card }} p-4 sm:p-5 lg:col-span-2">
             <div class="flex flex-wrap items-start justify-between gap-2">
                 <div><p class="font-mono text-lg font-bold text-azul-950">{{ $v->numero }}</p><p class="text-sm text-gray-500">{{ $v->created_at->locale('es')->isoFormat('dddd D [de] MMMM YYYY, h:mm a') }} · {{ $v->usuario?->name }}</p></div>
-                <span class="text-xs font-semibold px-3 py-1 rounded-full {{ $v->estado === 'anulada' ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-700' }}">{{ $v->estado === 'anulada' ? 'Anulada' : 'Pagada' }}</span>
+                @php $estadoTxt = $v->estado === 'anulada' ? 'Anulada' : ((float) $v->devuelto <= 0 ? 'Pagada' : ($v->devolvible() <= 0 ? 'Devuelta' : 'Devolución parcial')); @endphp
+                <span class="text-xs font-semibold px-3 py-1 rounded-full {{ $v->estado === 'anulada' ? 'bg-red-50 text-red-600' : ((float) $v->devuelto > 0 ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-700') }}">{{ $estadoTxt }}</span>
             </div>
             <p class="mt-3 text-sm"><span class="text-gray-500">Cliente:</span> @if($v->cliente)<a href="{{ route('clientes.show', $v->cliente) }}" class="font-semibold text-azul-800 hover:underline">{{ $v->cliente->nombreCompleto() }}</a>@else<b>{{ $v->nombreCliente() }}</b>@endif</p>
             <div class="overflow-x-auto"><table class="w-full text-sm mt-4">
@@ -19,10 +20,21 @@
                 <div class="flex justify-between text-lg font-bold text-azul-950 border-t pt-1"><span>Total</span><span class="tabular-nums">{{ $f($v->total) }}</span></div>
                 @foreach($v->pagos as $p)<div class="flex justify-between text-gray-600"><span>{{ $cfg->nombreMetodo($p->metodo) }}{{ $p->referencia ? ' · ' . $p->referencia : '' }}</span><span class="tabular-nums">{{ $f($p->monto) }}</span></div>@endforeach
                 @if((float) $v->cambio)<div class="flex justify-between text-gray-600"><span>Cambio</span><span class="tabular-nums">{{ $f($v->cambio) }}</span></div>@endif
+                @if((float) $v->devuelto)<div class="flex justify-between font-semibold text-amber-800"><span>Devuelto</span><span class="tabular-nums">−{{ $f($v->devuelto) }}</span></div>@endif
                 <div class="flex justify-between text-xs text-gray-400 pt-2"><span>Costo / ganancia</span><span class="tabular-nums">{{ $f($v->costo_total) }} / {{ $f((float) $v->total - (float) $v->impuesto - (float) $v->costo_total) }}</span></div>
             </div>
             @if($v->estado === 'anulada')<div class="mt-4 rounded-xl bg-red-50 text-red-700 text-sm p-3">Anulada por {{ $v->anulo?->name }} el {{ $v->anulada_en?->format('d/m/Y h:i a') }}. Motivo: {{ $v->motivo_anulacion }}</div>@endif
             @if($v->notas)<p class="mt-3 text-sm text-gray-600">Nota: {{ $v->notas }}</p>@endif
+            @if($v->devoluciones->isNotEmpty())
+                <div class="mt-5 border-t border-gray-100 pt-4">
+                    <p class="label-campo">Devoluciones de esta venta</p>
+                    <ul class="divide-y divide-gray-100 text-sm">
+                        @foreach($v->devoluciones as $dv)
+                            <li class="flex items-center justify-between gap-3 py-2"><a href="{{ route('pos.devoluciones.show', $dv) }}" class="font-semibold text-azul-800 hover:underline">{{ $dv->numero }}</a><span class="text-gray-500">{{ $dv->created_at->format('d/m/Y h:i a') }} · {{ $dv->motivo }}</span><span class="font-semibold tabular-nums">{{ $f($dv->total) }}</span></li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
         </section>
         <aside class="space-y-3">
             <div class="{{ $card }} p-3 grid grid-cols-2 gap-2">
@@ -34,7 +46,10 @@
                 <button type="button" id="btnCorreo" class="inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-azul-800 text-sm font-semibold py-2.5 rounded-lg"><x-icono name="mail" class="size-4" /> Correo</button>
             </div>
             <iframe src="{{ route('pos.ventas.tiquete', $v) }}" class="w-full h-[520px] rounded-2xl ring-1 ring-gray-200 bg-gray-200" title="Comprobante"></iframe>
-            @if($v->estado === 'pagada')
+            @if($v->estado === 'pagada' && $v->devolvible() > 0 && auth()->user()->tienePermiso('pos.devoluciones'))
+                <a href="{{ route('pos.devoluciones.crear', $v) }}" class="btn btn-sec w-full"><x-icono name="undo-2" class="size-4" /> Devolver artículos</a>
+            @endif
+            @if($v->estado === 'pagada' && (float) $v->devuelto <= 0)
                 <form method="POST" action="{{ route('pos.ventas.anular', $v) }}" onsubmit="return jzAnular(event)" class="{{ $card }} p-3" @if(!auth()->user()->tienePermiso('pos.anular')) hidden style="display:none" @endif>
                     @csrf<input type="hidden" name="motivo">
                     <button class="w-full inline-flex items-center justify-center gap-2 text-red-600 hover:bg-red-50 text-sm font-semibold py-2.5 rounded-lg"><x-icono name="ban" class="size-4" /> Anular venta</button>

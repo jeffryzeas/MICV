@@ -110,6 +110,15 @@
         @if ($anuladasHoy)
             <p class="mt-3 text-xs text-red-700">{{ $anuladasHoy }} venta(s) anulada(s) hoy.</p>
         @endif
+        @if ($devolucionesHoy->n)
+            <p class="mt-2 text-xs text-amber-800">{{ $devolucionesHoy->n }} devolución(es) hoy · {{ $cfg->dinero($devolucionesHoy->total) }}</p>
+        @endif
+        @if ($porCobrar > 0)
+            <a href="{{ route('pos.cuentas.index') }}" class="mt-3 flex items-center justify-between rounded-xl bg-azul-800/5 px-3 py-2 text-sm hover:bg-azul-800/10">
+                <span class="flex items-center gap-2 text-azul-950"><x-icono name="hand-coins" class="size-4" />Por cobrar (crédito)</span>
+                <b class="tabular-nums text-azul-950">{{ $cfg->dinero($porCobrar) }}</b>
+            </a>
+        @endif
     </x-ui.panel>
 
     {{-- Stock bajo --}}

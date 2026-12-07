@@ -185,6 +185,8 @@ class Menu
                         "icon" => "receipt-text",
                         "label" => "Ventas y comprobantes",
                     ],
+                    ['id' => 'pos-devoluciones', 'url' => route('pos.devoluciones.index'), 'icon' => 'undo-2', 'label' => 'Devoluciones'],
+                    ['id' => 'pos-cuentas', 'url' => route('pos.cuentas.index'), 'icon' => 'hand-coins', 'label' => 'Cuentas por cobrar'],
                     [
                         "id" => "pos-productos",
                         "url" => route("pos.productos"),
@@ -385,6 +387,8 @@ class Menu
             "pos-proveedores" => "pos.proveedores",
             "pos-reportes" => "pos.reportes",
             "pos-panel" => "pos.reportes",
+            "pos-devoluciones" => "pos.devoluciones",
+            "pos-cuentas" => "pos.credito",
             "pos-config" => "pos.config",
         ];
         foreach ($items as &$item) {

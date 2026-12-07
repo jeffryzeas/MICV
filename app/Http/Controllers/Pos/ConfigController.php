@@ -52,7 +52,9 @@ class ConfigController extends PosBase
             'siguiente_numero' => ['required', 'integer', 'min:1', 'max:99999999'],
             'metodos' => ['required', 'array'],
             'metodos.*.nombre' => ['required', 'string', 'max:30'],
-        ], ['prefijo.regex' => 'El prefijo solo puede tener letras, números, guion o barra.'], ['impuesto_tasa' => 'tasa', 'siguiente_numero' => 'siguiente número']);
+            'prefijo_nota' => ['nullable', 'string', 'max:10', 'regex:/^[A-Za-z0-9\-\/]*$/'],
+            'credito_limite' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
+        ], ['prefijo.regex' => 'El prefijo solo puede tener letras, números, guion o barra.', 'prefijo_nota.regex' => 'El prefijo solo puede tener letras, números, guion o barra.'], ['impuesto_tasa' => 'tasa', 'siguiente_numero' => 'siguiente número']);
 
         $metodos = [];
         foreach (PosPaises::metodos() as $m) {
@@ -60,6 +62,8 @@ class ConfigController extends PosBase
         }
         $d['metodos'] = $metodos;
         $d['precios_con_impuesto'] = $request->boolean('precios_con_impuesto');
+        $d['credito_activo'] = $request->boolean('credito_activo');
+        $d['prefijo_nota'] = ($d['prefijo_nota'] ?? null) ?: 'NC-';
         $d['prefijo'] = $d['prefijo'] ?? '';
         $d['locale'] = ($d['locale'] ?? null) ?: (PosPaises::PAISES[$d['pais']][6] ?? 'es');
         DB::transaction(function () use ($config, $d) {

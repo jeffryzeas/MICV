@@ -40,7 +40,7 @@ class VentaController extends PosBase
     public function show(Request $request, PosVenta $venta)
     {
         $this->delCyber($request, $venta);
-        return view('pos.venta', $this->comunes($request) + ['v' => $venta->load('items', 'pagos', 'usuario', 'cliente', 'anulo', 'caja')]);
+        return view('pos.venta', $this->comunes($request) + ['v' => $venta->load('items', 'pagos', 'usuario', 'cliente', 'anulo', 'caja', 'devoluciones')]);
     }
 
     /** Comprobante en HTML para la impresora de tiquetes (80 o 58 mm). ?imprimir=1 abre el diálogo de impresión. */

@@ -105,6 +105,9 @@ class PanelController extends PosBase
                 ->groupBy('producto_id', 'descripcion')->orderByDesc('total')->limit(6)->get(),
             'ultimas' => PosVenta::where('cyber_id', $cyberId)->with('usuario:id,name')->latest('id')->limit(8)->get(),
             'anuladasHoy' => PosVenta::where('cyber_id', $cyberId)->where('estado', 'anulada')->whereBetween('created_at', [$hoy, $ahora])->count(),
+            'devolucionesHoy' => \App\Models\Pos\PosDevolucion::where('cyber_id', $cyberId)->whereBetween('created_at', [$hoy, $ahora])
+                ->selectRaw('COUNT(*) n, COALESCE(SUM(total),0) total')->first(),
+            'porCobrar' => (float) \App\Models\Pos\PosCuenta::where('cyber_id', $cyberId)->where('saldo', '>', 0)->sum('saldo'),
             'caja' => $caja,
             'cajaResumen' => $caja?->resumen(),
             'bajos' => PosProducto::where('cyber_id', $cyberId)->where('activo', true)->where('controla_stock', true)

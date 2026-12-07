@@ -10,11 +10,11 @@ class PosVentaItem extends Model
 {
     protected $table = 'pos_venta_items';
 
-    protected $fillable = ['venta_id', 'producto_id', 'descripcion', 'cantidad', 'precio', 'descuento', 'impuesto_tasa', 'impuesto', 'total', 'costo'];
+    protected $fillable = ['venta_id', 'producto_id', 'descripcion', 'cantidad', 'devuelto', 'precio', 'descuento', 'impuesto_tasa', 'impuesto', 'total', 'costo'];
 
     protected function casts(): array
     {
-        return ['cantidad' => 'decimal:2', 'precio' => 'decimal:2', 'descuento' => 'decimal:2', 'impuesto_tasa' => 'decimal:2', 'impuesto' => 'decimal:2', 'total' => 'decimal:2', 'costo' => 'decimal:2'];
+        return ['cantidad' => 'decimal:2', 'devuelto' => 'decimal:3', 'precio' => 'decimal:2', 'descuento' => 'decimal:2', 'impuesto_tasa' => 'decimal:2', 'impuesto' => 'decimal:2', 'total' => 'decimal:2', 'costo' => 'decimal:2'];
     }
 
     public $timestamps = false;
