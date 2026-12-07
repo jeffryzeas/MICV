@@ -57,19 +57,21 @@ class TikTokRegistro {
                 $ocurrido=filter_var($e['ocurrido_ms']??$ms,FILTER_VALIDATE_INT);if(!$ocurrido||$ocurrido<1000000000000||$ocurrido>$ms+60000)$ocurrido=$ms;
                 $lotes[$live->id]['live']=$live;$lotes[$live->id]['ultimo']=max($lotes[$live->id]['ultimo']??0,$ms);
                 $p=is_array($e['publico']??null)?$e['publico']:[];$uid=$this->texto($p['id_usuario']??'',80)?:null;$usuario=$this->texto($p['usuario']??'',100)?:null;
+                // Una foto por usuario: se identifica por la persona, no por la dirección firmada de la imagen.
                 $avatar=null;$url=is_string($p['avatar']??null)?$p['avatar']:null;$urlHash=null;
+                $autorClave=hash('sha256',$uid?'id:'.$uid:('usuario:'.($usuario?:($this->texto($e['autor']??'',100)?:'sin_identificador'))));
                 if($url&&app(TikTokVideo::class)->urlValida($url)){
-                    $urlHash=hash('sha256',$url);$k=$live->id.':'.$urlHash;
-                    if(!isset($this->avatares[$k])){
-                        $adj=TikTokAdjunto::firstOrCreate(['live_id'=>$live->id,'url_sha256'=>$urlHash],['id'=>(string)\Illuminate\Support\Str::uuid(),'cuenta_id'=>$c->id,'origen_url'=>$url,'observado_ms'=>$ms,'estado'=>'pendiente']);
-                        if($adj->wasRecentlyCreated)$avatares[$adj->id]=true;
-                        if(count($this->avatares)>=10000)$this->avatares=[];$this->avatares[$k]=$adj->id;
-                    }$avatar=$this->avatares[$k];
+                    $urlHash=hash('sha256',$url);$imagen=TikTokFotos::imagenClave($url);$k=$c->id.':'.$autorClave;
+                    if(!isset($this->avatares[$k])||$this->avatares[$k][1]!==$imagen){
+                        [$id,$descargar]=app(TikTokFotos::class)->asignar($c->id,$live->id,$autorClave,$url,$ms);
+                        if($descargar&&$id)$avatares[$id]=true;
+                        if(count($this->avatares)>=10000)$this->avatares=[];$this->avatares[$k]=[$id,$imagen];
+                    }$avatar=$this->avatares[$k][0];
                 }
                 $sesiones[$live->id]??=DB::table('tiktok_sesiones')->where('live_id',$live->id)->whereNull('fin_ms')->when($fuente,fn($q)=>$q->where('fuente_id',$fuente->id),fn($q)=>$q->whereNull('fuente_id'))->value('id');
                 $publicos=['usuario_sala'=>$this->texto($p['usuario_sala']??'',24)?:null,'solo_comentarios'=>($p['solo_comentarios']??false)===true,'id_evento_fuente'=>in_array($p['id_evento_fuente']??null,['tiktok','generado_por_adaptador'],true)?$p['id_evento_fuente']:'no_declarada','fecha_declarada_original'=>$this->texto($p['fecha_declarada_original']??'',30)?:null,'fecha_evento_origen'=>in_array($p['fecha_evento_origen']??null,['plataforma','reloj_capturador'],true)?$p['fecha_evento_origen']:'no_declarada','hora_ajustada_por_validacion'=>$ocurrido!==filter_var($e['ocurrido_ms']??$ms,FILTER_VALIDATE_INT),'conexion_id'=>$sesiones[$live->id]??null,'id_evento'=>$id,'sala'=>$sala,'id_usuario'=>$uid,'usuario'=>$usuario,'bio'=>$this->texto($p['bio']??'',500)?:null,'idioma_comentario'=>$this->texto($p['idioma_comentario']??'',20)?:null,'sec_uid'=>$this->texto($p['sec_uid']??'',200)?:null,'seguidores'=>is_int($p['seguidores']??null)&&$p['seguidores']>=0?$p['seguidores']:null,'sigue_al_anfitrion'=>is_bool($p['sigue_al_anfitrion']??null)?$p['sigue_al_anfitrion']:null,'avatar_origen_sha256'=>$urlHash,'texto_normalizado_por_validacion'=>is_string($e['texto']??null)&&$texto!==$e['texto'],'texto_recortado'=>($p['texto_recortado']??false)===true,'sha256_texto_original'=>is_string($p['sha256_texto_original']??null)&&preg_match('/^[a-f0-9]{64}$/D',$p['sha256_texto_original'])?$p['sha256_texto_original']:null,'fuente'=>'TikTokLive 7.0.1','adaptador'=>'MiCV 2.0'];
                 $fila=['cuenta_id'=>$c->id,'live_id'=>$live->id,'publicacion_id'=>null,'clave'=>$clave,'autor'=>$this->texto($e['autor']??'',100)?:'sin_identificador','autor_id'=>$uid,'nombre'=>$this->texto($e['nombre']??'',150),'texto'=>$texto,'origen'=>'live_publico','ocurrido_ms'=>$ocurrido,'capturado_ms'=>$ms,'avatar_id'=>$avatar];
-                $fila['autor_clave']=hash('sha256',$uid?'id:'.$uid:('usuario:'.($usuario?:$fila['autor'])));
+                $fila['autor_clave']=$autorClave;
                 $fila['hash_registro']=hash('sha256',TikTokIntegridad::json(TikTokIntegridad::registro($fila,$publicos)));$fila['datos_publicos']=TikTokIntegridad::json($publicos);
                 $lotes[$live->id]['filas'][]=$fila;
             }
@@ -81,9 +83,7 @@ class TikTokRegistro {
         foreach($videos as [$live,$url,$flv]){
             try{app(TikTokVideo::class)->registrar($live,$url);app(TikTokVideo::class)->registrarFlv($live,$flv);}catch(\Throwable){\Illuminate\Support\Facades\Log::warning('TikTok: cache de video no disponible.',['cuenta_id'=>$c->id,'live_id'=>$live->id]);}
         }
-        foreach(array_keys($avatares)as$id){
-            try{\App\Jobs\GuardarTikTokAvatar::dispatch($id);}catch(\Throwable){\Illuminate\Support\Facades\Log::warning('TikTok: cola de fotos no disponible.',['cuenta_id'=>$c->id]);}
-        }
+        foreach(array_keys($avatares)as$id)app(TikTokFotos::class)->encolar($id);
         if($telegram){try{app(TikTokTelegram::class)->encolarClaves($telegram);}catch(\Throwable){\Illuminate\Support\Facades\Log::warning('TikTok: salida Telegram no disponible; comentarios conservados.',['cuenta_id'=>$c->id]);}}
         return $insertados;
     }
