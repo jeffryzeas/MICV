@@ -686,6 +686,20 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
                         "anular",
                     ])->name("compras.anular");
                     Route::get("panel", [$P . "PanelController", "index"])->name("panel");
+                    // Devoluciones (notas de crédito)
+                    Route::get("devoluciones", [$P . "DevolucionController", "index"])->name("devoluciones.index");
+                    Route::get("devoluciones/{devolucion}", [$P . "DevolucionController", "show"])->name("devoluciones.show");
+                    Route::get("devoluciones/{devolucion}/tiquete", [$P . "DevolucionController", "tiquete"])->name("devoluciones.tiquete");
+                    Route::get("ventas/{venta}/devolver", [$P . "DevolucionController", "crear"])->name("devoluciones.crear");
+                    Route::post("ventas/{venta}/devolver", [$P . "DevolucionController", "guardar"])->name("devoluciones.guardar");
+                    // Cuentas por cobrar (crédito / fiado)
+                    Route::get("cuentas", [$P . "CuentaController", "index"])->name("cuentas.index");
+                    Route::post("cuentas", [$P . "CuentaController", "crear"])->name("cuentas.crear");
+                    Route::get("cuentas/saldo", [$P . "CuentaController", "saldo"])->name("cuentas.saldo");
+                    Route::get("cuentas/recibos/{movimiento}", [$P . "CuentaController", "recibo"])->name("cuentas.recibo");
+                    Route::get("cuentas/{cuenta}", [$P . "CuentaController", "show"])->name("cuentas.show");
+                    Route::put("cuentas/{cuenta}", [$P . "CuentaController", "actualizar"])->name("cuentas.actualizar");
+                    Route::post("cuentas/{cuenta}/abonos", [$P . "CuentaController", "abonar"])->name("cuentas.abonar");
                     Route::get("reportes", [
                         $P . "ReporteController",
                         "index",

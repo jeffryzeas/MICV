@@ -115,12 +115,18 @@ class Ventas
             // Pagos: solo el efectivo puede pasarse del total (y se da cambio).
             $pagos = array_values(array_filter($d['pagos'] ?? [], fn ($p) => (float) ($p['monto'] ?? 0) > 0));
             $activos = array_column($cfg->metodosActivos(), 'clave');
-            $efectivo = 0.0; $otros = 0.0;
+            if ($cfg->credito_activo) {
+                $activos[] = 'credito';
+            }
+            $efectivo = 0.0; $otros = 0.0; $credito = 0.0;
             foreach ($pagos as $p) {
                 if (!in_array($p['metodo'], $activos, true)) {
                     throw ValidationException::withMessages(['pagos' => 'Ese método de pago no está activo.']);
                 }
                 $p['metodo'] === 'efectivo' ? $efectivo += round((float) $p['monto'], 2) : $otros += round((float) $p['monto'], 2);
+                if ($p['metodo'] === 'credito') {
+                    $credito += round((float) $p['monto'], 2);
+                }
             }
             $tolerancia = 0.005; // Los pagos conservan centavos aunque los precios se muestren sin decimales.
             if ($otros - $total > $tolerancia) {
@@ -131,6 +137,11 @@ class Ventas
                 throw ValidationException::withMessages(['pagos' => 'Falta ' . $cfg->dinero($total - $pagado) . ' por pagar.']);
             }
             $cambio = max(0, round($pagado - $total, 2));
+            // Crédito: cliente registrado, cuenta activa y dentro del límite.
+            if ($credito > 0 && !$u->tienePermiso('pos.credito')) {
+                throw ValidationException::withMessages(['pagos' => 'No tiene permiso para vender a crédito.']);
+            }
+            $cuenta = $credito > 0 ? Credito::validarCargo($cfg, isset($d['cliente_id']) ? (int) $d['cliente_id'] : null, $credito) : null;
 
             // Existencias suficientes.
             $porProducto = [];
@@ -169,6 +180,9 @@ class Ventas
             foreach ($pagos as $p) {
                 $venta->pagos()->create(['metodo' => $p['metodo'], 'monto' => round((float) $p['monto'], 2), 'referencia' => $p['referencia'] ?? null]);
             }
+            if ($cuenta) {
+                Credito::mover($cuenta, 'cargo', $credito, ['venta_id' => $venta->id, 'user_id' => $u->id, 'numero' => $numero, 'notas' => 'Venta ' . $numero]);
+            }
             \App\Services\LibroIngresosGastos::venta($venta);
             Actividad::registrar('pos_venta', $numero . ' · ' . $cfg->dinero($total));
             return $venta;
@@ -188,6 +202,17 @@ class Ventas
             }
             if ($caja && $caja->estado !== 'abierta' && !$u->esAdmin()) {
                 throw ValidationException::withMessages(['motivo' => 'La caja ya se cerró. Solo el administrador puede anularla.']);
+            }
+            if ((float) $v->devuelto > 0) {
+                throw ValidationException::withMessages(['motivo' => 'Esta venta ya tiene devoluciones. Devuelva el resto de los artículos en lugar de anularla.']);
+            }
+            // Lo que se fió vuelve a salir de la cuenta del cliente.
+            $credito = (float) $v->pagos()->where('metodo', 'credito')->sum('monto');
+            if ($credito > 0 && $v->cliente_id) {
+                $cuenta = \App\Models\Pos\PosCuenta::where('cyber_id', $v->cyber_id)->where('cliente_id', $v->cliente_id)->first();
+                if ($cuenta) {
+                    Credito::mover($cuenta, 'anulacion', -$credito, ['venta_id' => $v->id, 'user_id' => $u->id, 'numero' => $v->numero, 'notas' => 'Anulación: ' . $motivo]);
+                }
             }
             $ids = $v->items()->pluck('producto_id')->filter();
             PosProducto::whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();

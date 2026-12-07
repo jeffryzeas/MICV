@@ -16,11 +16,13 @@ class PosConfig extends Model
         'cyber_id', 'pais', 'moneda', 'simbolo', 'decimales', 'locale', 'impuesto_nombre', 'impuesto_tasa', 'precios_con_impuesto',
         'nombre_comercial', 'razon_social', 'id_fiscal_tipo', 'id_fiscal', 'telefono', 'correo', 'direccion',
         'pie_tiquete', 'aviso_fiscal', 'ancho_tiquete', 'prefijo', 'siguiente_numero', 'metodos',
+        'prefijo_nota', 'siguiente_nota', 'siguiente_recibo', 'credito_activo', 'credito_limite',
     ];
 
     protected function casts(): array
     {
-        return ['decimales' => 'integer', 'impuesto_tasa' => 'decimal:2', 'precios_con_impuesto' => 'boolean', 'metodos' => 'array', 'siguiente_numero' => 'integer', 'ancho_tiquete' => 'integer'];
+        return ['decimales' => 'integer', 'impuesto_tasa' => 'decimal:2', 'precios_con_impuesto' => 'boolean', 'metodos' => 'array', 'siguiente_numero' => 'integer', 'ancho_tiquete' => 'integer',
+            'siguiente_nota' => 'integer', 'siguiente_recibo' => 'integer', 'credito_activo' => 'boolean', 'credito_limite' => 'decimal:2'];
     }
 
     public function cyber(): BelongsTo
@@ -76,6 +78,9 @@ class PosConfig extends Model
 
     public function nombreMetodo(string $clave): string
     {
+        if ($clave === 'credito') {
+            return 'Crédito';
+        }
         foreach ($this->metodos ?: PosPaises::metodos() as $m) {
             if ($m['clave'] === $clave) {
                 return $m['nombre'];
@@ -94,6 +99,18 @@ class PosConfig extends Model
         return [$n, ($this->prefijo ?? '') . str_pad((string) $n, 6, '0', STR_PAD_LEFT)];
     }
 
+    /** Siguiente número de nota de crédito o de recibo de abono (llamar dentro de una transacción). */
+    public function tomarDocumento(string $tipo): array
+    {
+        $campo = $tipo === 'nota' ? 'siguiente_nota' : 'siguiente_recibo';
+        $prefijo = $tipo === 'nota' ? ($this->prefijo_nota ?: 'NC-') : 'RA-';
+        $fila = static::whereKey($this->id)->lockForUpdate()->first();
+        $n = max(1, (int) $fila->{$campo});
+        $fila->update([$campo => $n + 1]);
+
+        return [$n, $prefijo . str_pad((string) $n, 6, '0', STR_PAD_LEFT)];
+    }
+
     /** Lo que necesita el JavaScript de la caja para mostrar montos igual que el servidor. */
     public function paraJs(): array
     {
@@ -101,6 +118,7 @@ class PosConfig extends Model
             'simbolo' => $this->simbolo, 'decimales' => (int) $this->decimales, 'locale' => $this->locale ?: 'es',
             'tasa' => (float) $this->impuesto_tasa, 'impuesto' => $this->impuesto_nombre, 'incluido' => (bool) $this->precios_con_impuesto,
             'metodos' => $this->metodosActivos(), 'billetes' => PosPaises::denominaciones($this->moneda),
+            'credito' => (bool) $this->credito_activo,
         ];
     }
 }
