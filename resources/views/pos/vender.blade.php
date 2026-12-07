@@ -22,7 +22,7 @@
         </div>
     </header>
 
-    <div class="pos-workspace grid grid-cols-1 gap-4 lg:h-[calc(100vh-128px)] lg:grid-cols-[1fr_400px]" id="pos">
+    <div class="pos-workspace grid grid-cols-1 gap-4 lg:grid-cols-[1fr_minmax(340px,400px)] lg:grid-rows-[minmax(0,1fr)]" id="pos">
         {{-- Productos --}}
         <section class="panel flex min-h-0 flex-col p-0">
             <div class="space-y-2 border-b border-gray-100 p-3">
@@ -41,29 +41,29 @@
                     @endforeach
                 </div>
             </div>
-            <div id="grid" class="grid max-h-[60vh] flex-1 grid-cols-2 content-start gap-2 overflow-y-auto p-3 sm:grid-cols-3 lg:max-h-none xl:grid-cols-4"></div>
+            <div id="grid" class="grid max-h-[60vh] flex-1 grid-cols-[repeat(auto-fill,minmax(125px,1fr))] content-start gap-2 overflow-y-auto p-3 lg:max-h-none"></div>
         </section>
 
         {{-- Carrito --}}
         <section class="panel flex min-h-0 flex-col p-0" id="carritoCaja">
             <div class="relative z-30 shrink-0 rounded-t-xl border-b border-gray-100 bg-azul-800/5 p-3">
-                <label for="cliente" class="label-campo">Cliente de la venta · opcional <span class="font-normal normal-case text-gray-400">(F4)</span></label>
+                <label for="cliente" class="pos-cliente-etiqueta label-campo">Cliente de la venta · opcional <span class="font-normal normal-case text-gray-400">(F4)</span></label>
                 <div class="relative">
                     <x-icono name="user-round" class="absolute left-3 top-1/2 size-5 -translate-y-1/2 text-gray-400" />
                     <input id="cliente" type="text" autocomplete="off" placeholder="Buscar nombre o documento" class="campo pl-10 pr-10">
                     <button type="button" id="quitarCliente" class="absolute right-2 top-1/2 hidden -translate-y-1/2 rounded-lg p-1 text-gray-400 hover:text-red-600" aria-label="Quitar cliente"><x-icono name="x" class="size-4" /></button>
                 </div>
-                <p class="mt-1 text-xs text-gray-500">Sin seleccionar: Cliente general</p>
+                <p class="pos-cliente-ayuda mt-1 text-xs text-gray-500">Sin seleccionar: Cliente general</p>
                 <div id="clientesRes" class="absolute left-2 right-2 top-full z-20 hidden max-h-64 overflow-y-auto rounded-xl bg-white shadow-lg ring-1 ring-gray-200"></div>
             </div>
-            <ul id="lineas" class="min-h-[160px] flex-1 divide-y divide-gray-100 overflow-y-auto"></ul>
-            <div class="space-y-1.5 border-t border-gray-100 p-3 text-sm">
-                <div class="flex justify-between text-gray-500"><span>Subtotal</span><span id="tSub" class="tabular-nums"></span></div>
-                <div class="flex items-center justify-between text-gray-500">
+            <ul id="lineas" class="min-h-[96px] flex-1 divide-y divide-gray-100 overflow-y-auto"></ul>
+            <div class="pos-pie shrink-0 space-y-1.5 border-t border-gray-100 p-3 text-sm">
+                <div class="pos-desglose flex justify-between text-gray-500"><span>Subtotal</span><span id="tSub" class="tabular-nums"></span></div>
+                <div class="pos-desglose flex items-center justify-between text-gray-500">
                     <button type="button" id="btnDesc" class="inline-flex items-center gap-1 hover:text-azul-800"><x-icono name="percent" class="size-3.5" /> Descuento <span id="descPct"></span> <span class="text-xs text-gray-400">(F6)</span></button>
                     <span id="tDesc" class="tabular-nums"></span>
                 </div>
-                <div class="flex justify-between text-gray-500"><span>{{ $cfg->impuesto_nombre }} {{ $cfg->precios_con_impuesto ? '(incluido)' : '' }}</span><span id="tImp" class="tabular-nums"></span></div>
+                <div class="pos-desglose flex justify-between text-gray-500"><span>{{ $cfg->impuesto_nombre }} {{ $cfg->precios_con_impuesto ? '(incluido)' : '' }}</span><span id="tImp" class="tabular-nums"></span></div>
                 <div class="pos-total mt-2">
                     <div><span class="font-semibold">Total</span><small id="tItems">0 artículos</small></div>
                     <strong id="tTotal"></strong>
@@ -83,40 +83,35 @@
 
     {{-- Cobro --}}
     <div id="modalCobro" class="fixed inset-0 z-50 flex hidden items-end justify-center bg-black/60 sm:items-center sm:p-4">
-        <div class="max-h-[95vh] w-full overflow-y-auto rounded-t-3xl bg-white shadow-2xl sm:max-w-lg sm:rounded-3xl">
-            <div id="pasoPago" class="p-5">
-                <div class="flex items-center justify-between">
-                    <h2 class="text-lg font-bold text-azul-950">Cobrar</h2>
-                    <button type="button" data-cerrar class="text-gray-400 hover:text-gray-600" aria-label="Cerrar"><x-icono name="x" class="size-6" /></button>
+        <div class="pos-modal flex max-h-[96dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:max-w-lg sm:rounded-3xl">
+            <div id="pasoPago" class="flex min-h-0 flex-1 flex-col">
+                <div class="flex shrink-0 items-center justify-between gap-3 border-b border-gray-100 px-5 py-3">
+                    <div><h2 class="text-lg font-bold text-azul-950">Cobrar</h2></div>
+                    <p class="ml-auto text-right"><span class="block text-[11px] font-semibold uppercase tracking-widest text-gray-400">Total a pagar</span><span id="cTotal" class="pos-cobro-total text-4xl font-black tabular-nums text-azul-950"></span></p>
+                    <button type="button" data-cerrar class="text-gray-400 hover:text-gray-600" aria-label="Cerrar (Esc)"><x-icono name="x" class="size-6" /></button>
                 </div>
-                <div class="my-3 text-center"><p class="text-xs font-semibold uppercase tracking-widest text-gray-400">Total a pagar</p><p id="cTotal" class="text-5xl font-black tabular-nums text-azul-950"></p></div>
+                <div class="min-h-0 flex-1 overflow-y-auto px-5 py-4">
                 <div id="metodos" class="grid grid-cols-2 gap-2 sm:grid-cols-4"></div>
                 <div class="mt-4">
                     <label class="label-campo" id="lblMonto" for="monto">Monto</label>
                     <div class="relative"><span class="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-bold text-gray-400">{{ $cfg->simbolo }}</span>
                         <input id="monto" type="number" inputmode="decimal" min="0" step="{{ $cfg->decimales ? '0.01' : '1' }}" class="campo py-3 pl-14 pr-4 text-right text-2xl font-bold tabular-nums"></div>
                     <div id="billetes" class="mt-2 flex flex-wrap gap-1.5"></div>
-                    <div id="teclado" class="pos-teclado" aria-label="Teclado numérico">
-                        @foreach (['7', '8', '9', '⌫', '4', '5', '6', 'C', '1', '2', '3', '00'] as $k)
-                            <button type="button" data-k="{{ $k }}" @if ($k === '⌫') aria-label="Borrar" @endif>{{ $k }}</button>
-                        @endforeach
-                        @if ($cfg->decimales)
-                            <button type="button" data-k="0">0</button><button type="button" data-k=".">.</button><button type="button" data-k="000" class="col-span-2">000</button>
-                        @else
-                            <button type="button" data-k="0" class="col-span-2">0</button><button type="button" data-k="000" class="col-span-2">000</button>
-                        @endif
-                    </div>
                     <input id="referencia" type="text" maxlength="60" placeholder="Referencia o comprobante (opcional)" class="campo mt-2 hidden">
                     <button type="button" id="btnAgregarPago" class="mt-2 text-sm font-semibold text-azul-800 hover:underline">+ Pagar una parte con otro método</button>
                 </div>
                 <ul id="pagosLista" class="mt-3 space-y-1"></ul>
-                <div class="mt-4 flex items-center justify-between rounded-2xl p-3" id="cajaCambio">
-                    <span class="font-semibold" id="lblCambio">Cambio</span><span id="cCambio" class="text-3xl font-black tabular-nums"></span>
-                </div>
                 <input id="notas" type="text" maxlength="300" placeholder="Nota (opcional)" class="campo mt-3">
-                <button type="button" id="btnConfirmar" class="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-4 text-lg font-bold text-white hover:bg-emerald-700 disabled:opacity-40"><x-icono name="check" class="size-6" /> Confirmar venta <span class="text-xs opacity-75">(Enter)</span></button>
+                </div>
+                {{-- Siempre visible: el cambio y el botón de confirmar no se esconden aunque la pantalla sea baja. --}}
+                <div class="shrink-0 space-y-3 border-t border-gray-100 bg-white px-5 py-3">
+                    <div class="flex items-center justify-between rounded-2xl p-3" id="cajaCambio">
+                        <span class="font-semibold" id="lblCambio">Cambio</span><span id="cCambio" class="text-3xl font-black tabular-nums"></span>
+                    </div>
+                    <button type="button" id="btnConfirmar" class="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-4 text-lg font-bold text-white hover:bg-emerald-700 disabled:opacity-40"><x-icono name="check" class="size-6" /> Confirmar venta <span class="text-xs opacity-75">(Enter)</span></button>
+                </div>
             </div>
-            <div id="pasoListo" class="hidden p-6 text-center">
+            <div id="pasoListo" class="hidden overflow-y-auto p-6 text-center">
                 <div class="mx-auto flex size-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-600"><x-icono name="check" class="size-9" /></div>
                 <h2 class="mt-3 text-xl font-bold text-azul-950">Venta <span id="lNumero"></span></h2>
                 <p class="text-gray-500"><span id="lTotal"></span></p>
@@ -421,7 +416,7 @@
         document.addEventListener('click', e => { if (!e.target.closest('#clientesRes') && e.target.id !== 'cliente') $('clientesRes').classList.add('hidden'); });
 
         // ── Cobro
-        let pagos = [], metodo = 'efectivo', ultima = null, montoTocado = false;
+        let pagos = [], metodo = 'efectivo', ultima = null;
         try { ultima = JSON.parse(localStorage.getItem(CLAVE_ULTIMA)); } catch (e) {}
         const nombreMetodo = k => (CFG.metodos.find(m => m.clave === k) || { nombre: k }).nombre;
         function abrirCobro() {
@@ -435,36 +430,25 @@
             const t = totales().total, f = falta();
             $('cTotal').textContent = din(t);
             $('metodos').innerHTML = CFG.metodos.map(m => `<button type="button" data-m="${m.clave}" class="rounded-xl border-2 py-3 text-sm font-semibold ${m.clave === metodo ? 'border-azul-800 bg-azul-800/5 text-azul-800' : 'border-gray-200 text-gray-600'}">${esc(m.nombre)}</button>`).join('');
-            if (reiniciar) { $('monto').value = f > 0 ? f : ''; montoTocado = false; }
+            if (reiniciar) $('monto').value = f > 0 ? f : '';
             $('lblMonto').textContent = metodo === 'efectivo' ? 'Efectivo que entrega el cliente' : 'Monto con ' + nombreMetodo(metodo);
             $('referencia').classList.toggle('hidden', metodo === 'efectivo');
             // Botones de billetes: el exacto y los billetes que alcanzan.
             const bs = metodo === 'efectivo' && f > 0 ? [f].concat(CFG.billetes.filter(b => b >= 1).map(b => Math.ceil(f / b) * b).filter((v, i, a) => v > f && a.indexOf(v) === i).sort((a, b) => a - b).slice(0, 5)) : [];
             $('billetes').innerHTML = bs.map((b, i) => `<button type="button" data-b="${b}" class="rounded-lg px-3 py-2 text-sm font-semibold tabular-nums ${i === 0 ? 'bg-azul-800 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}">${i === 0 ? 'Exacto ' : ''}${din(b)}</button>`).join('');
-            $('teclado').classList.toggle('hidden', metodo !== 'efectivo');
             $('pagosLista').innerHTML = pagos.map((p, i) => `<li class="flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2 text-sm"><span>${esc(nombreMetodo(p.metodo))}${p.referencia ? ' · ' + esc(p.referencia) : ''}</span><span class="flex items-center gap-2 font-semibold tabular-nums">${din(p.monto)}<button type="button" data-quitar="${i}" class="text-gray-400 hover:text-red-600" aria-label="Quitar pago">✕</button></span></li>`).join('');
             calcularCambio();
         }
         function calcularCambio() {
             const f = falta(), m = +$('monto').value || 0, resto = r2(f - m);
             const caja = $('cajaCambio');
-            if (resto > 0.004) { $('lblCambio').textContent = 'Falta'; $('cCambio').textContent = din(resto); caja.className = 'mt-4 flex items-center justify-between rounded-2xl bg-red-50 p-3 text-red-700'; }
-            else { $('lblCambio').textContent = metodo === 'efectivo' ? 'Cambio' : 'Completo'; $('cCambio').textContent = din(metodo === 'efectivo' ? -resto : 0); caja.className = 'mt-4 flex items-center justify-between rounded-2xl bg-emerald-50 p-3 text-emerald-700'; }
+            if (resto > 0.004) { $('lblCambio').textContent = 'Falta'; $('cCambio').textContent = din(resto); caja.className = 'flex items-center justify-between rounded-2xl bg-red-50 p-3 text-red-700'; }
+            else { $('lblCambio').textContent = metodo === 'efectivo' ? 'Cambio' : 'Completo'; $('cCambio').textContent = din(metodo === 'efectivo' ? -resto : 0); caja.className = 'flex items-center justify-between rounded-2xl bg-emerald-50 p-3 text-emerald-700'; }
             $('btnConfirmar').disabled = resto > 0.004 || (metodo !== 'efectivo' && m > f + 0.004);
         }
         $('metodos').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; metodo = b.dataset.m; pintarCobro(true); $('monto').focus(); });
-        $('billetes').addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (!b) return; $('monto').value = b.dataset.b; montoTocado = true; calcularCambio(); });
-        $('monto').addEventListener('input', () => { montoTocado = true; calcularCambio(); });
-        // Teclado en pantalla: la primera tecla reemplaza el monto sugerido, como en una caja registradora.
-        $('teclado').addEventListener('click', e => {
-            const b = e.target.closest('[data-k]'); if (!b) return;
-            const k = b.dataset.k; let v = montoTocado ? String($('monto').value || '') : '';
-            if (k === 'C') v = '';
-            else if (k === '⌫') v = String($('monto').value || '').slice(0, -1);
-            else if (k === '.') { if (!v.includes('.')) v = (v || '0') + '.'; }
-            else v = (v === '0' ? '' : v) + k;
-            $('monto').value = v; montoTocado = true; calcularCambio();
-        });
+        $('billetes').addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (!b) return; $('monto').value = b.dataset.b; calcularCambio(); });
+        $('monto').addEventListener('input', calcularCambio);
         $('btnAgregarPago').addEventListener('click', () => {
             const m = Math.min(+$('monto').value || 0, metodo === 'efectivo' ? Infinity : falta()); if (m <= 0) return;
             pagos.push({ metodo, monto: r2(m), referencia: $('referencia').value.trim() || null }); $('referencia').value = '';
@@ -538,6 +522,16 @@
         $('btnNueva').addEventListener('click', nuevaVenta);
         $('btnCobrar').addEventListener('click', abrirCobro);
 
+        // ── Alto de la terminal: ocupa justo lo que queda de pantalla, sea cual sea su tamaño.
+        function ajustarAlto() {
+            const w = $('pos');
+            if (window.innerWidth < 1024) { w.style.height = ''; return; }
+            const arriba = w.getBoundingClientRect().top + window.scrollY;
+            w.style.height = Math.max(300, window.innerHeight - arriba - 12) + 'px';
+        }
+        window.addEventListener('resize', ajustarAlto);
+        document.addEventListener('fullscreenchange', () => setTimeout(ajustarAlto, 50));
+
         // ── Modo terminal
         function pintarTerminal() {
             const on = document.documentElement.classList.contains('pos-terminal');
@@ -546,7 +540,7 @@
         $('btnTerminal').addEventListener('click', () => {
             const on = document.documentElement.classList.toggle('pos-terminal');
             try { localStorage.setItem('pos-terminal', on ? '1' : '0'); } catch (e) {}
-            pintarTerminal(); $('buscar').focus();
+            pintarTerminal(); ajustarAlto(); $('buscar').focus();
         });
 
         // ── Atajos
@@ -585,7 +579,7 @@
             else if (e.key === 'Delete' && vacio) { e.preventDefault(); venta.lineas.splice(i, 1); abierta = -1; pintarCarrito(); }
         });
 
-        pintarProductos(); pintarCarrito(); pintarUltima(); pintarTerminal(); $('buscar').focus();
+        pintarProductos(); pintarCarrito(); pintarUltima(); pintarTerminal(); ajustarAlto(); $('buscar').focus();
         retomarPendiente();
     })();
     </script>
