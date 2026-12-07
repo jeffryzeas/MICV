@@ -104,7 +104,7 @@
 .app-brand{min-width:0;max-width:100%;overflow:hidden}.app-brand>div:last-child{min-width:0;flex:1}.app-brand>div:last-child>div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.app-brand img{max-width:90px;flex-shrink:0}main{min-width:0}main h1,main h2{overflow-wrap:anywhere}body>div>div,header,header>div{min-width:0}.app-topbar{gap:10px}.app-topbar>div:first-child{flex:1;min-width:0}.app-topbar>div:last-child{max-width:55%;gap:6px}.app-topbar>div:last-child>span:first-child{display:block;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.app-topbar h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 :fullscreen #pos{height:100vh!important;max-height:100vh;overflow:auto}:fullscreen #pos>section{height:100%}
 @media(min-width:640px){.cv-choice img{height:160px}}
-@media(min-width:1024px){.pos-workspace{height:calc(100vh - 208px)!important;min-height:480px}}
+/* El alto de .pos-workspace lo mide la terminal con la pantalla real (ver pos/vender). */
 @media(max-width:640px){.app-topbar{padding:10px 12px}.app-topbar>div:last-child>span:first-child{max-width:85px;font-size:10px}.app-topbar h1{font-size:14px}main{padding:14px!important}#cedulaInputs{display:grid;grid-template-columns:minmax(35px,3fr) 6px minmax(62px,6fr) 6px minmax(43px,4fr) minmax(28px,1.5fr);gap:4px;align-items:center}#cedulaInputs input{width:100%;min-width:0;padding:9px 3px}#cedulaInputs .sep{padding:0;text-align:center}.doc-upload-zone .doc-btn{width:100%}}
 @media print{.doc-app{display:none}}
 
@@ -402,13 +402,10 @@
 .pos-total{@apply flex items-end justify-between gap-3 rounded-xl bg-azul-950 px-4 py-3 text-white}
 .pos-total strong{@apply text-3xl font-black tabular-nums leading-none}
 .pos-total small{@apply block text-xs text-white/70}
-.pos-teclado{@apply mt-3 grid grid-cols-4 gap-2}
-.pos-teclado button{@apply h-12 rounded-xl bg-gray-100 text-lg font-bold text-azul-950 transition hover:bg-gray-200 active:scale-95}
 .pos-atajos{@apply w-full text-left text-sm}
 .pos-atajos kbd{@apply inline-block min-w-[32px] rounded-md border border-gray-300 bg-gray-50 px-1.5 py-0.5 text-center font-mono text-xs font-semibold text-azul-950 shadow-sm}
 .pos-atajos td{@apply border-b border-gray-100 py-1.5 pr-3 align-top}
 .dark .pos-prod{@apply border-gray-700 bg-gray-800}
-.dark .pos-teclado button{@apply bg-gray-700 text-gray-100 hover:bg-gray-600}
 .dark .pos-ultima{@apply bg-gray-700 text-gray-100}
 .dark .pos-barra-negocio strong{color:#eef3fb}
 .dark .pos-total{@apply bg-black/40 ring-1 ring-gray-700}
@@ -416,4 +413,16 @@
 /* Modo terminal: la caja ocupa toda la pantalla, sin menú lateral ni barra superior. */
 html.pos-terminal #appSidebar,html.pos-terminal .app-topbar,html.pos-terminal footer{display:none!important}
 html.pos-terminal #appMain{padding:12px!important}
-@media(min-width:1024px){html.pos-terminal .pos-workspace{height:calc(100vh - 96px)!important}}
+/* Pantallas bajas (laptops de 768 px o menos): el pie del carrito y el cobro se compactan para que los botones se vean. */
+@media(min-width:1024px) and (max-height:820px){
+.pos-pie{padding:.5rem .75rem}.pos-pie>*+*{margin-top:.25rem}
+.pos-total{padding:.5rem .75rem}.pos-total strong{font-size:1.75rem}
+#btnCobrar{padding-top:.75rem;padding-bottom:.75rem}
+.pos-cliente-ayuda{display:none}
+#lineas{min-height:64px}
+.pos-barra{padding-top:.5rem;padding-bottom:.5rem;margin-bottom:.75rem}
+}
+@media(max-height:700px){.pos-cobro-total{font-size:1.875rem}#modalCobro #btnConfirmar{padding-top:.75rem;padding-bottom:.75rem}#modalCobro #cCambio{font-size:1.5rem}}
+.dark .pos-modal{@apply bg-gray-800}.dark .pos-modal>div>div:last-child{background:transparent}
+/* Pantallas muy bajas (netbooks): el total grande queda; el desglose sale en el comprobante. */
+@media(min-width:1024px) and (max-height:560px){.pos-desglose,.pos-cliente-etiqueta{display:none!important}.pos-barra small{display:none}}
