@@ -1,7 +1,7 @@
 @php
-    $card = 'bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5';
-    $lb = 'block text-[11px] font-semibold uppercase text-azul-800 mb-1';
-    $in = 'w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm';
+    $card = 'rounded-xl bg-white shadow-sm ring-1 ring-gray-900/5';
+    $lb = 'label-campo';
+    $in = 'campo';
 @endphp
 <x-layout titulo="Fotos carné y pasaporte" activo="fotos">
     <p class="text-gray-500 text-sm mb-4">
@@ -25,12 +25,12 @@
                 <h2 class="font-semibold text-azul-950 mb-3 flex items-center gap-2"><span class="size-6 rounded-full bg-azul-800 text-white text-xs flex items-center justify-center">1</span> La foto</h2>
                 <div class="flex flex-wrap gap-2">
                     <button type="button" id="btnCamara" class="inline-flex items-center gap-2 bg-azul-800 hover:bg-oro-500 text-white text-sm font-semibold px-4 py-2.5 rounded-lg"><x-icono name="camera" class="size-4" /> Usar la cámara</button>
-                    <label class="inline-flex items-center gap-2 cursor-pointer bg-white border border-gray-300 hover:border-azul-800 text-azul-800 text-sm font-semibold px-4 py-2.5 rounded-lg">
+                    <label class="btn btn-sec cursor-pointer">
                         <x-icono name="upload" class="size-4" /> Subir foto
                         <input type="file" id="archivoFoto" accept="image/*" class="sr-only">
                     </label>
                     @if($cliente && $cliente->tieneFoto())
-                        <button type="button" id="btnFotoCv" class="inline-flex items-center gap-2 bg-white border border-gray-300 hover:border-azul-800 text-azul-800 text-sm font-semibold px-4 py-2.5 rounded-lg"><x-icono name="user-round" class="size-4" /> Usar la foto del CV</button>
+                        <button type="button" id="btnFotoCv" class="btn btn-sec"><x-icono name="user-round" class="size-4" /> Usar la foto del CV</button>
                     @endif
                 </div>
                 <ul class="mt-3 text-xs text-gray-500 grid sm:grid-cols-2 gap-x-4 gap-y-1">

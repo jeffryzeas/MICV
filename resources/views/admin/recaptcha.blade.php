@@ -1,4 +1,4 @@
-@php $in = 'w-full border border-gray-300 rounded-lg px-3 py-2.5'; $lb = 'block text-xs font-semibold uppercase text-azul-800 mb-1'; @endphp
+@php $in = 'campo'; $lb = 'label-campo'; @endphp
 <x-layout titulo="Google reCAPTCHA v3" activo="recaptcha">
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div class="lg:col-span-2 bg-white rounded-xl shadow p-6">

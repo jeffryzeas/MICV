@@ -1,4 +1,4 @@
-@php $in = 'w-full border border-gray-300 rounded-lg px-3 py-2.5'; $lb = 'block text-xs font-semibold uppercase text-azul-800 mb-1'; @endphp
+@php $in = 'campo'; $lb = 'label-campo'; @endphp
 <x-layout titulo="Lista privada" activo="bloqueos">
     <div class="space-y-5">
         @if($nuevo ?? false)
@@ -19,7 +19,7 @@
         <div class="bg-white rounded-xl shadow p-5 sm:p-6">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <h2 class="font-semibold text-azul-950">Documentos bloqueados <span class="text-gray-400 font-normal">({{ $lista->total() }})</span></h2>
-                <form class="flex gap-2"><input type="search" name="q" value="{{ request('q') }}" placeholder="Buscar número" class="border border-gray-300 rounded-lg px-3 py-2 text-sm"><button class="bg-gray-100 hover:bg-gray-200 rounded-lg px-3 text-sm"><x-icono name="search" class="size-4" /></button></form>
+                <form class="flex gap-2"><input type="search" name="q" value="{{ request('q') }}" placeholder="Buscar número" aria-label="Buscar número" class="campo w-auto"><button class="btn btn-sec" aria-label="Buscar" title="Buscar"><x-icono name="search" class="size-4" /></button></form>
             </div>
             <div class="gestion-table-scroll"><table class="gestion-table w-full"><thead><tr><th>Documento</th><th>Motivo</th><th>Registrado por</th><th>Fecha</th><th>Acciones</th></tr></thead><tbody>
             @forelse($lista as $b)<tr><td class="font-mono">{{ $b->numero }}</td><td>{{ $b->motivo ?: 'Sin motivo' }}</td><td>{{ $b->autor?->name ?? '—' }}</td><td>{{ $b->created_at->format('d/m/Y') }}</td><td><form method="POST" action="{{ route('admin.bloqueos.destroy',$b) }}" data-jz-confirmar="¿Quitar el bloqueo de este documento?" data-jz-detalle="El documento volverá a estar disponible para los negocios.">@csrf @method('DELETE')<x-ui.button type="submit" variant="secondary">Quitar bloqueo</x-ui.button></form></td></tr>@empty<tr><td colspan="5" class="p-6 text-center text-gray-500">La lista privada está vacía.</td></tr>@endforelse

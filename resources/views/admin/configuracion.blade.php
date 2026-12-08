@@ -1,6 +1,6 @@
 @php
-    $in = 'w-full border border-gray-300 rounded-lg px-3 py-2.5';
-    $lb = 'block text-xs font-semibold uppercase text-azul-800 mb-1';
+    $in = 'campo';
+    $lb = 'label-campo';
     $num = fn ($k, $min, $max, $paso = 1) => '<input type="number" name="cv['.$k.']" value="'.e(old("cv.$k", $cv[$k])).'" min="'.$min.'" max="'.$max.'" step="'.$paso.'" class="'.$in.'">';
     $color = fn ($k) => '<input type="color" name="cv['.$k.']" value="'.e(old("cv.$k", $cv[$k])).'" class="w-full h-10 border border-gray-300 rounded-lg">';
     $chk = fn ($k, $t) => '<label class="inline-flex items-center gap-2 text-sm mt-6"><input type="checkbox" name="cv['.$k.']" value="1" '.(old("cv.$k", $cv[$k]) ? 'checked' : '').'> '.e($t).'</label>';
@@ -82,7 +82,7 @@
 </form>
 <form method="POST" action="{{ route('admin.configuracion.restablecer') }}" class="mt-4" onsubmit="return confRest(event)">
     @csrf
-    <button class="inline-flex items-center gap-2 bg-white border border-gray-300 hover:border-azul-800 text-azul-800 text-sm font-semibold px-4 py-2.5 rounded-lg"><x-icono name="rotate-ccw" class="size-4" /> Restablecer medidas del CV</button>
+    <button class="btn btn-sec"><x-icono name="rotate-ccw" class="size-4" /> Restablecer medidas del CV</button>
 </form>
 @push('scripts')
 <script>function confRest(e){e.preventDefault();Swal.fire({title:'¿Restablecer medidas?',text:'Vuelven los valores de fábrica.',icon:'warning',showCancelButton:true,confirmButtonColor:'#0B3C74',confirmButtonText:'Sí',cancelButtonText:'Cancelar'}).then(r=>{if(r.isConfirmed)e.target.submit();});return false;}</script>

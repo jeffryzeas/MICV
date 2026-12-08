@@ -1,4 +1,4 @@
-@php $in = 'w-full border border-gray-300 rounded-lg px-3 py-2.5'; $lb = 'block text-xs font-semibold uppercase text-azul-800 mb-1'; @endphp
+@php $in = 'campo'; $lb = 'label-campo'; @endphp
 <x-layout titulo="Avisos por correo" activo="avisos">
     @unless($correoListo)
         <div class="mb-4 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 text-sm">Primero configure el correo en <a href="{{ route('admin.correo.edit') }}" class="underline font-semibold">Correo Gmail</a>.</div>

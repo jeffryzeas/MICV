@@ -1,6 +1,6 @@
 @php
-    $in = 'w-full border border-gray-300 rounded-lg px-3 py-2.5';
-    $lb = 'block text-xs font-semibold uppercase text-azul-800 mb-1';
+    $in = 'campo';
+    $lb = 'label-campo';
     $d = (array) ($fila->datos ?? []);
     $v = fn ($k, $def = '') => old($k, $d[$k] ?? $def);
     $docs = old('docs', (array) ($fila->documentos ?? []));

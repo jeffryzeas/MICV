@@ -1,6 +1,6 @@
 @php
-    $in = 'w-full border border-gray-300 rounded-lg px-3 py-2.5';
-    $lb = 'block text-xs font-semibold uppercase text-azul-800 mb-1';
+    $in = 'campo';
+    $lb = 'label-campo';
     $docs = \App\Support\Legal::DOCUMENTOS;
 @endphp
 <x-layout titulo="Textos legales" activo="legal">
@@ -39,10 +39,10 @@
             @foreach($docs as $k => [$titulo])
                 <div data-panel="{{ $k }}" class="jz-panel {{ $loop->first ? '' : 'hidden' }}">
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                        <label class="{{ $lb }} mb-0">{{ $titulo }} (formato Markdown)</label>
+                        <label for="legal-{{ $k }}" class="{{ $lb }} mb-0">{{ $titulo }} (formato Markdown)</label>
                         <a href="{{ route('legal.ver', $k) }}" target="_blank" class="text-xs text-azul-800 underline inline-flex items-center gap-1"><x-icono name="external-link" class="size-3.5" /> Ver publicado</a>
                     </div>
-                    <textarea name="textos[{{ $k }}]" rows="22" class="{{ $in }} font-mono text-xs leading-relaxed">{{ old('textos.' . $k, $textos[$k]) }}</textarea>
+                    <textarea id="legal-{{ $k }}" name="textos[{{ $k }}]" rows="22" class="{{ $in }} font-mono text-xs leading-relaxed">{{ old('textos.' . $k, $textos[$k]) }}</textarea>
                 </div>
             @endforeach
             <details class="mt-3 text-xs text-gray-600">

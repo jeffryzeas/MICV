@@ -1,7 +1,7 @@
 @php $esCliente = auth()->user()->esCliente(); @endphp
 <x-layout :titulo="$tituloTipo" activo="cartas">
 
-    <a href="{{ route('cartas.index') }}" class="inline-flex items-center gap-2 bg-white border border-gray-300 hover:border-azul-800 hover:bg-azul-800 hover:text-white text-azul-800 text-sm font-semibold px-4 py-2.5 rounded-lg shadow-sm transition-colors mb-5">
+    <a href="{{ route('cartas.index') }}" class="btn btn-sec mb-5">
         <x-icono name="arrow-left" class="size-4" /> Volver a tipos de carta
     </a>
 

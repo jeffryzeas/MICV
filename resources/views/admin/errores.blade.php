@@ -9,16 +9,16 @@
         <div class="flex items-center justify-between flex-wrap gap-3 mb-5">
             <form method="GET" class="flex gap-2 flex-wrap">
                 <input type="search" name="q" value="{{ $q }}" placeholder="Buscar texto en el mensaje"
-                       class="border border-gray-300 rounded-lg px-3 py-2.5 w-64">
-                <select name="nivel" onchange="this.form.submit()" class="border border-gray-300 rounded-lg px-3 py-2.5">
+                       class="campo w-64">
+                <select name="nivel" aria-label="Nivel" onchange="this.form.submit()" class="campo w-auto">
                     <option value="">Todos los niveles</option>
-                    <option value="ERROR" @selected($nivel === 'ERROR')>ERROR</option>
-                    <option value="CRITICAL" @selected($nivel === 'CRITICAL')>CRITICAL</option>
-                    <option value="WARNING" @selected($nivel === 'WARNING')>WARNING</option>
-                    <option value="INFO" @selected($nivel === 'INFO')>INFO</option>
-                    <option value="DEBUG" @selected($nivel === 'DEBUG')>DEBUG</option>
+                    <option value="ERROR" @selected($nivel === 'ERROR')>Error</option>
+                    <option value="CRITICAL" @selected($nivel === 'CRITICAL')>Crítico</option>
+                    <option value="WARNING" @selected($nivel === 'WARNING')>Advertencia</option>
+                    <option value="INFO" @selected($nivel === 'INFO')>Información</option>
+                    <option value="DEBUG" @selected($nivel === 'DEBUG')>Depuración</option>
                 </select>
-                <button type="submit" class="bg-azul-800 hover:bg-oro-500 text-white text-sm font-semibold px-4 py-2.5 rounded-lg">
+                <button type="submit" class="btn btn-primary" aria-label="Filtrar" title="Filtrar">
                     <x-icono name="search" class="size-4" />
                 </button>
             </form>
