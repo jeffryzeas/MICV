@@ -5,7 +5,7 @@
             Documento emitido en {{ $cliente->datosPais()['nombre'] }} · {{ $cliente->tipoDocumentoLegible() }}: <strong class="text-azul-800 font-mono">{{ $cliente->documentoFormateado() ?: '—' }}</strong>
 
         </p>
-        <a href="{{ route('clientes.show', $cliente) }}" class="inline-flex items-center gap-2 bg-white border border-gray-300 hover:border-azul-800 text-azul-800 text-sm font-semibold px-4 py-2.5 rounded-lg transition-colors">
+        <a href="{{ route('clientes.show', $cliente) }}" class="btn btn-sec">
             <x-icono name="file-text" class="size-4" /> Ver ficha y generar CV
         </a>
     </div>

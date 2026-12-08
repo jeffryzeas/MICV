@@ -185,9 +185,22 @@ class Navegacion
         }
     }
 
+    private static function vistaPropia(Response $respuesta): bool
+    {
+        $vista = $respuesta instanceof \Illuminate\Http\Response ? $respuesta->getOriginalContent() : null;
+
+        // Solo vistas de la aplicación: ni las de error ni las de paquetes (como la página de depuración de Laravel).
+        return $vista instanceof \Illuminate\Contracts\View\View && !str_contains($vista->name(), '::') && !str_starts_with($vista->name(), 'errors.');
+    }
+
     public static function respuesta(Request $r, Response $respuesta): Response
     {
         $estado = $respuesta->getStatusCode();
+        // Una pantalla propia del sistema (ej.: «QR en pausa», «solicitud cerrada») se muestra tal cual:
+        // solo se reemplazan las páginas de error genéricas de Laravel.
+        if ($estado >= 400 && self::vistaPropia($respuesta)) {
+            return $respuesta;
+        }
         $json = str_contains(strtolower((string) $respuesta->headers->get('Content-Type')), 'json');
         if ($estado >= 500) {
             if (self::documento($r)) {

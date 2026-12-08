@@ -1,6 +1,6 @@
 @php
-    $in = 'w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm';
-    $lb = 'block text-[11px] font-semibold uppercase text-azul-800 mb-1';
+    $in = 'campo';
+    $lb = 'label-campo';
     $cat = \App\Support\TarjetaDisenos::CATALOGO;
     $dis = $t->disenoDatos();
     $correoDestino = $esUsuario ? auth()->user()->email : $cliente->correo;
@@ -70,7 +70,7 @@
                 </div>
                 <div class="mt-4 flex flex-wrap items-center gap-3 text-sm">
                     <label class="inline-flex items-center gap-2"><input type="checkbox" name="color_propio" value="1" id="colorPropio" @checked($t->color)> Usar mi propio color</label>
-                    <input type="color" name="color" id="colorTj" value="{{ $t->color ?: $dis[3]['p'] }}" class="h-9 w-14 border border-gray-300 rounded-lg {{ $t->color ? '' : 'opacity-40' }}">
+                    <input type="color" name="color" id="colorTj" aria-label="Color propio" value="{{ $t->color ?: $dis[3]['p'] }}" class="h-9 w-14 border border-gray-300 rounded-lg {{ $t->color ? '' : 'opacity-40' }}">
                 </div>
             </section>
 

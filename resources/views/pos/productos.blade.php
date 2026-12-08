@@ -1,4 +1,4 @@
-@php $card = 'bg-white rounded-xl border border-gray-200 shadow-sm'; $in = 'border border-gray-300 rounded-lg px-3 py-2 text-sm'; $cant = fn ($n) => rtrim(rtrim(number_format((float) $n, 2, '.', ''), '0'), '.'); @endphp
+@php $card = 'bg-white rounded-xl border border-gray-200 shadow-sm'; $in = 'campo w-auto'; $cant = fn ($n) => rtrim(rtrim(number_format((float) $n, 2, '.', ''), '0'), '.'); @endphp
 <x-layout titulo="Productos e inventario" activo="pos-productos">
     @include('pos._barra')
     <x-module-menu :items="[['url'=>route('pos.etiquetas'),'label'=>'Imprimir etiquetas','icon'=>'scan-barcode']]">
@@ -13,13 +13,13 @@
 
     <div class="flex flex-wrap items-center gap-2 mb-3">
         <a href="{{ route('pos.productos.crear') }}" class="inline-flex items-center gap-2 bg-azul-800 hover:bg-oro-500 text-white text-sm font-semibold px-4 py-2.5 rounded-lg"><x-icono name="plus" class="size-4" /> Producto</a>
-        <a href="{{ route('pos.productos.crear', ['tipo' => 'servicio']) }}" class="inline-flex items-center gap-2 bg-white border border-gray-300 hover:border-azul-800 text-azul-800 text-sm font-semibold px-4 py-2.5 rounded-lg"><x-icono name="plus" class="size-4" /> Servicio</a>
-        <a href="{{ route('pos.compras.crear') }}" class="inline-flex items-center gap-2 bg-white border border-gray-300 hover:border-azul-800 text-azul-800 text-sm font-semibold px-4 py-2.5 rounded-lg"><x-icono name="truck" class="size-4" /> Registrar compra</a>
+        <a href="{{ route('pos.productos.crear', ['tipo' => 'servicio']) }}" class="btn btn-sec"><x-icono name="plus" class="size-4" /> Servicio</a>
+        <a href="{{ route('pos.compras.crear') }}" class="btn btn-sec"><x-icono name="truck" class="size-4" /> Registrar compra</a>
         @if(($cyberPos->tipo_negocio ?? 'cyber')==='cyber')<form method="POST" action="{{ route('pos.productos.sugeridos') }}">@csrf<button class="inline-flex items-center gap-2 bg-white border border-dashed border-gray-300 hover:border-azul-800 text-gray-600 text-sm font-semibold px-4 py-2.5 rounded-lg"><x-icono name="sparkles" class="size-4" /> Agregar servicios de cyber</button></form>@endif
         <form class="ml-auto flex flex-wrap gap-2">
             <input type="search" name="q" value="{{ request('q') }}" placeholder="Nombre o código" class="{{ $in }}">
-            <select name="categoria" class="{{ $in }}" onchange="this.form.submit()"><option value="">Todas las categorías</option>@foreach($categorias as $c)<option value="{{ $c->id }}" @selected(request('categoria') == $c->id)>{{ $c->nombre }}</option>@endforeach</select>
-            <select name="ver" class="{{ $in }}" onchange="this.form.submit()"><option value="">Activos</option><option value="bajo" @selected(request('ver') === 'bajo')>Por agotarse</option><option value="inactivos" @selected(request('ver') === 'inactivos')>Desactivados</option></select>
+            <select name="categoria" aria-label="Categoría" class="{{ $in }}" onchange="this.form.submit()"><option value="">Todas las categorías</option>@foreach($categorias as $c)<option value="{{ $c->id }}" @selected(request('categoria') == $c->id)>{{ $c->nombre }}</option>@endforeach</select>
+            <select name="ver" aria-label="Mostrar" class="{{ $in }}" onchange="this.form.submit()"><option value="">Activos</option><option value="bajo" @selected(request('ver') === 'bajo')>Por agotarse</option><option value="inactivos" @selected(request('ver') === 'inactivos')>Desactivados</option></select>
         </form>
     </div>
 

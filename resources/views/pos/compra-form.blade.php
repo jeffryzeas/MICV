@@ -1,4 +1,4 @@
-@php $in = 'w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm'; $lb = 'block text-[11px] font-semibold uppercase text-azul-800 mb-1'; @endphp
+@php $in = 'campo'; $lb = 'label-campo'; @endphp
 <x-layout titulo="Registrar compra" activo="pos-compras">
     @include('pos._barra')
     @if($productos->isEmpty())

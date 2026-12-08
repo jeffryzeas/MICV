@@ -11,8 +11,8 @@
     $redes = $P['companias'];
     foreach ([$val('telefono_red'), $val('telefono_secundario_red')] as $r) { if ($r && !in_array($r, $redes)) { $redes[] = $r; } }
     $mostrarNotas = $notas ?? true;
-    $in = 'w-full border border-gray-300 rounded-lg px-3 py-2.5';
-    $lb = 'block text-xs font-semibold uppercase text-azul-800 mb-1';
+    $in = 'campo';
+    $lb = 'label-campo';
     $nacActual = $val('nacionalidad', '');
 @endphp
 <style>
@@ -115,7 +115,7 @@
                     <x-icono name="phone" class="jz-icono size-4" /><x-icono name="check-circle-2" class="jz-check size-4" />
                     <input type="tel" name="telefono" inputmode="tel" placeholder="8888 8888" value="{{ $val('telefono') }}" class="{{ $in }}">
                 </div>
-                <select name="telefono_red" class="campo jz-redes col-span-2 sm:col-span-1" data-actual="{{ $val('telefono_red') }}">
+                <select name="telefono_red" aria-label="Red del teléfono" class="campo jz-redes col-span-2 sm:col-span-1" data-actual="{{ $val('telefono_red') }}">
                     @foreach($redes as $r)<option value="{{ $r }}" @selected($val('telefono_red') === $r)>{{ $r }}</option>@endforeach
                 </select>
             </div>
@@ -129,7 +129,7 @@
                     <x-icono name="phone" class="jz-icono size-4" /><x-icono name="check-circle-2" class="jz-check size-4" />
                     <input type="tel" name="telefono_secundario" inputmode="tel" placeholder="Opcional" value="{{ $val('telefono_secundario') }}" class="{{ $in }}">
                 </div>
-                <select name="telefono_secundario_red" class="campo jz-redes" data-vacio="1" data-actual="{{ $val('telefono_secundario_red') }}">
+                <select name="telefono_secundario_red" aria-label="Red del teléfono secundario" class="campo jz-redes" data-vacio="1" data-actual="{{ $val('telefono_secundario_red') }}">
                     <option value="">—</option>
                     @foreach($redes as $r)<option value="{{ $r }}" @selected($val('telefono_secundario_red') === $r)>{{ $r }}</option>@endforeach
                 </select>

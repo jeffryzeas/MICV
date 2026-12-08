@@ -1,6 +1,6 @@
 @php
-    $in = 'w-full border border-gray-300 rounded-lg px-3 py-3 text-base focus:border-azul-800 focus:ring-1 focus:ring-azul-800';
-    $lb = 'block text-xs font-semibold uppercase text-azul-800 mb-1';
+    $in = 'campo py-3 text-base';
+    $lb = 'label-campo';
     $paises = collect(\App\Support\Pais::activos())->map(fn ($p) => ['docs' => $p['documentos'] ?? [], 'tel' => $p['telefono'] ?? '', 'mun' => $p['municipio'] ?? 'Municipio', 'dep' => $p['departamento'] ?? 'Departamento'])->all();
     $paisSel = old('pais', $paisDefecto);
     $estudios = old('estudios', [['nivel' => '', 'titulo' => '', 'institucion' => '', 'anio' => '']]);

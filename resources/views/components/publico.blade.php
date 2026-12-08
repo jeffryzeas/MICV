@@ -19,6 +19,7 @@
 @include('partials.head-app')
 <link rel="stylesheet" href="{{ asset('css/tema.css') }}?v={{ @filemtime(public_path('css/tema.css')) }}">
 <script src="{{ asset('vendor/lucide.min.js') }}"></script>
+<script src="{{ asset('js/etiquetas.js') }}?v={{ filemtime(public_path('js/etiquetas.js')) }}" defer></script>
 @include('partials.iconos-js')
 <style>@media(max-width:640px){input,select,textarea{font-size:16px!important;min-width:0}form{min-width:0}label{overflow-wrap:anywhere}button[type=submit]{min-height:44px}}</style>
 </head>

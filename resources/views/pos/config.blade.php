@@ -1,7 +1,7 @@
 @php
-    $in = 'w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm';
-    $lb = 'block text-[11px] font-semibold uppercase text-azul-800 mb-1';
-    $card = 'bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5 p-5';
+    $in = 'campo';
+    $lb = 'label-campo';
+    $card = 'rounded-xl bg-white shadow-sm ring-1 ring-gray-900/5 p-5';
     $v = fn ($k) => old($k, $cfg->{$k});
     $metodos = $cfg->metodos ?: \App\Support\PosPaises::metodos();
 @endphp
@@ -47,8 +47,8 @@
                     @foreach($metodos as $m)
                         <div class="flex items-center gap-3">
                             <input type="hidden" name="metodos[{{ $m['clave'] }}][activo]" value="0">
-                            <input type="checkbox" name="metodos[{{ $m['clave'] }}][activo]" value="1" @checked($m['activo']) @disabled($m['clave'] === 'efectivo') class="size-4">
-                            <input name="metodos[{{ $m['clave'] }}][nombre]" maxlength="30" value="{{ $m['nombre'] }}" class="{{ $in }} max-w-xs">
+                            <input type="checkbox" name="metodos[{{ $m['clave'] }}][activo]" value="1" @checked($m['activo']) @disabled($m['clave'] === 'efectivo') aria-label="Activar {{ $m['nombre'] }}" class="casilla">
+                            <input name="metodos[{{ $m['clave'] }}][nombre]" aria-label="Nombre del método {{ $m['nombre'] }}" maxlength="30" value="{{ $m['nombre'] }}" class="{{ $in }} max-w-xs">
                             <span class="text-xs text-gray-400">{{ ['efectivo' => 'siempre activo, da cambio', 'tarjeta' => 'datáfono / POS', 'transferencia' => 'pago desde el celular o banco', 'otro' => 'cualquier otro'][$m['clave']] ?? '' }}</span>
                         </div>
                     @endforeach

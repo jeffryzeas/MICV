@@ -1,10 +1,10 @@
-@php $card = 'bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5'; $yo = auth()->user(); @endphp
+@php $card = 'rounded-xl bg-white shadow-sm ring-1 ring-gray-900/5'; $yo = auth()->user(); @endphp
 <x-layout titulo="Autoservicio por QR" activo="autoservicio">
     <p class="text-gray-500 text-sm mb-4">Ponga el afiche en el mostrador. La gente escanea el QR, llena sus datos desde su celular y le da un número de turno. Aquí le aparecen al instante: toque <b>Atender</b>, revise y guarde la ficha.</p>
 
     @if($yo->esAdmin() && $cybers->isNotEmpty())
         <form class="mb-4 flex items-center gap-2 text-sm"><label class="text-gray-500">Negocio:</label>
-            <select name="cyber" onchange="this.form.submit()" class="border border-gray-300 rounded-lg px-3 py-2">@foreach($cybers as $cy)<option value="{{ $cy->id }}" @selected($cyber?->id === $cy->id)>{{ $cy->nombre }}</option>@endforeach</select></form>
+            <select name="cyber" aria-label="Cyber" onchange="this.form.submit()" class="campo w-auto">@foreach($cybers as $cy)<option value="{{ $cy->id }}" @selected($cyber?->id === $cy->id)>{{ $cy->nombre }}</option>@endforeach</select></form>
     @endif
 
     @if(!$cyber)

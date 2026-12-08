@@ -2,8 +2,8 @@
 @php
     $paisActual = old('pais', $cliente->pais ?: 'NI');
     $docsPais = \App\Support\Pais::de($paisActual)['documentos'];
-    $in = 'w-full border border-gray-300 rounded-lg px-3 py-2.5';
-    $lb = 'block text-xs font-semibold uppercase text-azul-800 mb-1';
+    $in = 'campo';
+    $lb = 'label-campo';
 @endphp
 <section class="jz-seccion" data-titulo="Documento" id="sec-documento">
     <h3 class="text-sm font-bold uppercase text-azul-800 flex items-center gap-2 mb-3"><x-icono name="id-card" class="size-4 text-oro-500" /> Documento de identidad</h3>

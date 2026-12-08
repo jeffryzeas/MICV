@@ -1,4 +1,4 @@
-@php $in = 'border border-gray-300 rounded-lg px-3 py-2.5 text-sm'; @endphp
+@php $in = 'campo w-auto'; @endphp
 <x-layout titulo="Auditoría" activo="actividad">
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
         <div class="bg-white rounded-xl shadow p-4 border-l-4 border-oro-500"><div class="text-xs uppercase font-bold text-azul-800">Movimientos hoy</div><div class="text-2xl font-bold text-azul-950 mt-1">{{ $hoy }}</div></div>

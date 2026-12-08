@@ -1,5 +1,5 @@
 @php
-    $card = 'bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5';
+    $card = 'rounded-xl bg-white shadow-sm ring-1 ring-gray-900/5';
     $max = max(1, max($dias ?: [0]));
     $periodo = request('periodo', 'mes');
     $margen = $base > 0 ? round($ganancia / $base * 100) : 0;

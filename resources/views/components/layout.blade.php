@@ -41,6 +41,7 @@
 <style>[x-cloak]{display:none!important}</style>
 <script src="{{ asset('vendor/sweetalert2.all.min.js') }}"></script>
 <script src="{{ asset('js/alertas.js') }}?v={{ filemtime(public_path('js/alertas.js')) }}"></script>
+<script src="{{ asset('js/etiquetas.js') }}?v={{ filemtime(public_path('js/etiquetas.js')) }}" defer></script>
 <script src="{{ asset('vendor/lucide.min.js') }}"></script>
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <style>
@@ -141,9 +142,9 @@
         <div class="px-3 pt-3 pb-2 shrink-0">
             <div class="relative">
                 <x-icono name="search" class="absolute left-2.5 top-2.5 size-4 text-white/40" />
-                <input type="text" id="jzBuscarMenu" placeholder="Buscar en el menú…" autocomplete="off"
+                <input type="text" id="jzBuscarMenu" aria-label="Buscar en el menú" placeholder="Buscar en el menú…" autocomplete="off"
                        class="w-full bg-white/10 border border-white/15 rounded-lg pl-8 pr-7 py-2 text-sm text-white placeholder-white/40 focus:outline-none focus:border-oro-300/60">
-                <button type="button" id="jzLimpiarMenu" class="hidden absolute right-2 top-2 text-white/50 hover:text-white">
+                <button type="button" id="jzLimpiarMenu" aria-label="Limpiar búsqueda" title="Limpiar búsqueda" class="hidden absolute right-2 top-2 text-white/50 hover:text-white">
                     <x-icono name="x" class="size-4" />
                 </button>
             </div>
@@ -176,7 +177,7 @@
     <div class="flex-1 flex flex-col min-w-0">
         <header class="app-topbar bg-white border-b border-gray-200 px-5 py-3 flex items-center justify-between sticky top-0 z-20">
             <div class="flex items-center gap-3 min-w-0 flex-1">
-                <button type="button" onclick="toggleSidebar()" class="lg:hidden text-gray-500">
+                <button type="button" onclick="toggleSidebar()" aria-label="Abrir menú" title="Menú" class="lg:hidden text-gray-500">
                     <x-icono name="menu" class="size-5" />
                 </button>
                 <h1 class="text-lg font-semibold text-azul-950 truncate" title="{{ $titulo }}">{{ $titulo ?? '' }}</h1>

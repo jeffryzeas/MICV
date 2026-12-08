@@ -1,11 +1,11 @@
-@php $card = 'bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5'; $in = 'w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm'; @endphp
+@php $card = 'rounded-xl bg-white shadow-sm ring-1 ring-gray-900/5'; $in = 'campo'; @endphp
 <x-layout titulo="Caja" activo="pos-caja">
     @include('pos._barra')
     <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <p class="text-sm text-gray-500">Abierta por <b class="text-azul-950">{{ $caja->usuario?->name }}</b> {{ $caja->abierta_en->locale('es')->isoFormat('dddd D [a las] h:mm a') }} con {{ $cfg->dinero($caja->monto_inicial) }}.</p>
         <div class="flex gap-2">
             <a href="{{ route('pos.vender') }}" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg"><x-icono name="scan-barcode" class="size-4" /> Seguir vendiendo</a>
-            <a href="{{ route('pos.cajas') }}" class="inline-flex items-center gap-2 bg-white border border-gray-300 hover:border-azul-800 text-azul-800 text-sm font-semibold px-4 py-2.5 rounded-lg"><x-icono name="history" class="size-4" /> Cierres anteriores</a>
+            <a href="{{ route('pos.cajas') }}" class="btn btn-sec"><x-icono name="history" class="size-4" /> Cierres anteriores</a>
         </div>
     </div>
 

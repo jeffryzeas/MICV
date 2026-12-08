@@ -227,11 +227,9 @@ class AutoservicioController extends Controller
             $actual = Cyber::whereKey($cyber->id)
                 ->lockForUpdate()
                 ->firstOrFail();
-            abort_unless(
-                $actual->qrAbierto(),
-                503,
-                "El QR cerró mientras completaba el formulario. Acérquese al mostrador.",
-            );
+            if (!$actual->qrAbierto()) {
+                abort(response()->view("autoservicio.pausa", ["cyber" => $actual], 503));
+            }
             return AutoservicioSolicitud::create([
                 "cyber_id" => $actual->id,
                 "fecha" => today(),

@@ -4,7 +4,7 @@
     $saludo = $h < 12 ? 'Buenos días' : ($h < 19 ? 'Buenas tardes' : 'Buenas noches');
     $nombreCorto = \Illuminate\Support\Str::of($yo->name)->explode(' ')->first();
     $maxSerie = max(1, max($serieClientes), max($serieCv));
-    $card = 'bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5';
+    $card = 'rounded-xl bg-white shadow-sm ring-1 ring-gray-900/5';
 @endphp
 <x-layout :titulo="$yo->esAdmin() ? 'Dashboard' : 'Panel del Negocio'" activo="dashboard">
 

@@ -1,4 +1,4 @@
-@php $in = 'border border-gray-300 rounded-lg px-3 py-2 text-sm'; @endphp
+@php $in = 'campo w-auto'; @endphp
 <x-layout titulo="Ventas y comprobantes" activo="pos-ventas">
     @include('pos._barra')
     <form class="bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5 p-3 flex flex-wrap items-end gap-2 mb-4">

@@ -191,8 +191,8 @@
         <div class="flex gap-2 items-center fila-repetible">
             <x-icono name="languages" class="size-4 text-gray-300 shrink-0" />
             <input type="text" name="idiomas[{{ $i }}][idioma]" value="{{ $idi['idioma'] ?? '' }}" list="jzListaIdiomas" placeholder="Ej: Inglés"
-                   class="flex-1 min-w-0 border border-gray-300 rounded-lg px-3 py-2 text-sm">
-            <select name="idiomas[{{ $i }}][nivel]" class="w-36 sm:w-44 border border-gray-300 rounded-lg px-2 py-2 text-sm">
+                   class="campo flex-1 min-w-0">
+            <select name="idiomas[{{ $i }}][nivel]" aria-label="Nivel del idioma" class="campo w-36 sm:w-44 px-2 py-2">
                 @foreach($nivelesIdioma as $nk => $nv)<option value="{{ $nk }}" @selected(($idi['nivel'] ?? 'intermedio') === $nk)>{{ $nv[0] }}</option>@endforeach
             </select>
             <button type="button" onclick="jzEliminarFila(this)" title="Quitar" class="text-gray-400 hover:text-red-600 shrink-0">
@@ -223,7 +223,7 @@
         <div class="flex gap-2 items-center fila-repetible">
             <x-icono name="star" class="size-4 text-gray-300 shrink-0" />
             <input type="text" name="habilidades[]" value="{{ $hab }}" placeholder="Ej: Atención al cliente"
-                   class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                   class="campo flex-1">
             <button type="button" onclick="jzEliminarFila(this)" title="Quitar" class="text-gray-400 hover:text-red-600 shrink-0">
                 <x-icono name="trash-2" class="size-4" />
             </button>
@@ -352,8 +352,8 @@
             const i = Date.now() % 100000;
             return `<div class="flex gap-2 items-center fila-repetible">
                 <x-icono name="languages" class="size-4 text-gray-300 shrink-0" />
-                <input type="text" name="idiomas[${i}][idioma]" list="jzListaIdiomas" placeholder="Ej: Inglés" class="flex-1 min-w-0 border border-gray-300 rounded-lg px-3 py-2 text-sm">
-                <select name="idiomas[${i}][nivel]" class="w-36 sm:w-44 border border-gray-300 rounded-lg px-2 py-2 text-sm">
+                <input type="text" name="idiomas[${i}][idioma]" list="jzListaIdiomas" placeholder="Ej: Inglés" class="campo flex-1 min-w-0">
+                <select name="idiomas[${i}][nivel]" aria-label="Nivel del idioma" class="campo w-36 sm:w-44 px-2 py-2">
                     @foreach(\App\Models\ClienteIdioma::NIVELES as $nk => $nv)<option value="{{ $nk }}" @selected($nk === 'intermedio')>{{ $nv[0] }}</option>@endforeach
                 </select>
                 <button type="button" onclick="jzEliminarFila(this)" title="Quitar" class="text-gray-400 hover:text-red-600 shrink-0"><x-icono name="trash-2" class="size-4" /></button>
@@ -362,7 +362,7 @@
         habilidades: () => {
             return `<div class="flex gap-2 items-center fila-repetible">
                 <x-icono name="star" class="size-4 text-gray-300 shrink-0" />
-                <input type="text" name="habilidades[]" placeholder="Ej: Atención al cliente" class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                <input type="text" name="habilidades[]" placeholder="Ej: Atención al cliente" class="campo flex-1">
                 <button type="button" onclick="jzEliminarFila(this)" title="Quitar" class="text-gray-400 hover:text-red-600 shrink-0">
                     <x-icono name="trash-2" class="size-4" />
                 </button>
