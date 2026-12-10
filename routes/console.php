@@ -16,6 +16,14 @@ Artisan::command('micv:limpiar', function () {
 
 \Illuminate\Support\Facades\Schedule::command('micv:limpiar')->dailyAt('03:15');
 
+// Herramientas PDF: los archivos subidos y resultados se borran solos a las pocas horas.
+Artisan::command('pdf:limpiar {--horas=}', function () {
+    $horas = $this->option('horas');
+    $n = app(\App\Services\MotorPdf::class)->limpiar($horas !== null ? (int) $horas : null);
+    $this->info("Trabajos PDF borrados: {$n}");
+})->purpose('Borra los archivos temporales de las herramientas PDF');
+\Illuminate\Support\Facades\Schedule::command('pdf:limpiar')->everyThirtyMinutes();
+
 Artisan::command('micv:video-promocional {--salida=Mi-CV-Tutorial.mp4}', function () {
     $salida = (string) $this->option('salida');
     if (!str_ends_with(strtolower($salida), '.mp4')) {

@@ -426,3 +426,125 @@ html.pos-terminal #appMain{padding:12px!important}
 .dark .pos-modal{@apply bg-gray-800}.dark .pos-modal>div>div:last-child{background:transparent}
 /* Pantallas muy bajas (netbooks): el total grande queda; el desglose sale en el comprobante. */
 @media(min-width:1024px) and (max-height:560px){.pos-desglose,.pos-cliente-etiqueta{display:none!important}.pos-barra small{display:none}}
+
+/* ───────────── Herramientas PDF ───────────── */
+@layer components{
+ .pdf-hero{@apply relative mb-6 overflow-hidden rounded-2xl bg-gradient-to-br from-azul-950 via-azul-800 to-azul-600 p-6 text-white shadow-lg sm:p-8}
+ .pdf-hero h1{@apply text-2xl font-bold tracking-tight sm:text-3xl}
+ .pdf-hero p{@apply mt-2 max-w-2xl text-sm text-blue-100 sm:text-base}
+ .pdf-hero .pdf-buscar{@apply mt-5 flex max-w-xl items-center gap-2 rounded-xl bg-white/95 px-3 shadow-sm ring-1 ring-white/30}
+ .pdf-hero .pdf-buscar input{@apply w-full border-0 bg-transparent py-3 text-sm text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-0}
+ .pdf-grupo{@apply mb-8}
+ .pdf-grupo>header{@apply mb-3 flex items-baseline justify-between gap-3}
+ .pdf-grupo>header h2{@apply text-lg font-bold text-azul-950}
+ .pdf-grupo>header p{@apply text-sm text-gray-500}
+ .pdf-rejilla{@apply grid gap-3 sm:grid-cols-2 xl:grid-cols-4}
+ .pdf-tarjeta{@apply relative flex min-h-[148px] flex-col rounded-xl bg-white p-4 no-underline shadow-sm ring-1 ring-gray-900/5 transition duration-150 hover:-translate-y-0.5 hover:shadow-md hover:ring-azul-800/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-azul-800}
+ .pdf-tarjeta h3{@apply mt-3 text-sm font-bold text-azul-950}
+ .pdf-tarjeta p{@apply mt-1 text-xs leading-5 text-gray-500}
+ .pdf-tarjeta .pdf-ir{@apply absolute right-4 top-4 size-4 text-gray-300 transition group-hover:translate-x-0.5 group-hover:text-azul-800}
+ .pdf-icono{@apply inline-flex size-11 shrink-0 items-center justify-center rounded-xl}
+ .pdf-icono svg{@apply size-6}
+ .pdf-zona{@apply relative flex min-h-[220px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-azul-800/30 bg-blue-50/40 p-6 text-center transition hover:border-azul-800/60 hover:bg-blue-50 focus-within:border-azul-800}
+ .pdf-zona.arrastrando{@apply scale-[1.01] border-azul-800 bg-blue-100/70}
+ .pdf-zona input[type=file]{@apply absolute inset-0 cursor-pointer opacity-0}
+ .pdf-zona strong{@apply mt-3 text-base font-bold text-azul-950}
+ .pdf-zona span{@apply mt-1 text-sm text-gray-500}
+ .pdf-lista{@apply mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-4}
+ .pdf-archivo{@apply relative flex flex-col overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-gray-900/10 transition}
+ .pdf-archivo[draggable=true]{@apply cursor-grab active:cursor-grabbing}
+ .pdf-archivo.soltar{@apply ring-2 ring-azul-800}
+ .pdf-archivo .pdf-miniatura{@apply flex aspect-[3/4] items-center justify-center overflow-hidden bg-gray-100}
+ .pdf-archivo .pdf-miniatura img{@apply max-h-full max-w-full object-contain shadow}
+ .pdf-archivo .pdf-pie{@apply flex items-center gap-2 border-t border-gray-100 px-3 py-2 text-xs}
+ .pdf-archivo .pdf-pie b{@apply block truncate font-semibold text-gray-800}
+ .pdf-archivo .pdf-pie small{@apply block text-gray-500}
+ .pdf-archivo .pdf-quitar{@apply absolute right-2 top-2 inline-flex size-8 items-center justify-center rounded-full bg-white/95 text-gray-600 shadow ring-1 ring-gray-900/10 hover:bg-red-600 hover:text-white}
+ .pdf-archivo .pdf-orden{@apply absolute left-2 top-2 inline-flex min-w-[1.75rem] items-center justify-center rounded-full bg-azul-800 px-2 py-0.5 text-xs font-bold text-white}
+ .pdf-archivo .pdf-cargando{@apply absolute inset-x-0 bottom-0 h-1 bg-gray-200}
+ .pdf-archivo .pdf-cargando i{@apply block h-full bg-azul-800 transition-all}
+ .pdf-progreso{@apply h-2 overflow-hidden rounded-full bg-gray-200}
+ .pdf-progreso i{@apply block h-full rounded-full bg-gradient-to-r from-azul-800 to-oro-500 transition-all duration-300}
+ .pdf-progreso.indeterminado i{@apply w-1/3 animate-[pdfbarra_1.1s_ease-in-out_infinite]}
+ .pdf-resultado{@apply rounded-2xl bg-white p-6 text-center shadow-sm ring-1 ring-emerald-600/20}
+ .pdf-resultado .pdf-ok{@apply mx-auto inline-flex size-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600}
+ .pdf-opcion{@apply flex cursor-pointer items-start gap-3 rounded-xl border border-gray-200 p-3 text-sm transition hover:border-azul-800/50 has-[:checked]:border-azul-800 has-[:checked]:bg-blue-50/60}
+ .pdf-opcion input{@apply mt-0.5}
+ .pdf-opcion b{@apply block text-gray-800} .pdf-opcion small{@apply block text-xs text-gray-500}
+ /* Editor */
+ .pdf-editor{@apply flex min-h-[calc(100vh-9rem)] flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-900/5}
+ .pdf-barra{@apply flex flex-wrap items-center gap-2 border-b border-gray-200 bg-white px-3 py-2}
+ .pdf-barra .pdf-sep{@apply mx-1 hidden h-6 w-px bg-gray-200 sm:block}
+ .pdf-herr{@apply inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-100 disabled:opacity-40}
+ .pdf-herr svg{@apply size-[18px]}
+ .pdf-herr[aria-pressed=true]{@apply bg-azul-800 text-white hover:bg-azul-800}
+ .pdf-pestanas{@apply inline-flex rounded-lg bg-gray-100 p-1}
+ .pdf-pestanas button{@apply inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold text-gray-600}
+ .pdf-pestanas button[aria-selected=true]{@apply bg-white text-azul-800 shadow-sm}
+ .pdf-cuerpo{@apply relative flex min-h-0 flex-1}
+ .pdf-lado{@apply hidden w-44 shrink-0 overflow-y-auto border-r border-gray-200 bg-gray-50 p-3 md:block}
+ .pdf-lado button{@apply mb-3 block w-full rounded-lg p-1 text-center text-xs font-semibold text-gray-500 ring-1 ring-transparent hover:ring-gray-300}
+ .pdf-lado button[aria-current=true]{@apply bg-white text-azul-800 ring-2 ring-azul-800}
+ .pdf-lado img{@apply mx-auto mb-1 max-h-40 shadow}
+ .pdf-mesa{@apply min-w-0 flex-1 overflow-auto bg-gray-100 p-4 sm:p-6}
+ .pdf-paginas{@apply grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6}
+ .pdf-pag{@apply relative flex select-none flex-col items-center rounded-xl bg-white p-2 pb-1 shadow-sm ring-1 ring-gray-900/10 transition}
+ .pdf-pag.seleccionada{@apply ring-2 ring-azul-800}
+ .pdf-pag.soltar-antes{@apply shadow-[-4px_0_0_0_rgb(var(--jz-azul-800))]}
+ .pdf-pag.soltar-despues{@apply shadow-[4px_0_0_0_rgb(var(--jz-azul-800))]}
+ .pdf-pag.arrastrada{@apply opacity-40}
+ .pdf-pag .pdf-lienzo-mini{@apply flex aspect-square w-full cursor-grab items-center justify-center overflow-hidden active:cursor-grabbing}
+ .pdf-pag img{@apply max-h-full max-w-full shadow transition-transform duration-200}
+ .pdf-pag .pdf-num{@apply py-1 text-xs font-semibold text-gray-500}
+ .pdf-pag .pdf-acciones{@apply absolute right-1.5 top-1.5 flex gap-1 opacity-100 transition sm:opacity-0}
+ .pdf-pag:hover .pdf-acciones,.pdf-pag:focus-within .pdf-acciones{@apply opacity-100}
+ .pdf-pag .pdf-acciones button{@apply inline-flex size-8 items-center justify-center rounded-lg bg-white/95 text-gray-700 shadow ring-1 ring-gray-900/10 hover:bg-azul-800 hover:text-white}
+ .pdf-pag .pdf-acciones button.peligro:hover{@apply bg-red-600}
+ .pdf-pag .pdf-marca{@apply absolute left-2 top-2}
+ .pdf-hoja{@apply relative mx-auto bg-white shadow-xl ring-1 ring-gray-900/10}
+ .pdf-hoja>img{@apply pointer-events-none absolute left-1/2 top-1/2 max-w-none select-none}
+ .pdf-capa{@apply absolute inset-0}
+ .pdf-capa.creando{@apply cursor-crosshair}
+ .pdf-el{@apply absolute cursor-move touch-none select-none outline-1 outline-offset-0 outline-transparent}
+ .pdf-el:hover{@apply outline-dashed outline-azul-600/60}
+ .pdf-el.activo{@apply outline-dashed outline-2 outline-azul-800}
+ .pdf-el .pdf-txt{@apply h-full w-full resize-none overflow-hidden whitespace-pre-wrap break-words border-0 bg-transparent p-0 leading-[1.25] focus:outline-none focus:ring-0}
+ .pdf-el img{@apply pointer-events-none h-full w-full object-contain}
+ .pdf-el .pdf-tirador{@apply absolute -bottom-1.5 -right-1.5 hidden size-3.5 cursor-nwse-resize rounded-full border-2 border-white bg-azul-800 shadow}
+ .pdf-el.activo .pdf-tirador{@apply block}
+ .pdf-el .pdf-borrar-el{@apply absolute -right-3 -top-3 hidden size-7 items-center justify-center rounded-full bg-red-600 text-white shadow}
+ .pdf-el.activo .pdf-borrar-el{@apply inline-flex}
+ .pdf-props{@apply flex flex-wrap items-center gap-2 border-b border-gray-200 bg-gray-50 px-3 py-2 text-sm}
+ .pdf-props .campo{@apply w-auto py-1.5}
+ .pdf-pie-editor{@apply flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 bg-white px-4 py-3}
+ .pdf-modal{@apply fixed inset-0 z-50 flex items-center justify-center bg-gray-950/60 p-4}
+ .pdf-modal>div{@apply w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl}
+ .pdf-firma-lienzo{@apply h-48 w-full touch-none rounded-xl border-2 border-dashed border-gray-300 bg-white}
+ .pdf-firma-tipo{@apply flex h-28 items-center justify-center rounded-xl border border-gray-200 bg-white px-4 text-4xl text-azul-950}
+ .pdf-vacio{@apply flex flex-1 flex-col items-center justify-center p-6}
+ .pdf-aviso{@apply rounded-xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-600/20}
+}
+/* Colores de las herramientas: fuera de @layer porque la clase se arma en la vista (pdf-c-{color}). */
+.pdf-c-azul{@apply bg-blue-50 text-blue-700}.pdf-c-verde{@apply bg-emerald-50 text-emerald-700}.pdf-c-oro{@apply bg-amber-50 text-amber-700}
+.pdf-c-morado{@apply bg-violet-50 text-violet-700}.pdf-c-rojo{@apply bg-rose-50 text-rose-700}.pdf-c-gris{@apply bg-slate-100 text-slate-700}
+/* Pantallas táctiles: acciones de cada página en una fila bajo la miniatura; se ordena con flechas. */
+.pdf-solo-tactil{display:none!important}
+@media (hover:none),(pointer:coarse),(max-width:640px){
+ .pdf-pag .pdf-acciones{position:static;opacity:1;justify-content:center;flex-wrap:wrap;margin:.25rem 0 .25rem}
+ .pdf-pag .pdf-acciones .pdf-solo-raton{display:none!important}
+ .pdf-solo-tactil{display:inline-flex!important}
+ .pdf-ayuda-raton{display:none!important}
+}
+@keyframes pdfbarra{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
+.dark .pdf-tarjeta,.dark .pdf-archivo,.dark .pdf-resultado,.dark .pdf-editor,.dark .pdf-barra,.dark .pdf-pag,.dark .pdf-pie-editor,.dark .pdf-modal>div{@apply bg-gray-800 ring-white/10}
+.dark .pdf-tarjeta h3,.dark .pdf-grupo>header h2,.dark .pdf-zona strong,.dark .pdf-archivo .pdf-pie b,.dark .pdf-opcion b{@apply text-gray-100}
+.dark .pdf-zona{@apply border-blue-300/30 bg-gray-800/60}
+.dark .pdf-zona.arrastrando{@apply bg-gray-700}
+.dark .pdf-archivo .pdf-miniatura,.dark .pdf-mesa,.dark .pdf-lado,.dark .pdf-props{@apply bg-gray-900}
+.dark .pdf-archivo .pdf-pie,.dark .pdf-barra,.dark .pdf-lado,.dark .pdf-props,.dark .pdf-pie-editor{@apply border-gray-700}
+.dark .pdf-herr{@apply text-gray-200 hover:bg-gray-700}
+.dark .pdf-pestanas{@apply bg-gray-900}.dark .pdf-pestanas button[aria-selected=true]{@apply bg-gray-700 text-blue-200}
+.dark .pdf-opcion{@apply border-gray-700}.dark .pdf-opcion:has(:checked){@apply bg-gray-700}
+.dark .pdf-c-azul{@apply bg-blue-950 text-blue-300}.dark .pdf-c-verde{@apply bg-emerald-950 text-emerald-300}.dark .pdf-c-oro{@apply bg-amber-950 text-amber-300}
+.dark .pdf-c-morado{@apply bg-violet-950 text-violet-300}.dark .pdf-c-rojo{@apply bg-rose-950 text-rose-300}.dark .pdf-c-gris{@apply bg-slate-800 text-slate-300}
+.dark .pdf-aviso{@apply bg-amber-950 text-amber-100}

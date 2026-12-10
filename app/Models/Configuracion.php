@@ -14,7 +14,7 @@ class Configuracion extends Model
         'smtp_host', 'smtp_puerto', 'smtp_usuario', 'smtp_password', 'smtp_encriptacion',
         'smtp_desde_correo', 'smtp_desde_nombre', 'smtp_activo',
         'recaptcha_site_key', 'recaptcha_secret_key', 'recaptcha_umbral', 'recaptcha_activo',
-        'registro_abierto',
+        'registro_abierto', 'pdf_negocios', 'pdf_clientes',
         'eslogan', 'marca_telefono', 'marca_whatsapp', 'marca_correo', 'marca_direccion', 'marca_sitio_web',
         'marca_facebook', 'marca_instagram', 'marca_tiktok', 'pie_pagina',
         'legal_responsable', 'legal_identificacion', 'legal_pais', 'legal_terminos', 'legal_privacidad',
@@ -31,6 +31,8 @@ class Configuracion extends Model
             'recaptcha_activo'     => 'boolean',
             'recaptcha_umbral'     => 'float',
             'registro_abierto'     => 'boolean',
+            'pdf_negocios'         => 'boolean',
+            'pdf_clientes'         => 'boolean',
             'legal_actualizado_en' => 'datetime',
             // Se guardan cifradas con la APP_KEY: quien lea la tabla no las ve.
             'smtp_password'        => 'encrypted',

@@ -1,0 +1,5 @@
+# Herramientas PDF. PyMuPDF es AGPL-3.0 y pdf2docx GPL-3.0 (ver licencias/HERRAMIENTAS-PDF.md).
+# pdf2docx 0.5.8 es la última versión compatible con PyMuPDF 1.25 sin dependencias de licencia no libre.
+PyMuPDF==1.25.5
+pdf2docx==0.5.8
+Pillow==11.3.0

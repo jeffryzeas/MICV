@@ -38,7 +38,7 @@ class InstalacionEntorno
         }
         $texto = file_get_contents($ruta);
         $actual = Dotenv::parse($texto);
-        $cambios = ['APP_ENV' => 'production', 'APP_DEBUG' => 'false', 'QUEUE_CONNECTION' => 'database', 'MICV_NODE_BINARY' => $op['node'], 'MICV_NPM_BINARY' => $op['npm'], 'MICV_CHROME_PATH' => $op['chrome'], 'MICV_CHROME_NO_SANDBOX' => 'true', 'TIKTOK_PYTHON' => $raiz.'/storage/app/tiktok-venv/bin/python', 'TELEGRAM_CV_PYTHON' => $raiz.'/storage/app/telegram-cv-venv/bin/python'];
+        $cambios = ['APP_ENV' => 'production', 'APP_DEBUG' => 'false', 'QUEUE_CONNECTION' => 'database', 'MICV_NODE_BINARY' => $op['node'], 'MICV_NPM_BINARY' => $op['npm'], 'MICV_CHROME_PATH' => $op['chrome'], 'MICV_CHROME_NO_SANDBOX' => 'true', 'TIKTOK_PYTHON' => $raiz.'/storage/app/tiktok-venv/bin/python', 'TELEGRAM_CV_PYTHON' => $raiz.'/storage/app/telegram-cv-venv/bin/python', 'MICV_PDF_PYTHON' => $raiz.'/storage/app/pdf-venv/bin/python'];
         if ($dominio !== '') {
             $cambios['APP_URL'] = (! empty($op['https']) || str_starts_with((string) ($actual['APP_URL'] ?? ''), 'https://') && ! $nuevo ? 'https' : 'http').'://'.$dominio;
         }

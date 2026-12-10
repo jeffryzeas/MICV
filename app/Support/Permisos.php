@@ -19,6 +19,7 @@ class Permisos
         "fotos" => "Fotos carné",
         "documentos" => "Editor y copias de documentos",
         "autoservicio" => "Autoservicio QR",
+        "pdf" => "Herramientas PDF (si el administrador las habilita)",
         "pos.vender" => "Cobrar ventas",
         "pos.precios" => "Cambiar precios / artículos libres",
         "pos.descuentos" => "Aplicar descuentos",
@@ -55,6 +56,7 @@ class Permisos
             "fotos",
             "documentos",
             "autoservicio",
+            "pdf",
         ],
     ];
 
@@ -162,6 +164,7 @@ class Permisos
                 "tarjetas." => "tarjetas",
                 "fotos." => "fotos",
                 "autoservicio." => "autoservicio",
+                "pdf." => "pdf",
                 "solicitudes-cv." => "autoservicio",
                 "pos.caja" => "pos.caja",
                 "pos.cajas" => "pos.caja",
