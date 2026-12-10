@@ -18,7 +18,7 @@
                     <option value="INFO" @selected($nivel === 'INFO')>Información</option>
                     <option value="DEBUG" @selected($nivel === 'DEBUG')>Depuración</option>
                 </select>
-                <button type="submit" class="btn btn-primary" aria-label="Filtrar" title="Filtrar">
+                <button type="submit" class="btn btn-pri" aria-label="Filtrar" title="Filtrar">
                     <x-icono name="search" class="size-4" />
                 </button>
             </form>

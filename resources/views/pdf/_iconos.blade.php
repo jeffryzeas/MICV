@@ -1,0 +1,2 @@
+{{-- Íconos que dibuja el JavaScript de las herramientas PDF (mismo SVG que el servidor). --}}
+<template id="pdf-iconos">@foreach(['x', 'trash-2', 'rotate-cw', 'rotate-ccw', 'copy', 'file-text', 'file-type', 'image', 'download', 'eye', 'file-pen-line', 'circle-check', 'loader-circle', 'arrow-left', 'arrow-right', 'file-archive', 'triangle-alert', 'plus', 'grip-vertical', 'file-spreadsheet', 'presentation', 'refresh-cw', 'check', 'lock'] as $ic)<span data-i="{{ $ic }}"><x-icono :name="$ic" /></span>@endforeach</template>
