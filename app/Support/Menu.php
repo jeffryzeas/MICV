@@ -230,7 +230,6 @@ class Menu
                 ['id'=>'monitoreo','url'=>route('admin.monitoreo.index'),'icon'=>'activity','label'=>'Monitoreo del VPS'],
                 ['id'=>'telegram-cv','url'=>route('admin.telegram-cv.index'),'icon'=>'smartphone','label'=>'Telegram del sistema'],
                 ['id'=>'tiktok','url'=>route('admin.tiktok.index'),'icon'=>'radio','label'=>'TikTok · Lives y comentarios'],
-                ['id'=>'supervision','url'=>route('admin.chat.supervision'),'icon'=>'shield-check','label'=>'Supervisión de mensajes'],
                 [
                     "id" => "cybers",
                     "url" => route("admin.cybers.index"),

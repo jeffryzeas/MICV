@@ -61,3 +61,10 @@ Artisan::command('driver:limpiar', function () {
     $this->info("Papelera: {$r['papelera']} · subidas abandonadas: {$r['subidas']}");
 })->purpose('Limpieza diaria del Driver');
 \Illuminate\Support\Facades\Schedule::command('driver:limpiar')->dailyAt('03:40');
+
+// Chat: borra los mensajes temporales vencidos, los «ver una vez» ya abiertos y los envíos que quedaron a medias.
+Artisan::command('chat:limpiar', function () {
+    $r = \App\Services\ChatLimpieza::ejecutar();
+    $this->info('Temporales: '.$r['temporales'].' · ver una vez: '.$r['una_vez'].' · envíos a medias: '.$r['subidas']);
+})->purpose('Limpieza del chat (temporales, ver una vez, subidas incompletas)');
+\Illuminate\Support\Facades\Schedule::command('chat:limpiar')->everyMinute()->withoutOverlapping();
