@@ -87,6 +87,7 @@ class Menu
                     "label" => "Mi tarjeta de presentación",
                 ],
                 ...(\App\Support\HerramientasPdf::puedeUsar($u) ? [['id'=>'pdf','url'=>route('pdf.index'),'icon'=>'file-cog','label'=>'Herramientas PDF']] : []),
+                ...(\App\Services\Driver\Acceso::puedeEntrar($u) ? [['id'=>'driver','url'=>route('driver.index'),'icon'=>'hard-drive','label'=>'Driver']] : []),
                 [
                     "id" => "perfil",
                     "url" => route("perfil.edit"),
@@ -362,6 +363,7 @@ class Menu
             "icon" => "scan-line",
             "label" => "Editor y copias de documentos",
         ];
+        if (\App\Services\Driver\Acceso::puedeEntrar($u)) $items[]=['id'=>'driver','url'=>route('driver.index'),'icon'=>'hard-drive','label'=>'Driver'];
         if (\App\Support\HerramientasPdf::puedeUsar($u)) $items[]=['id'=>'pdf','url'=>route('pdf.index'),'icon'=>'file-cog','label'=>'Herramientas PDF'];
         if ($u->tienePermiso('contabilidad.ver')) $items[]=['id'=>'contabilidad','url'=>route('contabilidad.index'),'icon'=>'calculator','label'=>'Ingresos y gastos'];
         $mapa = [
@@ -406,7 +408,7 @@ class Menu
         }
         unset($item);
         // Daily work first, administrative settings last; permission filtering stays below.
-        $orden = array_flip(['dashboard', 'clientes', 'clientes-nuevo', 'autoservicio', 'solicitudes-cv', 'pos', 'contabilidad', 'documentos', 'pdf', 'fotos', 'tarjetas', 'cartas', 'postulaciones', 'correos', 'chat', 'equipo', 'marca', 'cybers', 'usuarios', 'configuracion', 'seguridad', 'perfil']);
+        $orden = array_flip(['dashboard', 'clientes', 'clientes-nuevo', 'autoservicio', 'solicitudes-cv', 'pos', 'contabilidad', 'driver', 'documentos', 'pdf', 'fotos', 'tarjetas', 'cartas', 'postulaciones', 'correos', 'chat', 'equipo', 'marca', 'cybers', 'usuarios', 'configuracion', 'seguridad', 'perfil']);
         usort($items, fn ($a, $b) => ($orden[$a['id']] ?? 16) <=> ($orden[$b['id']] ?? 16));
 
         return array_values(

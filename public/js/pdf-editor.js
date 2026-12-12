@@ -15,6 +15,17 @@
   const recursos = {};    // clave -> dataURL (firmas e imágenes)
   let st = { paginas: [], elementos: [] }; // paginas: {u, doc, pagina, giro, w, h, url}; elementos: {u, pu, tipo, x,y,w,h,...}
   const historial = [], rehacer = [];
+  let ultimo = null; // último PDF creado (para guardarlo en el Driver)
+  const driver = JSON.parse(raiz.dataset.driver || 'null');
+  document.querySelectorAll('[data-driver-guardar]').forEach((b) => b.addEventListener('click', async function () {
+    if (!driver || !ultimo) return;
+    b.disabled = true;
+    try {
+      const r = await api(driver.url, { method: 'POST', json: Object.assign({ modo: b.dataset.driverGuardar }, ultimo) });
+      cambios = false;
+      window.location.href = r.url;
+    } catch (e) { aviso(e.message); b.disabled = false; }
+  }));
   let colorTexto = '#111827'; // el color del texto se recuerda aparte del de los recuadros
   let vista = 'editar', actual = 0, zoom = 1, herramienta = 'mover', seleccion = new Set(), activo = null, editando = null, cambios = false, ultimoSel = null;
   const cache = {}; // alta resolución por página
@@ -793,6 +804,7 @@
       const a = r.archivos[0];
       $('listoNombre').textContent = a.nombre + ' · ' + peso(a.tamano) + (r.paginas ? ' · ' + r.paginas + (r.paginas === 1 ? ' página' : ' páginas') : '');
       $('listoDescargar').href = a.url;
+      ultimo = { trabajo, corrida: a.corrida, archivo: a.nombre };
       $('listoVer').href = a.ver;
       $('modalListo').classList.remove('hidden');
       $('listoDescargar').focus();

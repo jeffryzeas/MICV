@@ -1,0 +1,4 @@
+# Driver: vistas previas. Se instala en el entorno de Herramientas PDF (storage/app/pdf-venv).
+# pillow-heif (BSD-3) trae libheif/libde265 (LGPL-3.0) y x265 (GPL-2.0): ver licencias/HERRAMIENTAS-PDF.md.
+-r ../pdf/requirements.txt
+pillow-heif==1.9.0

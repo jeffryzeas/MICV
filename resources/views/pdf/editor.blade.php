@@ -19,7 +19,8 @@
          data-trabajo="{{ $trabajo }}"
          data-max-mb="{{ $maxMb }}"
          data-crear="{{ route('pdf.crear') }}"
-         data-base="{{ url('herramientas-pdf/trabajos') }}">
+         data-base="{{ url('herramientas-pdf/trabajos') }}"
+         data-driver='@json($driver)'>
 
         {{-- Barra principal --}}
         <div class="pdf-barra" role="toolbar" aria-label="Herramientas del editor">
@@ -158,6 +159,15 @@
             <h2 id="listoTitulo" class="mt-3 text-lg font-bold text-azul-950 dark:text-gray-100">¡Su PDF está listo!</h2>
             <p class="mt-1 break-all text-sm text-gray-500" id="listoNombre"></p>
             <a class="btn btn-pri mt-5 w-full text-base" id="listoDescargar" download><x-icono name="download" />Descargar</a>
+            @if($driver)
+                <div class="mt-4 rounded-xl bg-blue-50 p-3 text-left text-sm dark:bg-blue-950">
+                    <p class="mb-2 flex items-center gap-2 font-semibold text-azul-950 dark:text-blue-100"><x-icono name="hard-drive" class="size-4" />Guardar en Driver</p>
+                    <div class="grid gap-2 sm:grid-cols-2">
+                        <button type="button" class="btn btn-sec" data-driver-guardar="version" title="Reemplaza «{{ $driver['nombre'] }}»; la versión anterior queda en el historial"><x-icono name="history" />Como nueva versión</button>
+                        <button type="button" class="btn btn-sec" data-driver-guardar="copia"><x-icono name="file-plus-2" />Como archivo nuevo</button>
+                    </div>
+                </div>
+            @endif
             <div class="mt-2 grid grid-cols-2 gap-2">
                 <a class="btn btn-sec" id="listoVer" target="_blank" rel="noopener"><x-icono name="eye" />Ver</a>
                 <button type="button" class="btn btn-sec" data-cerrar><x-icono name="pen-line" />Seguir editando</button>

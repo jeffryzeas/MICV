@@ -57,8 +57,16 @@ class HerramientasPdfController extends Controller
             $trabajo = null;
         }
         $clave = HerramientasPdf::existe((string) $r->query('h')) ? (string) $r->query('h') : 'editor';
+        // Si viene del Driver, al terminar se puede guardar de vuelta (nueva versión o archivo nuevo).
+        $driver = null;
+        if (Str::isUuid((string) $r->query('driver'))) {
+            $item = \App\Models\Driver\Item::vivos()->where('uuid', $r->query('driver'))->first();
+            if ($item && app(\App\Services\Driver\Acceso::class)->puedeEditar($r->user(), $item)) {
+                $driver = ['id' => $item->uuid, 'nombre' => $item->nombre, 'url' => route('driver.desde-pdf', $item->uuid)];
+            }
+        }
 
-        return view('pdf.editor', ['modo' => $modo, 'trabajo' => $trabajo, 'h' => HerramientasPdf::datos($clave), 'maxMb' => config('pdf.max_mb')]);
+        return view('pdf.editor', ['modo' => $modo, 'trabajo' => $trabajo, 'h' => HerramientasPdf::datos($clave), 'maxMb' => config('pdf.max_mb'), 'driver' => $driver]);
     }
 
     // ───────────── API del trabajo (JSON) ─────────────
@@ -180,7 +188,7 @@ class HerramientasPdfController extends Controller
             $ruta = $this->motor->resultado($trabajo, $corrida, $nombre);
             if ($ruta) {
                 $salida[] = [
-                    'nombre' => $nombre, 'tamano' => filesize($ruta), 'pdf' => str_ends_with(strtolower($nombre), '.pdf'),
+                    'nombre' => $nombre, 'tamano' => filesize($ruta), 'pdf' => str_ends_with(strtolower($nombre), '.pdf'), 'corrida' => $corrida,
                     'url' => route('pdf.descargar', [$trabajo, $corrida, $nombre]),
                     'ver' => route('pdf.descargar', [$trabajo, $corrida, $nombre, 'ver' => 1]),
                     'editar' => str_ends_with(strtolower($nombre), '.pdf') ? route('pdf.seguir', [$trabajo, $corrida, $nombre]) : null,

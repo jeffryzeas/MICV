@@ -54,3 +54,10 @@ Artisan::command('micv:video-promocional {--salida=Mi-CV-Tutorial.mp4}', functio
     ->name('videos-promocionales-limpiar')->dailyAt('03:30');
 
 \Illuminate\Support\Facades\Schedule::command('micv:cv-limpiar-temporales')->everyMinute()->withoutOverlapping();
+
+// Driver: vacía la papelera (más de 30 días) y borra subidas abandonadas.
+Artisan::command('driver:limpiar', function () {
+    $r = app(\App\Services\Driver\Almacen::class)->limpiar();
+    $this->info("Papelera: {$r['papelera']} · subidas abandonadas: {$r['subidas']}");
+})->purpose('Limpieza diaria del Driver');
+\Illuminate\Support\Facades\Schedule::command('driver:limpiar')->dailyAt('03:40');

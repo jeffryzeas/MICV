@@ -37,7 +37,7 @@ POSICIONES = {'arriba-izquierda', 'arriba-centro', 'arriba-derecha', 'abajo-izqu
 INTERLINEADO = 1.25  # igual que el editor (line-height de .pdf-txt)
 FUENTES = {'helv': 'helv', 'tiro': 'tiro', 'cour': 'cour', 'helv-negrita': 'hebo', 'tiro-negrita': 'tibo'}
 IMAGENES = {'.jpg', '.jpeg', '.png', '.webp', '.bmp', '.gif', '.tif', '.tiff'}
-OFIMATICA = {'.doc', '.docx', '.odt', '.rtf', '.txt', '.xls', '.xlsx', '.ods', '.ppt', '.pptx', '.odp'}
+OFIMATICA = {'.doc', '.docx', '.odt', '.rtf', '.txt', '.csv', '.xls', '.xlsx', '.ods', '.ppt', '.pptx', '.odp'}
 
 
 class ErrorUsuario(Exception):
