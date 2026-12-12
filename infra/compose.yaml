@@ -89,6 +89,11 @@ services:
     command: ["php", "artisan", "queue:work", "postulaciones", "--queue=postulaciones", "--sleep=2", "--tries=1", "--timeout=90", "--max-time=3600"]
     depends_on:
       preparar: {condition: service_completed_successfully}
+  driver:
+    <<: *app
+    command: ["php", "artisan", "queue:work", "driver", "--queue=driver", "--sleep=2", "--tries=1", "--timeout=14700", "--max-time=21600", "--memory=1024"]
+    depends_on:
+      preparar: {condition: service_completed_successfully}
   video:
     <<: *app
     command: ["php", "artisan", "queue:work", "video-promocional", "--queue=video-promocional", "--sleep=2", "--tries=1", "--timeout=570"]

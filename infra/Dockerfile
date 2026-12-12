@@ -34,7 +34,7 @@ RUN --mount=type=secret,id=micv_build_ca,required=false \
     if [ -f /run/secrets/micv_build_ca ]; then export PIP_CERT=/run/secrets/micv_build_ca; fi \
     && python3 -m venv /opt/micv/tiktok && /opt/micv/tiktok/bin/pip install --no-cache-dir -r resources/tiktok/requirements.txt \
     && python3 -m venv /opt/micv/telegram && /opt/micv/telegram/bin/pip install --no-cache-dir -r resources/telegram-cv/requirements.txt \
-    && python3 -m venv /opt/micv/pdf && /opt/micv/pdf/bin/pip install --no-cache-dir -r resources/pdf/requirements.txt \
+    && python3 -m venv /opt/micv/pdf && /opt/micv/pdf/bin/pip install --no-cache-dir -r resources/driver/requirements.txt \
     && mkdir -p storage/app/private storage/framework/sessions storage/framework/views storage/framework/cache/data storage/logs bootstrap/cache \
     && composer dump-autoload --no-dev --no-scripts --optimize \
     && chown -R www-data:www-data storage bootstrap/cache \

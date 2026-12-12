@@ -96,6 +96,15 @@ Route::post("activar-acceso/{token}", [
     ->middleware("throttle:10,1");
 
 // Solicitudes privadas por enlace temporal. Nunca crean una ficha sin revisión.
+// Driver: enlaces públicos (sin cuenta).
+Route::prefix('d/{token}')->name('driver.publico')->where(['token' => '[A-Za-z0-9]{32}'])->middleware('throttle:240,1,micv-driver-publico-')->group(function () {
+    Route::get('/', [\App\Http\Controllers\DriverPublicoController::class, 'mostrar']);
+    Route::post('/', [\App\Http\Controllers\DriverPublicoController::class, 'clave'])->name('.clave')->middleware('throttle:20,1,micv-driver-clave-');
+    Route::get('lista', [\App\Http\Controllers\DriverPublicoController::class, 'listar'])->name('.lista');
+    Route::get('zip', [\App\Http\Controllers\DriverPublicoController::class, 'zip'])->name('.zip');
+    Route::get('a/{item}/{accion}', [\App\Http\Controllers\DriverPublicoController::class, 'archivo'])->name('.archivo')
+        ->whereIn('accion', ['descargar', 'ver', 'medio', 'mini', 'previa', 'sprite', 'pagina', 'texto']);
+});
 Route::get('solicitud-cv/recibida', [\App\Http\Controllers\CvSolicitudController::class, 'listo'])->name('cv-enlace.listo');
 Route::prefix('solicitud-cv/{token}')->name('cv-enlace.')->group(function () {
     Route::get('/', [\App\Http\Controllers\CvSolicitudController::class, 'abrir'])->middleware('throttle:60,1,micv-enlace-abrir-')->name('abrir');
@@ -197,6 +206,7 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
         require __DIR__.'/tiktok.php';
         require __DIR__.'/telegram-cv.php';
         require __DIR__.'/pdf.php';
+        require __DIR__.'/driver.php';
 
         Route::get('municipios-nicaragua',[\App\Http\Controllers\MunicipioNicaraguaController::class,'index'])->name('municipios.index')->middleware('rol:admin');
         Route::prefix('contabilidad')->name('contabilidad.')->middleware('rol:admin,cyber')->group(function(){

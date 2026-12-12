@@ -548,3 +548,222 @@ html.pos-terminal #appMain{padding:12px!important}
 .dark .pdf-c-azul{@apply bg-blue-950 text-blue-300}.dark .pdf-c-verde{@apply bg-emerald-950 text-emerald-300}.dark .pdf-c-oro{@apply bg-amber-950 text-amber-300}
 .dark .pdf-c-morado{@apply bg-violet-950 text-violet-300}.dark .pdf-c-rojo{@apply bg-rose-950 text-rose-300}.dark .pdf-c-gris{@apply bg-slate-800 text-slate-300}
 .dark .pdf-aviso{@apply bg-amber-950 text-amber-100}
+
+/* ───────────── Driver (fuera de @layer: muchas clases se arman en JavaScript) ───────────── */
+.drv{@apply relative flex min-h-[calc(100vh-7.5rem)] overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-900/5}
+.drv-lado{@apply hidden w-60 shrink-0 flex-col gap-1 border-r border-gray-100 bg-gray-50/70 p-3 lg:flex}
+.drv-lado.abierto{@apply fixed inset-y-0 left-0 z-50 flex w-72 bg-white shadow-2xl}
+.drv-nuevo{@apply mb-3 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-azul-800 px-4 py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-azul-950 hover:shadow-lg}
+.drv-nav{@apply flex w-full items-center gap-3 rounded-full px-4 py-2.5 text-left text-sm font-semibold text-gray-700 transition hover:bg-gray-200/60}
+.drv-nav svg{@apply size-[18px] shrink-0 text-gray-500}
+.drv-nav[aria-current=true]{@apply bg-blue-100 text-azul-950}
+.drv-nav[aria-current=true] svg{@apply text-azul-800}
+.drv-nav .drv-cuenta{@apply ml-auto rounded-full bg-white px-2 text-xs text-gray-500}
+.drv-espacio{@apply mt-auto rounded-xl bg-white p-3 text-xs text-gray-500 ring-1 ring-gray-900/5}
+.drv-espacio .drv-barra{@apply my-2 h-1.5 overflow-hidden rounded-full bg-gray-200}
+.drv-espacio .drv-barra i{@apply block h-full rounded-full bg-azul-800}
+.drv-principal{@apply flex min-w-0 flex-1 flex-col}
+.drv-cabeza{@apply flex flex-wrap items-center gap-2 border-b border-gray-100 px-3 py-2.5 sm:px-5}
+.drv-buscar{@apply flex min-w-0 flex-1 items-center gap-2 rounded-full bg-gray-100 px-4 transition focus-within:bg-white focus-within:shadow-md focus-within:ring-1 focus-within:ring-gray-900/10 sm:max-w-xl}
+.drv-buscar input{@apply w-full border-0 bg-transparent py-2.5 text-sm focus:outline-none focus:ring-0}
+.drv-icono-btn{@apply inline-flex size-10 shrink-0 items-center justify-center rounded-full text-gray-600 transition hover:bg-gray-100 disabled:opacity-40}
+.drv-icono-btn svg{@apply size-5}
+.drv-icono-btn[aria-pressed=true]{@apply bg-blue-100 text-azul-800}
+.drv-migas{@apply flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto text-lg font-semibold text-gray-800}
+.drv-migas button{@apply shrink-0 truncate rounded-lg px-2 py-1 hover:bg-gray-100 max-w-[14rem]}
+.drv-migas button:last-child{@apply text-azul-950}
+.drv-migas svg{@apply size-4 shrink-0 text-gray-400}
+.drv-seleccion{@apply flex flex-wrap items-center gap-1 rounded-full bg-blue-50 px-2 py-1 text-sm font-semibold text-azul-950}
+.drv-cuerpo{@apply relative flex min-h-0 flex-1}
+.drv-zona{@apply relative min-w-0 flex-1 overflow-y-auto px-3 pb-24 pt-3 sm:px-5}
+.drv-zona.soltando::after{content:'';@apply pointer-events-none absolute inset-2 rounded-2xl border-2 border-dashed border-azul-800 bg-blue-50/60}
+.drv-seccion{@apply mb-2 mt-4 text-sm font-semibold text-gray-600}
+.drv-carpetas{@apply grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(210px,1fr))]}
+.drv-archivos{@apply grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(190px,1fr))]}
+.drv-carpeta{@apply relative flex cursor-default select-none items-center gap-3 rounded-xl bg-gray-100/80 px-4 py-3 text-sm font-semibold text-gray-800 outline-none ring-azul-800 transition hover:bg-gray-200/70}
+.drv-carpeta svg.drv-ico{@apply size-6 shrink-0}
+.drv-carpeta span{@apply min-w-0 flex-1 truncate}
+.drv-tarjeta{@apply relative flex cursor-default select-none flex-col overflow-hidden rounded-xl bg-gray-100/80 p-2 outline-none ring-azul-800 transition hover:bg-gray-200/70}
+.drv-tarjeta .drv-nombre{@apply flex items-center gap-2 px-1.5 pb-2 pt-1 text-sm font-semibold text-gray-800}
+.drv-tarjeta .drv-nombre span{@apply min-w-0 flex-1 truncate}
+.drv-tarjeta .drv-nombre svg{@apply size-4 shrink-0}
+.drv-mini{@apply relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-lg bg-white}
+.drv-mini img{@apply h-full w-full object-cover}
+.drv-mini.doc img{@apply object-contain object-top}
+.drv-mini .drv-ico-grande{@apply size-14 opacity-90}
+.drv-mini .drv-dur{@apply absolute bottom-1.5 right-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[11px] font-semibold text-white}
+.drv-mini .drv-play{@apply absolute inset-0 m-auto inline-flex size-11 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur}
+.drv-mini .drv-proceso{@apply absolute inset-x-0 bottom-0 bg-black/60 px-2 py-1 text-[11px] font-semibold text-white}
+.drv-item[aria-selected=true]{@apply bg-blue-100 ring-2 hover:bg-blue-100}
+.drv-item.destino{@apply bg-blue-200 ring-2}
+.drv-item.cortado{@apply opacity-40}
+.drv-item .drv-marcas{@apply flex shrink-0 items-center gap-1 text-gray-400}
+.drv-item .drv-marcas svg{@apply size-3.5}
+.drv-mas{@apply -mr-1 inline-flex size-8 shrink-0 items-center justify-center rounded-full text-gray-500 hover:bg-black/5}
+.drv-mas svg{@apply size-[18px]}
+.drv-tabla{@apply w-full text-sm}
+.drv-tabla th{@apply sticky top-0 z-10 border-b border-gray-200 bg-white px-3 py-2 text-left text-xs font-semibold text-gray-500}
+.drv-tabla th button{@apply inline-flex items-center gap-1 hover:text-gray-900}
+.drv-tabla td{@apply border-b border-gray-100 px-3 py-2 text-gray-600}
+.drv-tabla tr.drv-item{@apply cursor-default outline-none hover:bg-gray-50}
+.drv-tabla tr.drv-item[aria-selected=true]{@apply bg-blue-50 ring-0}
+.drv-tabla tr.drv-item[aria-selected=true] td{@apply border-blue-100}
+.drv-tabla td.drv-celda-nombre{@apply max-w-0 font-semibold text-gray-800}
+.drv-tabla td.drv-celda-nombre>div{@apply flex items-center gap-3}
+.drv-tabla td.drv-celda-nombre span{@apply truncate}
+.drv-tabla .drv-ico{@apply size-5 shrink-0}
+.drv-vacio{@apply mx-auto flex max-w-md flex-col items-center py-16 text-center text-sm text-gray-500}
+.drv-vacio svg{@apply mb-4 size-20 text-gray-300}
+.drv-vacio h3{@apply mb-1 text-lg font-bold text-gray-800}
+.drv-info{@apply hidden w-80 shrink-0 flex-col overflow-y-auto border-l border-gray-100 bg-white xl:flex}
+.drv-info.cerrada{@apply !hidden}
+.drv-info.flotante{@apply fixed inset-y-0 right-0 z-50 flex w-[22rem] max-w-full shadow-2xl}
+.drv-info header{@apply sticky top-0 z-10 flex items-center gap-2 border-b border-gray-100 bg-white px-4 py-3}
+.drv-info h3{@apply min-w-0 flex-1 truncate text-sm font-bold text-gray-800}
+.drv-info .drv-pestanas{@apply flex border-b border-gray-100 px-2}
+.drv-info .drv-pestanas button{@apply flex-1 border-b-2 border-transparent px-2 py-2.5 text-sm font-semibold text-gray-500}
+.drv-info .drv-pestanas button[aria-selected=true]{@apply border-azul-800 text-azul-800}
+.drv-info dl{@apply grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-sm}
+.drv-info dt{@apply text-gray-500}
+.drv-info dd{@apply min-w-0 break-words text-right font-medium text-gray-800}
+.drv-info .drv-mini-info{@apply mb-4 flex aspect-video items-center justify-center overflow-hidden rounded-xl bg-gray-100}
+.drv-info .drv-mini-info img{@apply max-h-full max-w-full object-contain}
+.drv-bloque{@apply border-b border-gray-100 p-4}
+.drv-bloque h4{@apply mb-3 flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-gray-500}
+.drv-persona{@apply flex items-center gap-3 py-1.5 text-sm}
+.drv-avatar{@apply inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-azul-800 text-xs font-bold uppercase text-white}
+.drv-avatar.negocio{@apply bg-oro-500}
+.drv-evento{@apply relative border-l-2 border-gray-200 pb-3 pl-4 text-sm}
+.drv-evento::before{content:'';@apply absolute -left-[5px] top-1.5 size-2 rounded-full bg-azul-800}
+.drv-evento small{@apply block text-xs text-gray-400}
+/* menú contextual */
+.drv-menu{@apply fixed z-[70] min-w-[230px] overflow-hidden rounded-xl bg-white py-1.5 text-sm shadow-2xl ring-1 ring-gray-900/10}
+.drv-menu button,.drv-menu a{@apply flex w-full items-center gap-3 px-4 py-2 text-left text-gray-700 no-underline hover:bg-gray-100}
+.drv-menu button svg,.drv-menu a svg{@apply size-[18px] text-gray-500}
+.drv-menu .peligro{@apply text-red-700}.drv-menu .peligro svg{@apply text-red-600}
+.drv-menu hr{@apply my-1.5 border-gray-100}
+.drv-menu kbd{@apply ml-auto font-sans text-xs text-gray-400}
+/* panel de subidas */
+.drv-subidas{@apply fixed bottom-4 right-4 z-[60] w-[min(26rem,calc(100vw-2rem))] overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-gray-900/10}
+.drv-subidas header{@apply flex items-center gap-2 bg-azul-950 px-4 py-3 text-sm font-semibold text-white}
+.drv-subidas header button{@apply inline-flex size-8 items-center justify-center rounded-full hover:bg-white/10}
+.drv-subidas ul{@apply max-h-72 overflow-y-auto}
+.drv-subidas li{@apply flex items-center gap-3 border-b border-gray-100 px-4 py-2.5 text-sm}
+.drv-subidas li .drv-sub-nombre{@apply block truncate font-medium text-gray-800}
+.drv-subidas li small{@apply block text-xs text-gray-500}
+.drv-subidas .drv-sub-barra{@apply mt-1 h-1 overflow-hidden rounded-full bg-gray-200}
+.drv-subidas .drv-sub-barra i{@apply block h-full rounded-full bg-azul-800 transition-all}
+.drv-subidas .drv-sub-ok{@apply text-emerald-600}.drv-subidas .drv-sub-error{@apply text-red-600}
+/* diálogos */
+.drv-modal{@apply fixed inset-0 z-[80] flex items-center justify-center bg-gray-950/50 p-4}
+.drv-modal>div{@apply max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl}
+.drv-modal h2{@apply mb-4 text-xl font-bold text-gray-900}
+.drv-modal .drv-acciones{@apply mt-6 flex flex-wrap justify-end gap-2}
+.drv-arbol{@apply max-h-80 overflow-y-auto rounded-xl border border-gray-200 p-1}
+.drv-arbol button{@apply flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-gray-100}
+.drv-arbol button[aria-pressed=true]{@apply bg-blue-100 font-semibold text-azul-950}
+.drv-sugerencias{@apply absolute inset-x-0 top-full z-10 mt-1 max-h-72 overflow-y-auto rounded-xl bg-white py-1 shadow-xl ring-1 ring-gray-900/10}
+.drv-sugerencias button{@apply flex w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-gray-100}
+.drv-sugerencias button[aria-selected=true]{@apply bg-gray-100}
+.drv-chip{@apply inline-flex items-center gap-1.5 rounded-full bg-blue-50 py-1 pl-3 pr-1 text-sm font-semibold text-azul-950}
+.drv-chip button{@apply inline-flex size-6 items-center justify-center rounded-full hover:bg-blue-100}
+.drv-enlace{@apply rounded-xl border border-gray-200 p-3 text-sm}
+.drv-enlace input[readonly]{@apply w-full rounded-lg bg-gray-50 px-3 py-2 font-mono text-xs text-gray-700}
+/* colores de carpeta */
+.drv-c-azul{color:#1d4ed8}.drv-c-verde{color:#059669}.drv-c-oro{color:#d97706}.drv-c-rojo{color:#dc2626}.drv-c-morado{color:#7c3aed}.drv-c-gris{color:#475569}.drv-c-rosa{color:#db2777}.drv-c-cian{color:#0891b2}
+.drv-k-carpeta{color:#5f6368}.drv-k-imagen{color:#dc2626}.drv-k-video{color:#e11d48}.drv-k-audio{color:#7c3aed}.drv-k-pdf{color:#b91c1c}.drv-k-office{color:#1d4ed8}.drv-k-texto{color:#475569}.drv-k-comprimido{color:#92400e}.drv-k-otro{color:#6b7280}
+.drv-k-xls,.drv-k-xlsx,.drv-k-ods,.drv-k-csv{color:#15803d}.drv-k-ppt,.drv-k-pptx,.drv-k-odp{color:#c2410c}
+/* ───── visor ───── */
+.drv-visor{@apply fixed inset-0 z-[90] flex flex-col bg-[#0f1115] text-white}
+.drv-visor>header{@apply flex items-center gap-2 px-3 py-2 sm:px-4}
+.drv-visor>header h2{@apply min-w-0 flex-1 truncate text-sm font-semibold sm:text-base}
+.drv-visor .drv-v-btn{@apply inline-flex size-10 shrink-0 items-center justify-center rounded-full text-white/85 hover:bg-white/10 hover:text-white disabled:opacity-30}
+.drv-visor .drv-v-btn svg{@apply size-5}
+.drv-visor .drv-v-escena{@apply relative flex min-h-0 flex-1 items-center justify-center overflow-hidden}
+.drv-visor .drv-v-nav{@apply absolute top-1/2 z-10 inline-flex size-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur hover:bg-black/60}
+.drv-visor .drv-v-nav svg{@apply size-6}
+.drv-visor .drv-v-img{@apply max-h-full max-w-full select-none object-contain transition-transform duration-100}
+.drv-visor .drv-v-doc{@apply h-full w-full overflow-y-auto px-2 py-4 sm:px-8}
+.drv-visor .drv-v-doc img{@apply mx-auto mb-4 block w-full max-w-4xl bg-white shadow-2xl}
+.drv-visor .drv-v-doc .drv-v-hueco{@apply mx-auto mb-4 block w-full max-w-4xl animate-pulse bg-white/10}
+.drv-visor .drv-v-texto{@apply m-0 h-full w-full max-w-5xl overflow-auto whitespace-pre-wrap break-words rounded-xl bg-[#1a1d23] p-5 font-mono text-[13px] leading-6 text-gray-100}
+.drv-visor .drv-v-tarjeta{@apply flex flex-col items-center rounded-2xl bg-white/5 px-10 py-12 text-center ring-1 ring-white/10}
+.drv-visor .drv-v-tarjeta svg.drv-ico{@apply mb-4 size-20}
+.drv-visor .drv-v-zoom{@apply absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full bg-black/60 px-2 py-1 text-sm backdrop-blur}
+/* ───── reproductor ───── */
+.jzp{@apply relative flex max-h-full w-full select-none items-center justify-center overflow-hidden bg-black outline-none}
+.jzp video{@apply max-h-full max-w-full}
+.jzp.audio{@apply aspect-auto h-auto max-w-xl flex-col rounded-2xl bg-gradient-to-br from-azul-950 to-[#1a1033] p-6}
+.jzp.audio .jzp-portada{@apply mb-5 flex size-52 items-center justify-center overflow-hidden rounded-2xl bg-white/10 shadow-2xl}
+.jzp.audio .jzp-portada img{@apply h-full w-full object-cover}
+.jzp-capa{@apply absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-3 pb-2 pt-12 transition-opacity duration-300}
+.jzp.audio .jzp-capa{@apply static w-full bg-none p-0}
+.jzp.oculto .jzp-capa{@apply pointer-events-none opacity-0}
+.jzp.oculto{cursor:none}
+.jzp-linea{@apply relative mb-1 h-5 cursor-pointer touch-none}
+.jzp-linea .jzp-riel{@apply absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-white/25 transition-all}
+.jzp-linea:hover .jzp-riel,.jzp-linea.activa .jzp-riel{@apply h-1.5}
+.jzp-linea .jzp-cargado{@apply absolute left-0 top-0 h-full rounded-full bg-white/40}
+.jzp-linea .jzp-avance{@apply absolute left-0 top-0 h-full rounded-full bg-oro-500}
+.jzp-linea .jzp-perilla{@apply absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 scale-0 rounded-full bg-oro-500 shadow transition-transform}
+.jzp-linea:hover .jzp-perilla,.jzp-linea.activa .jzp-perilla{@apply scale-100}
+.jzp-previa{@apply pointer-events-none absolute bottom-7 hidden -translate-x-1/2 flex-col items-center}
+.jzp-previa div{@apply overflow-hidden rounded-md bg-black bg-no-repeat shadow-xl ring-2 ring-white/80}
+.jzp-previa span{@apply mt-1 rounded bg-black/80 px-1.5 py-0.5 text-xs font-semibold tabular-nums}
+.jzp-linea:hover .jzp-previa,.jzp-linea.activa .jzp-previa{@apply flex}
+.jzp-controles{@apply flex items-center gap-1 text-white}
+.jzp-b{@apply inline-flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white}
+.jzp-b svg{@apply size-[22px]}
+.jzp-tiempo{@apply ml-1 whitespace-nowrap text-[13px] font-medium tabular-nums text-white/90}
+.jzp-vol{@apply hidden w-0 items-center overflow-hidden transition-all duration-200 sm:flex}
+.jzp-volumen:hover .jzp-vol,.jzp-volumen:focus-within .jzp-vol{@apply w-24 pl-1}
+.jzp-vol input{@apply w-20 accent-white}
+.jzp-centro{@apply pointer-events-none absolute inset-0 m-auto inline-flex size-20 scale-50 items-center justify-center rounded-full bg-black/55 opacity-0 transition duration-300}
+.jzp-centro.ver{@apply scale-100 opacity-100}
+.jzp-centro svg{@apply size-9}
+.jzp-aviso{@apply pointer-events-none absolute left-1/2 top-6 -translate-x-1/2 rounded-full bg-black/70 px-4 py-1.5 text-sm font-semibold opacity-0 transition}
+.jzp-aviso.ver{@apply opacity-100}
+.jzp-cargando{@apply pointer-events-none absolute inset-0 m-auto hidden size-14 animate-spin rounded-full border-4 border-white/20 border-t-white}
+.jzp.esperando .jzp-cargando{@apply block}
+.jzp-saltar{@apply pointer-events-none absolute top-0 flex h-full w-1/3 items-center justify-center text-sm font-bold opacity-0 transition}
+.jzp-saltar.ver{@apply opacity-100}
+.jzp-menu{@apply absolute bottom-14 right-3 z-20 min-w-[200px] rounded-xl bg-[#1c1f26]/95 py-2 text-sm shadow-2xl ring-1 ring-white/10 backdrop-blur}
+.jzp-menu button{@apply flex w-full items-center justify-between gap-4 px-4 py-2 text-left hover:bg-white/10}
+.jzp-menu button[aria-checked=true]{@apply font-bold text-oro-500}
+.jzp-menu p{@apply px-4 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-white/50}
+.jzp-preparando{@apply flex flex-col items-center gap-4 text-center}
+.jzp-preparando .pdf-progreso{@apply w-72 bg-white/15}
+/* modo oscuro */
+.dark .drv{@apply bg-gray-800 ring-white/10}
+.dark .drv-lado{@apply border-gray-700 bg-gray-900/60}
+.dark .drv-nav{@apply text-gray-200 hover:bg-white/5}.dark .drv-nav[aria-current=true]{@apply bg-blue-950 text-blue-100}
+.dark .drv-espacio,.dark .drv-mini{@apply bg-gray-800 ring-white/10}
+.dark .drv-cabeza,.dark .drv-info,.dark .drv-info header,.dark .drv-bloque,.dark .drv-info .drv-pestanas{@apply border-gray-700 bg-gray-800}
+.dark .drv-buscar{@apply bg-gray-900}.dark .drv-buscar:focus-within{@apply bg-gray-900}
+.dark .drv-carpeta,.dark .drv-tarjeta{@apply bg-gray-900/70 text-gray-100 hover:bg-gray-700}
+.dark .drv-tarjeta .drv-nombre,.dark .drv-migas,.dark .drv-info h3,.dark .drv-info dd,.dark .drv-vacio h3{@apply text-gray-100}
+.dark .drv-item[aria-selected=true]{@apply bg-blue-950}
+.dark .drv-icono-btn{@apply text-gray-300 hover:bg-white/10}
+.dark .drv-migas button:hover{@apply bg-white/10}
+.dark .drv-tabla th{@apply border-gray-700 bg-gray-800}.dark .drv-tabla td{@apply border-gray-700 text-gray-300}
+.dark .drv-tabla tr.drv-item:hover{@apply bg-white/5}.dark .drv-tabla tr.drv-item[aria-selected=true]{@apply bg-blue-950}
+.dark .drv-menu,.dark .drv-subidas,.dark .drv-modal>div,.dark .drv-sugerencias{@apply bg-gray-800 ring-white/10}
+.dark .drv-menu button,.dark .drv-menu a{@apply text-gray-200 hover:bg-white/10}
+.dark .drv-subidas li{@apply border-gray-700}.dark .drv-subidas li .drv-sub-nombre,.dark .drv-modal h2{@apply text-gray-100}
+.dark .drv-seleccion{@apply bg-blue-950 text-blue-100}
+.dark .drv-arbol{@apply border-gray-700}.dark .drv-arbol button:hover{@apply bg-white/10}
+.dark .drv-enlace{@apply border-gray-700}.dark .drv-enlace input[readonly]{@apply bg-gray-900 text-gray-200}
+.drv-visor[hidden],.drv-visor [hidden],.drv [hidden],.drv-subidas [hidden]{display:none!important}
+/* Driver: ajustes de celular y modo oscuro */
+@media (max-width:639px){
+ .drv-cabeza{@apply px-3}
+ .drv-buscar{@apply order-last w-full flex-none basis-full}
+ #drvModoLista,#drvModoCuadros,#drvOrden{display:none!important}
+ .drv-visor .drv-v-nav{display:none!important}
+ .jzp-b[data-c=atras],.jzp-b[data-c=adelante]{display:none}
+ .jzp-b{@apply size-9}
+}
+@media (min-width:640px){.drv-visor [data-v=nav-movil]{display:none!important}}
+.dark .drv-icono-btn[aria-pressed=true]{@apply bg-blue-950 text-blue-200}
+.dark .drv-seccion{@apply text-gray-400}
+.dark .drv-zona .drv-vacio{@apply text-gray-400}
