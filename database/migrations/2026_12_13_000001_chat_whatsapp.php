@@ -14,7 +14,7 @@ return new class extends Migration
             $t->string('tipo', 15)->nullable()->after('texto'); // voz, foto, video, audio, documento, driver, evento
             $t->foreignId('respuesta_id')->nullable()->after('tipo')->constrained('jz_mensajes')->nullOnDelete();
             $t->boolean('reenviado')->default(false);
-            $t->json('meta')->nullable();
+            $t->longText('meta')->nullable(); // cifrada con APP_KEY (no es JSON legible)
             $t->boolean('una_vez')->default(false);
             $t->timestamp('abierto_en')->nullable();
             $t->timestamp('escuchado_en')->nullable();
