@@ -57,6 +57,7 @@
 
   async function mensajeDe(r) {
     try { const j = await r.json(); if (j.errors) return Object.values(j.errors).flat()[0]; if (j.message) return j.message; } catch (e) { /* */ }
+    if (r.status === 413) return 'El servidor rechazó el archivo por tamaño (error 413).';
     if (r.status === 419) return 'La sesión venció. Recargue la página.';
     if (r.status === 429) return 'Demasiadas solicitudes seguidas. Espere un momento.';
     if (r.status === 403) return 'No tiene permiso para hacer esto.';

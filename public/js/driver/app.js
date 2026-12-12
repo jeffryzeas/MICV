@@ -921,23 +921,40 @@
           ini = await api(API + '/subidas', { method: 'POST', json: Object.assign(cuerpo, { conflicto: decision }) });
         }
         t.subida = ini.subida;
-        const trozo = ini.trozo, total = Math.max(1, Math.ceil(f.size / trozo));
+        // Tamaño de cada parte: el que indica el servidor, o uno menor si antes un proxy/Nginx rechazó partes grandes (413).
+        const MINIMO = 256 * 1024;
+        let trozo = Math.max(MINIMO, Math.min(ini.trozo, guardado('drv:trozo', ini.trozo)));
+        let pos = 0, k = 0;
         t.inicio = Date.now();
-        for (let k = 0; k < total && f.size > 0; k++) {
+        while (pos < f.size) {
           if (t.estado === 'cancelada') throw new Error('cancelada');
-          const parte = f.slice(k * trozo, Math.min(f.size, (k + 1) * trozo));
+          const fin = Math.min(f.size, pos + trozo);
           let intento = 0;
-          for (;;) {
-            try { await enviarTrozo(t, k, parte, k * trozo); break; }
-            catch (e) {
-              if (t.estado === 'cancelada') throw e;
-              if (++intento > 5 || (e.status && e.status < 500 && e.status !== 409 && e.status !== 429)) throw e;
-              t.reintento = intento; pintarPanel();
-              await new Promise((r) => setTimeout(r, Math.min(15000, 1000 * 2 ** intento)));
-              if (e.status === 409 && e.datos && typeof e.datos.trozos === 'number' && e.datos.trozos > k) { k = e.datos.trozos - 1; break; }
+          try {
+            for (;;) {
+              try { await enviarTrozo(t, k, f.slice(pos, fin), pos); break; }
+              catch (e) {
+                if (t.estado === 'cancelada' || e.status === 413) throw e;
+                if (e.status === 409 && e.datos && typeof e.datos.recibido === 'number') { throw Object.assign(new Error('resync'), { resync: e.datos }); }
+                if (++intento > 5 || (e.status && e.status < 500 && e.status !== 429)) throw e;
+                t.reintento = intento; pintarPanel();
+                await new Promise((r) => setTimeout(r, Math.min(15000, 1000 * 2 ** intento)));
+              }
             }
+          } catch (e) {
+            if (e.status === 413 && trozo > MINIMO) {
+              trozo = Math.max(MINIMO, Math.floor(trozo / 2)); // el servidor no acepta partes tan grandes: probar más chicas
+              guardar('drv:trozo', trozo);
+              t.enviado = pos; pintarFila(t);
+              continue;
+            }
+            if (e.status === 413) throw new Error('El servidor rechaza incluso partes de 256 KB (error 413). Revise client_max_body_size en Nginx.');
+            if (e.resync) { pos = e.resync.recibido; k = e.resync.trozos; continue; } // el servidor ya tenía parte del archivo
+            throw e;
           }
           t.reintento = 0;
+          pos = fin;
+          k++;
         }
         const r = await api(API + '/subidas/' + t.subida + '/terminar', { method: 'POST' });
         t.estado = 'lista'; t.enviado = f.size; t.item = r.item;
