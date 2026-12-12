@@ -287,6 +287,36 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
                 Route::post("{chat}/enviar", [$c, "enviar"])
                     ->name("enviar")
                     ->middleware("throttle:chat-escribir");
+                Route::post("{chat}/estado", [$c, "estado"])
+                    ->name("estado")
+                    ->middleware("throttle:chat-leer");
+                Route::post("{chat}/subidas", [$c, "iniciarSubida"])
+                    ->name("subidas")
+                    ->middleware("throttle:chat-escribir");
+                Route::post("subidas/{subida}/trozo", [$c, "trozo"])
+                    ->name("subidas.trozo")
+                    ->middleware("throttle:chat-subir");
+                Route::delete("subidas/{subida}", [$c, "cancelarSubida"])
+                    ->name("subidas.cancelar")
+                    ->middleware("throttle:chat-leer");
+                Route::post("mensaje/{mensaje}/reaccion", [$c, "reaccion"])
+                    ->name("mensaje.reaccion")
+                    ->middleware("throttle:chat-escribir");
+                Route::post("mensaje/{mensaje}/escuchado", [$c, "escuchado"])
+                    ->name("mensaje.escuchado")
+                    ->middleware("throttle:chat-leer");
+                Route::post("mensaje/{mensaje}/abrir", [$c, "abrirUnaVez"])
+                    ->name("mensaje.abrir")
+                    ->middleware("throttle:chat-escribir");
+                Route::post("reenviar", [$c, "reenviar"])
+                    ->name("reenviar")
+                    ->middleware("throttle:chat-escribir");
+                Route::patch("{chat}/temporal", [$c, "temporal"])
+                    ->name("temporal")
+                    ->middleware("throttle:chat-escribir");
+                Route::post("{chat}/driver", [$c, "enviarDriver"])
+                    ->name("driver")
+                    ->middleware("throttle:chat-escribir");
             });
         // ── Panel del cliente que se registró solo
         Route::middleware("rol:cliente")
@@ -753,18 +783,6 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
             ->prefix("admin")
             ->name("admin.")
             ->group(function () {
-                Route::get("supervision/mensajes", [
-                    \App\Http\Controllers\ChatSupervisionController::class,
-                    "index",
-                ])->name("chat.supervision");
-                Route::get("supervision/mensajes/{chat}", [
-                    \App\Http\Controllers\ChatSupervisionController::class,
-                    "ver",
-                ])->name("chat.supervision.ver");
-                Route::get("supervision/archivo/{mensaje}", [
-                    \App\Http\Controllers\ChatSupervisionController::class,
-                    "archivo",
-                ])->name("chat.supervision.archivo");
                 Route::get("mensajes/avisos", [
                     ChatAvisoController::class,
                     "index",

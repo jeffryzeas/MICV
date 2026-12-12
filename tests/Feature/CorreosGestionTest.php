@@ -179,8 +179,8 @@ class CorreosGestionTest extends TestCase
         ])->assertOk();
         $this->get(route("chat.archivo", $m))->assertNotFound();
         $this->postJson(route("chat.sincronizar", $chat), ["ids" => [$m->id]])
-            ->assertJsonPath("mensajes.0.oculto", true)
-            ->assertJsonPath("mensajes.0.archivo", null);
+            ->assertJsonCount(0, "mensajes")
+            ->assertJsonPath("quitar.0", $m->id); // «eliminar para mí» lo quita de la vista
         $this->actingAs($a)->get(route("chat.archivo", $m))->assertOk();
         $this->deleteJson(route("chat.mensaje.eliminar", $m), [
             "para" => "todos",
@@ -193,7 +193,7 @@ class CorreosGestionTest extends TestCase
             "texto" => "Revive",
         ])->assertStatus(409);
     }
-    public function test_supervision_exclusiva_admin_auditada_sin_suplantar()
+    public function test_ni_el_admin_puede_leer_chats_ajenos()
     {
         [$cy, $a, $b, $u] = $this->context();
         $admin = $this->user("admin");
@@ -201,30 +201,23 @@ class CorreosGestionTest extends TestCase
             "uno_id" => min($a->id, $u->id),
             "dos_id" => max($a->id, $u->id),
         ]);
-        $m = JzMensaje::create([
+        JzMensaje::create([
             "chat_id" => $chat->id,
             "user_id" => $a->id,
             "clave" => Str::uuid(),
             "texto" => "Confidencial",
         ]);
-        $this->actingAs($a)
-            ->get(route("admin.chat.supervision.ver", $chat))
-            ->assertForbidden();
-        $this->actingAs($admin)
-            ->get(route("admin.chat.supervision"))
-            ->assertOk();
-        $this->get(route("admin.chat.supervision.ver", $chat))
-            ->assertOk()
-            ->assertSee("Confidencial");
-        $this->assertDatabaseHas("actividad", [
-            "user_id" => $admin->id,
-            "accion" => "chat.supervision",
-        ]);
+        // El módulo de supervisión ya no existe: no hay ninguna ruta para leer conversaciones de otros.
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has("admin.chat.supervision"));
+        $this->actingAs($admin)->get("/admin/supervision/mensajes")->assertNotFound();
+        $this->actingAs($admin)->get("/admin/supervision/mensajes/" . $chat->id)->assertNotFound();
         $this->getJson(route("chat.historial", $chat))->assertForbidden();
         $this->postJson(route("chat.enviar", $chat), [
             "texto" => "Suplantar",
             "clave" => Str::uuid(),
         ])->assertForbidden();
+        // En la base de datos el texto está cifrado: ni leyendo la tabla se ve.
+        $this->assertStringNotContainsString("Confidencial", (string) \Illuminate\Support\Facades\DB::table("jz_mensajes")->value("texto"));
     }
     public function test_identidad_y_foto_del_chat_provienen_del_cv()
     {
@@ -344,14 +337,18 @@ class CorreosGestionTest extends TestCase
             $info = getimagesize(Storage::disk("local")->path($foto));
             $this->assertSame("image/jpeg", $info["mime"]);
             $this->assertSame(2100, $info[0]);
-            $archivo = \App\Services\ChatArchivo::guardar($file);
-            $this->assertSame(
-                hash_file("sha256", $tmp),
-                hash_file(
-                    "sha256",
-                    Storage::disk("local")->path($archivo["archivo"]),
-                ),
-            );
+            // En el chat, la foto se guarda sin metadatos y cifrada en disco: el archivo guardado no es legible.
+            $s = \App\Services\ChatAdjunto::subidaDe($file, $a->id, \App\Models\JzChat::create(["uno_id" => min($a->id, $u->id), "dos_id" => max($a->id, $u->id)])->id);
+            $archivo = \App\Services\ChatAdjunto::guardar($s);
+            \App\Services\ChatAdjunto::descartar($s);
+            $cifrado = Storage::disk("local")->path($archivo["archivo"]);
+            $this->assertFalse(@getimagesize($cifrado));
+            $this->assertNotSame(hash_file("sha256", $tmp), hash_file("sha256", $cifrado));
+            $plano = tempnam(sys_get_temp_dir(), "jz-plano");
+            \App\Services\ChatCifrado::descifrarA($cifrado, $archivo["llave"], $plano);
+            $this->assertSame([2100, 2100], array_slice(getimagesize($plano), 0, 2));
+            @unlink($plano);
+            $this->assertSame("foto", $archivo["tipo"]);
             $this->assertNotNull($archivo["miniatura"]);
             $this->actingAs($a)->get(route("chat.perfil.foto", $u))->assertOk();
             $this->actingAs($b)
