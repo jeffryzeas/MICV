@@ -172,6 +172,14 @@ class ChatAdjunto
                 } else {
                     $mime = ['ogg' => 'audio/ogg', 'opus' => 'audio/ogg', 'm4a' => 'audio/mp4', 'mp3' => 'audio/mpeg', 'wav' => 'audio/wav', 'webm' => 'audio/webm', 'mp4' => 'audio/mp4', '3gp' => 'audio/mp4'][$ext] ?? 'audio/mpeg';
                     if ($voz) {
+                        // Nota de voz: siempre Ogg/Opus como WhatsApp (corrige la duración que MediaRecorder no escribe y unifica Safari/Chrome).
+                        $ogg = $tmp.'/voz.ogg';
+                        self::ffmpeg(['-i', $ruta, '-vn', '-map_metadata', '-1', '-ac', '1', '-c:a', 'libopus', '-b:a', '32k', '-application', 'voip', $ogg], 300);
+                        $dur = (float) (self::probar($ogg)['format']['duration'] ?? $dur);
+                        $meta['duracion'] = round($dur, 2);
+                        $original = $ogg;
+                        $mime = 'audio/ogg';
+                        $nombre = 'Nota de voz.ogg';
                         $tipo = 'voz';
                         $meta['ondas'] = array_values(array_map(fn ($x) => max(0, min(100, (int) $x)), array_slice($ondas, 0, 64)));
                     }

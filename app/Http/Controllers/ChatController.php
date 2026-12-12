@@ -111,7 +111,7 @@ class ChatController extends Controller
         $txt = trim((string) $m->texto);
 
         return match ($m->tipo) {
-            'voz' => 'Nota de voz'.(!empty($m->meta['duracion']) ? ' ('.gmdate($m->meta['duracion'] >= 3600 ? 'G:i:s' : 'i:s', (int) $m->meta['duracion']).')' : ''),
+            'voz' => 'Nota de voz'.(!empty($m->meta['duracion']) ? ' ('.self::reloj((float) $m->meta['duracion']).')' : ''),
             'foto' => $txt ?: 'Foto',
             'video' => $txt ?: 'Video',
             'audio' => $m->nombre ?: 'Audio',
@@ -120,6 +120,13 @@ class ChatController extends Controller
             'evento' => self::textoEvento($m, null),
             default => $txt ?: (string) $m->nombre,
         };
+    }
+
+    private static function reloj(float $s): string
+    {
+        $s = (int) round($s);
+
+        return ($s >= 3600 ? intdiv($s, 3600).':'.sprintf('%02d', intdiv($s % 3600, 60)) : intdiv($s, 60)).':'.sprintf('%02d', $s % 60);
     }
 
     private static function textoEvento(JzMensaje $m, ?User $u): string

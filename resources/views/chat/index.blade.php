@@ -3,32 +3,128 @@ $yo=auth()->user();$cfg=\App\Models\Configuracion::actualSegura();$cy=$yo->esCyb
 $color=$cy?->color_primario??$cfg?->color_primario??'#0B3C74';if(!preg_match('/^#[0-9a-f]{6}$/i',$color))$color='#0B3C74';
 $logo=$cy?->logoUrl()??(($cfg&&\App\Support\Archivos::existe($cfg->logo))?route('marca.logo'):null);
 $marca=$cy?->nombre??$cfg?->nombre_negocio??'Mi CV';$me=\App\Http\Controllers\ChatPerfilController::datos($yo);
-$chatBoot=['plataforma'=>$cfg?->nombre_negocio?:'Mi CV','me'=>$me,'perfil'=>route('perfil.edit'),'datos'=> $yo->esCliente()?route('mi-cv.editar'):route('perfil.edit')];
+$panel=$yo->esCliente()?route('mi-cv.panel'):route('dashboard');
+$chatBoot=[
+  'plataforma'=>$cfg?->nombre_negocio?:'Mi CV','me'=>$me,'perfil'=>route('perfil.edit'),
+  'datos'=>$yo->esCliente()?route('mi-cv.editar'):route('perfil.edit'),
+  'admin'=>$yo->esAdmin(),'driver'=>$conDriver?url('driver'):null,'trozo'=>\App\Services\ChatAdjunto::trozo(),
+  'escaner'=>$yo->tienePermiso('documentos')?route('documentos.index'):null,
+];
+$iconos=['arrow-left','search','ellipsis-vertical','message-square-plus','x','plus','smile','mic','send-horizontal','trash-2','pause','play','file-text','file','image','camera','headphones','hard-drive','download','reply','forward','copy','pencil','chevron-down','chevron-left','chevron-right','chevron-up','timer','lock','info','user-round','moon','sun','log-out','layout-dashboard','bell','check','check-check','clock','ban','folder','video','music','circle-check','badge-check','shield-check','messages-square','loader-circle','scan-line','circle-alert','external-link','sheet','presentation','file-archive','arrow-down','square','circle-play','volume-2','maximize','corner-up-left','star','settings','eye'];
 @endphp
-<!doctype html><html lang="es" style="--brand:{{ $color }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="csrf-token" content="{{ csrf_token() }}"><meta name="theme-color" content="{{ $color }}"><title>SMS JZ · {{ $marca }}</title><link rel="icon" href="{{ asset('favicon.svg') }}"><link rel="stylesheet" href="{{ asset('css/chat-jz.css') }}?v={{ filemtime(public_path('css/chat-jz.css')) }}"><script>const pref=localStorage.getItem('jz-tema');document.documentElement.dataset.theme=(pref?pref==='oscuro':matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';</script></head><body class="chat-body">
+<!doctype html><html lang="es" style="--brand:{{ $color }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="csrf-token" content="{{ csrf_token() }}"><meta name="theme-color" content="{{ $color }}"><title>SMS JZ · {{ $marca }}</title><link rel="icon" href="{{ asset('favicon.svg') }}"><link rel="stylesheet" href="{{ asset('css/chat-jz.css') }}?v={{ filemtime(public_path('css/chat-jz.css')) }}"><script>try{const p=localStorage.getItem('jz-tema');document.documentElement.dataset.theme=(p?p==='oscuro':matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script></head>
+<body class="wa-body">
 <script type="application/json" id="jzc-boot">@json($chatBoot)</script>
-<div class="app" id="jz-chat" data-base="{{ url('mensajes') }}" data-view="list">
-<nav class="chat-rail" aria-label="Navegación de chat">
-    <div class="chat-rail-primary">
-        <button type="button" data-chat-rail="todos" aria-pressed="true" aria-label="Conversaciones" title="Conversaciones"><x-icono name="messages-square"/></button>
-        <button type="button" data-chat-rail="no-leidos" aria-pressed="false" aria-label="No leídos" title="No leídos"><x-icono name="bell"/></button>
-        <a href="{{ $yo->esCliente()?route('mi-cv.panel'):route('dashboard') }}" aria-label="Panel de Mi CV" title="Panel de Mi CV"><x-icono name="layout-dashboard"/></a>
-    </div>
-    <div class="chat-rail-secondary">
-        <button type="button" data-chat-rail="tema" aria-label="Cambiar tema" title="Cambiar tema"><x-icono name="moon"/></button>
-        <button type="button" data-chat-rail="me" aria-label="Mi perfil" title="Mi perfil"><x-icono name="user-round"/></button>
-    </div>
+<div class="wa" id="jz-chat" data-base="{{ url('mensajes') }}" data-view="list">
+
+{{-- Barra lateral angosta (como WhatsApp Web) --}}
+<nav class="wa-rail" aria-label="Navegación">
+  <div class="wa-rail-top">
+    <button type="button" class="wa-rail-btn activo" id="jzc-rail-chats" title="Chats" aria-label="Chats"><x-icono name="messages-square"/><span class="wa-rail-badge" id="jzc-rail-total" hidden></span></button>
+    @if($conDriver)<a class="wa-rail-btn" href="{{ url('driver') }}" title="Driver" aria-label="Driver"><x-icono name="hard-drive"/></a>@endif
+    <a class="wa-rail-btn" href="{{ $panel }}" title="Panel de Mi CV" aria-label="Panel de Mi CV"><x-icono name="layout-dashboard"/></a>
+  </div>
+  <div class="wa-rail-bottom">
+    <button type="button" class="wa-rail-btn" id="jzc-rail-tema" title="Cambiar tema" aria-label="Cambiar tema"><x-icono name="moon"/></button>
+    <button type="button" class="wa-rail-btn wa-rail-me" id="jzc-me" title="Perfil" aria-label="Perfil"></button>
+  </div>
 </nav>
-<aside class="sidebar"><header class="side-head"><button class="avatar-btn" id="jzc-me" title="Mi perfil · cambiar foto" aria-label="Mi perfil · cambiar foto"></button><div class="side-brand"><h1 class="chat-list-title">Chats</h1><a href="{{ route('dashboard') }}" title="Volver al sistema">@if($logo)<img src="{{ $logo }}" alt="Logo">@else<x-icono name="messages-square"/>@endif<strong>{{ $marca }}</strong></a></div><a class="panel-return" href="{{ $yo->esCliente()?route('mi-cv.panel'):route('dashboard') }}"><x-icono name="layout-dashboard"/>Panel</a><div class="side-actions"><button class="icon-btn" id="jzc-nuevo" title="Nuevo chat" aria-label="Nuevo chat"><x-icono name="message-square-plus"/></button><div class="menu-wrap"><button class="icon-btn" id="jzc-menu-btn" title="Menú" aria-label="Menú"><x-icono name="ellipsis-vertical"/></button><div class="menu" id="jzc-menu" hidden><button id="jzc-menu-perfil"><x-icono name="user-round"/>Mi perfil</button><button id="jzc-tema"><x-icono name="moon"/>Cambiar tema</button>@if($yo->esAdmin())<a href="{{ route('admin.chat.avisos') }}"><x-icono name="bell"/>Publicar aviso</a>@endif<a href="{{ route('dashboard') }}"><x-icono name="layout-dashboard"/>Volver a Mi CV</a><form method="POST" action="{{ route('logout') }}">@csrf<button class="menu-exit"><x-icono name="log-out"/>Cerrar sesión</button></form></div></div></div></header>
-<div class="side-search"><div class="search-box"><x-icono name="search" class="ic"/><input id="jzc-buscar" type="search" aria-label="Buscar o empezar un chat" placeholder="Buscar o empezar un chat" autocomplete="off"></div></div>
-<nav class="tabs" role="tablist"><button class="tab active" id="jzc-todos" role="tab" aria-selected="true">Chats <span class="tab-badge" id="jzc-total" hidden></span></button><button class="tab" id="jzc-no-leidos" role="tab" aria-selected="false">No leídos</button></nav>
-<div class="list" id="jzc-lista" role="list"></div><div id="jzc-resultados" hidden></div><div class="side-foot"><x-icono name="shield-check" class="ic"/>© {{ date('Y') }} Mi CV · Sistema JZ</div><section class="sheet" id="jzc-sheet" hidden></section></aside>
-<main class="pane"><div class="pane-empty" id="jzc-empty"><div class="pane-empty-art">@if($logo)<img src="{{ $logo }}" alt="Logo">@else<div class="empty-logo"><x-icono name="messages-square"/></div>@endif</div><h2>{{ $marca }}</h2><p>Su atención, conversaciones y trabajos en un mismo lugar.</p><span class="e2e-pill"><x-icono name="lock-keyhole"/>Mensajes y archivos privados</span></div>
-<section class="conv" id="jzc-conv" hidden><header class="conv-head"><button class="icon-btn only-mobile" id="jzc-volver" aria-label="Volver a conversaciones"><x-icono name="arrow-left"/></button><button class="conv-who" id="jzc-who" title="Ver perfil"><span id="jzc-avatar"></span><span class="conv-title"><strong id="jzc-nombre"></strong><small id="jzc-rol"></small></span></button><div class="conv-actions"><a class="panel-return" aria-label="Volver al panel" href="{{ $yo->esCliente()?route('mi-cv.panel'):route('dashboard') }}"><x-icono name="layout-dashboard"/>Panel</a><button class="icon-btn" id="jzc-find" aria-label="Buscar en conversación" title="Buscar mensajes"><x-icono name="search"/></button><button class="icon-btn" id="jzc-info" aria-label="Información del contacto" title="Información"><x-icono name="info"/></button></div></header>
-<div id="jzc-findbar" class="side-search" hidden><input id="jzc-find-input" class="profile-input" placeholder="Buscar texto en los mensajes cargados"><small id="jzc-find-status"></small></div>
-<div class="privacy-notice"><x-icono name="shield-check"/> Los mensajes están cifrados al guardarse.</div><div class="messages-wrap"><div class="chat-watermark" aria-hidden="true"><x-icono name="messages-square"/><span>Mi CV</span></div><div id="jzc-historial" class="messages" role="log" aria-label="Mensajes"><button id="jzc-anteriores" class="load-more" hidden>Cargar anteriores</button><div id="jzc-items"></div><p class="sys" id="jzc-vacio">Esta conversación está lista para recibir mensajes y trabajos.</p></div><button class="scroll-down" id="jzc-scroll" aria-label="Ir al último mensaje" hidden><x-icono name="chevron-down"/></button></div>
-<footer class="composer"><div id="jzc-grabando" class="voice-recording" hidden><span class="record-dot"></span><strong id="jzc-record-time">0:00</strong><canvas id="jzc-wave" width="240" height="36" aria-label="Nivel de voz"></canvas><button type="button" class="icon-btn" id="jzc-record-cancel" aria-label="Cancelar grabación"><x-icono name="trash-2"/></button><button type="button" class="icon-btn" id="jzc-record-stop" aria-label="Terminar y escuchar grabación"><x-icono name="square"/></button></div><div id="jzc-adjunto" class="attachment-draft" hidden></div><form id="jzc-form" data-sin-cargando><div class="composer-row"><div class="menu-wrap"><button class="icon-btn" type="button" id="jzc-attach" title="Adjuntar" aria-label="Adjuntar archivo"><x-icono name="paperclip"/></button><div class="menu attach-menu" id="jzc-attach-menu" hidden><button type="button" id="jzc-pick-foto"><span class="dot dot-a"><x-icono name="image"/></span>Fotos</button><button type="button" id="jzc-pick-audio"><x-icono name="mic"/>Audio</button><button type="button" id="jzc-pick-camera"><span class="dot dot-b"><x-icono name="camera"/></span>Cámara</button>@if($yo->tienePermiso('documentos'))<a href="{{ route('documentos.index') }}" target="_blank" rel="noopener"><x-icono name="scan-line"/>Escanear y recortar documento</a>@endif<button type="button" id="jzc-pick-doc"><span class="dot" style="background:var(--brand)"><x-icono name="scan-line"/></span>Documento</button></div></div><div class="composer-input"><textarea id="jzc-texto" rows="1" maxlength="6000" placeholder="Escribe un mensaje" disabled aria-label="Mensaje"></textarea></div><button type="button" class="icon-btn" id="jzc-record" title="Grabar nota de voz" aria-label="Grabar nota de voz"><x-icono name="mic"/></button><button class="send-btn" id="jzc-enviar" type="submit" disabled aria-label="Enviar mensaje" title="Enviar mensaje"><x-icono name="send-horizontal"/></button></div>@if($yo->esAdmin())<label class="profile-help"><input type="checkbox" id="jzc-sistema"> Enviar como aviso de Sistema JZ</label>@endif</form><button type="button" id="jzc-retry" class="retry-send" hidden>Reintentar envío</button><p id="jzc-estado" class="jz-status" role="status">Fotos y documentos · máximo 50 MB</p><div class="chat-copyright">© {{ date('Y') }} Mi CV · Sistema JZ</div><input id="jzc-file" type="file" hidden disabled accept=".jpg,.jpeg,.png,.webp,.pdf,.docx,.xlsx,.pptx"><input id="jzc-camera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden></footer></section></main>
-<aside class="info" id="jzc-info-panel" hidden></aside></div>
-<dialog id="jzc-viewer"><header><a id="jzc-descargar" download class="btn btn-primary"><x-icono name="download"/>Descargar</a><button id="jzc-cerrar" class="icon-btn" aria-label="Cerrar imagen"><x-icono name="x"/></button></header><img id="jzc-imagen" alt="Foto del mensaje"></dialog>
-<template id="jzc-icons">@foreach(['check','check-check','file-text','paperclip','bell','x','arrow-left','user-round','info','camera','pencil','search','messages-square','download','image','shield-check','circle-check','sun','moon','pencil','trash-2','eye-off','ellipsis','image-plus','mic','square','badge-check','scan-line'] as $ic)<span data-icon="{{ $ic }}"><x-icono :name="$ic" class="ic" /></span>@endforeach</template>
-<script src="{{ asset('js/chat-jz.js') }}?v={{ filemtime(public_path('js/chat-jz.js')) }}" defer></script></body></html>
+
+{{-- Lista de chats --}}
+<aside class="wa-side">
+  <header class="wa-side-head">
+    <h1>Chats</h1>
+    <div class="wa-head-actions">
+      <button type="button" class="wa-ib" id="jzc-nuevo" title="Nuevo chat" aria-label="Nuevo chat"><x-icono name="message-square-plus"/></button>
+      <div class="wa-menu-wrap"><button type="button" class="wa-ib" id="jzc-menu-btn" title="Menú" aria-label="Menú" aria-haspopup="menu"><x-icono name="ellipsis-vertical"/></button>
+        <div class="wa-menu" id="jzc-menu" role="menu" hidden>
+          <button type="button" role="menuitem" id="jzc-menu-perfil">Perfil</button>
+          <button type="button" role="menuitem" id="jzc-tema">Tema oscuro</button>
+          @if($yo->esAdmin())<a role="menuitem" href="{{ route('admin.chat.avisos') }}">Publicar aviso</a>@endif
+          <a role="menuitem" href="{{ $panel }}">Volver a {{ $marca }}</a>
+          <form method="POST" action="{{ route('logout') }}">@csrf<button role="menuitem" class="wa-peligro">Cerrar sesión</button></form>
+        </div></div>
+    </div>
+  </header>
+  <div class="wa-search"><label class="wa-search-box"><x-icono name="search"/><input id="jzc-buscar" type="search" placeholder="Buscar un chat o iniciar uno nuevo" aria-label="Buscar un chat o iniciar uno nuevo" autocomplete="off"><button type="button" class="wa-search-x" id="jzc-buscar-x" aria-label="Borrar búsqueda" hidden><x-icono name="x"/></button></label></div>
+  <div class="wa-chips" role="tablist"><button type="button" class="wa-chip activo" id="jzc-todos" role="tab" aria-selected="true">Todos</button><button type="button" class="wa-chip" id="jzc-no-leidos" role="tab" aria-selected="false">No leídos</button></div>
+  <div class="wa-list" id="jzc-lista" role="list"></div>
+  <div class="wa-list" id="jzc-resultados" hidden></div>
+  <section class="wa-drawer" id="jzc-sheet" hidden></section>
+</aside>
+
+{{-- Conversación --}}
+<main class="wa-main">
+  <div class="wa-intro" id="jzc-empty">
+    <div class="wa-intro-art">@if($logo)<img src="{{ $logo }}" alt="">@else<x-icono name="messages-square"/>@endif</div>
+    <h2>SMS JZ · {{ $marca }}</h2>
+    <p>Envíe y reciba mensajes, notas de voz, fotos, videos y documentos.<br>Solo usted y la persona con quien conversa pueden verlos.</p>
+    <span class="wa-intro-lock"><x-icono name="lock"/>Mensajes y archivos cifrados al guardarse</span>
+  </div>
+
+  <section class="wa-conv" id="jzc-conv" hidden>
+    <header class="wa-conv-head">
+      <button type="button" class="wa-ib wa-solo-movil" id="jzc-volver" aria-label="Volver a los chats"><x-icono name="arrow-left"/></button>
+      <button type="button" class="wa-who" id="jzc-who" title="Info. del contacto"><span id="jzc-avatar"></span><span class="wa-who-txt"><strong id="jzc-nombre"></strong><small id="jzc-sub"></small></span></button>
+      <div class="wa-head-actions">
+        <button type="button" class="wa-ib" id="jzc-find" title="Buscar" aria-label="Buscar mensajes"><x-icono name="search"/></button>
+        <div class="wa-menu-wrap"><button type="button" class="wa-ib" id="jzc-conv-menu-btn" title="Menú" aria-label="Menú del chat" aria-haspopup="menu"><x-icono name="ellipsis-vertical"/></button>
+          <div class="wa-menu" id="jzc-conv-menu" role="menu" hidden>
+            <button type="button" role="menuitem" id="jzc-m-info">Info. del contacto</button>
+            <button type="button" role="menuitem" id="jzc-m-temporal">Mensajes temporales</button>
+            <button type="button" role="menuitem" id="jzc-m-archivos">Archivos, enlaces y documentos</button>
+            @if($yo->esAdmin())<label class="wa-menu-check" role="menuitemcheckbox"><input type="checkbox" id="jzc-sistema"> Enviar como aviso de Sistema JZ</label>@endif
+            <button type="button" role="menuitem" id="jzc-m-cerrar">Cerrar chat</button>
+          </div></div>
+      </div>
+    </header>
+    <div class="wa-body-wrap">
+      <div class="wa-messages" id="jzc-historial" role="log" aria-label="Mensajes" aria-live="polite">
+        <div class="wa-cifrado"><x-icono name="lock"/><span>Los mensajes y archivos se guardan cifrados. Solo usted y esta persona pueden leerlos o escucharlos. Ni el administrador tiene acceso.</span></div>
+        <button type="button" id="jzc-anteriores" class="wa-cargar" hidden>Cargar mensajes anteriores</button>
+        <div id="jzc-items"></div>
+      </div>
+      <div class="wa-fecha-flotante" id="jzc-fecha-flotante" hidden></div>
+      <button type="button" class="wa-bajar" id="jzc-scroll" aria-label="Ir al último mensaje" hidden><x-icono name="chevron-down"/><span id="jzc-scroll-n" hidden></span></button>
+      <section class="wa-preview" id="jzc-preview" hidden aria-label="Vista previa del envío"></section>
+    </div>
+    <footer class="wa-composer" id="jzc-composer">
+      <div class="wa-emojis" id="jzc-emojis" hidden></div>
+      <div class="wa-bar" id="jzc-bar" hidden></div>
+      <div class="wa-temporal-aviso" id="jzc-temporal-aviso" hidden></div>
+      <form class="wa-row" id="jzc-form" autocomplete="off">
+        <div class="wa-menu-wrap"><button type="button" class="wa-ib" id="jzc-attach" title="Adjuntar" aria-label="Adjuntar" aria-haspopup="menu"><x-icono name="plus"/></button>
+          <div class="wa-attach" id="jzc-attach-menu" role="menu" hidden>
+            <button type="button" role="menuitem" data-pick="doc"><span class="wa-dot" style="--c:#7f66ff"><x-icono name="file-text"/></span>Documento</button>
+            <button type="button" role="menuitem" data-pick="media"><span class="wa-dot" style="--c:#007bfc"><x-icono name="image"/></span>Fotos y videos</button>
+            <button type="button" role="menuitem" data-pick="camara"><span class="wa-dot" style="--c:#ff2e74"><x-icono name="camera"/></span>Cámara</button>
+            <button type="button" role="menuitem" data-pick="audio"><span class="wa-dot" style="--c:#fa6533"><x-icono name="headphones"/></span>Audio</button>
+            @if($conDriver)<button type="button" role="menuitem" data-pick="driver"><span class="wa-dot" style="--c:var(--brand)"><x-icono name="hard-drive"/></span>Driver</button>@endif
+            @if($yo->tienePermiso('documentos'))<a role="menuitem" href="{{ route('documentos.index') }}" target="_blank" rel="noopener"><span class="wa-dot" style="--c:#02a698"><x-icono name="scan-line"/></span>Escanear documento</a>@endif
+          </div></div>
+        <div class="wa-input"><button type="button" class="wa-ib" id="jzc-emoji-btn" title="Emojis" aria-label="Emojis"><x-icono name="smile"/></button><textarea id="jzc-texto" rows="1" maxlength="6000" placeholder="Escribe un mensaje" aria-label="Escribe un mensaje" disabled></textarea></div>
+        <button type="button" class="wa-ib wa-mic" id="jzc-record" title="Grabar nota de voz" aria-label="Grabar nota de voz"><x-icono name="mic"/></button>
+        <button type="submit" class="wa-send" id="jzc-enviar" aria-label="Enviar" hidden><x-icono name="send-horizontal"/></button>
+      </form>
+      <div class="wa-rec" id="jzc-grabando" hidden>
+        <button type="button" class="wa-ib" id="jzc-record-cancel" title="Eliminar" aria-label="Eliminar grabación"><x-icono name="trash-2"/></button>
+        <span class="wa-rec-dot" id="jzc-rec-dot"></span><strong id="jzc-record-time">0:00</strong>
+        <canvas id="jzc-wave" width="320" height="32" aria-hidden="true"></canvas>
+        <audio id="jzc-rec-audio" hidden></audio>
+        <button type="button" class="wa-ib" id="jzc-record-pause" title="Pausar" aria-label="Pausar grabación"><x-icono name="pause"/></button>
+        <button type="button" class="wa-send" id="jzc-record-send" title="Enviar" aria-label="Enviar nota de voz"><x-icono name="send-horizontal"/></button>
+      </div>
+      <p class="wa-status" id="jzc-estado" role="status" hidden></p>
+    </footer>
+  </section>
+</main>
+
+<aside class="wa-info" id="jzc-info-panel" hidden></aside>
+</div>
+
+<input id="jzc-file" type="file" hidden multiple>
+<input id="jzc-camera" type="file" accept="image/*,video/*" capture="environment" hidden>
+<div class="wa-toast" id="jzc-toast" role="status" hidden></div>
+<template id="jzc-icons">@foreach($iconos as $ic)<span data-icon="{{ $ic }}"><x-icono :name="$ic" /></span>@endforeach</template>
+<script src="{{ asset('js/chat-jz.js') }}?v={{ filemtime(public_path('js/chat-jz.js')) }}" defer></script>
+</body></html>

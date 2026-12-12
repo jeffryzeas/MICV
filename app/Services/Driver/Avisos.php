@@ -15,8 +15,9 @@ class Avisos
     public function compartido(User $de, iterable $para, Item $i, string $rol): int
     {
         $n = 0;
-        $texto = '📁 Le compartí '.($i->esCarpeta() ? 'la carpeta' : 'el archivo').' «'.$i->nombre.'» en Driver ('
-            .($rol === 'editar' ? 'puede ver y editar' : 'puede verlo').'). Ábralo aquí: '.route('driver.index', [$i->esCarpeta() ? 'c' : 'f' => $i->uuid]);
+        // Llega como tarjeta del Driver (igual que al enviar desde el chat) con una nota del permiso.
+        $texto = 'Le compartí '.($i->esCarpeta() ? 'la carpeta' : 'el archivo').' «'.$i->nombre.'» en el Driver ('.($rol === 'editar' ? 'puede ver y editar' : 'puede verlo').').';
+        $meta = ['uuid' => $i->uuid, 'nombre' => $i->nombre, 'tipo' => $i->tipo, 'clase' => $i->clase, 'ext' => $i->ext, 'tamano' => (int) $i->tamano];
         foreach ($para as $u) {
             if ($u->id === $de->id || !ChatAcceso::habilitado($u)) {
                 continue;
@@ -24,7 +25,8 @@ class Avisos
             $ids = [$u->id, $de->id];
             sort($ids);
             $chat = JzChat::firstOrCreate(['uno_id' => $ids[0], 'dos_id' => $ids[1]]);
-            JzMensaje::create(['chat_id' => $chat->id, 'user_id' => $de->id, 'clave' => (string) Str::uuid(), 'texto' => $texto, 'sistema' => true]);
+            JzMensaje::create(['chat_id' => $chat->id, 'user_id' => $de->id, 'clave' => (string) Str::uuid(), 'texto' => $texto, 'tipo' => 'driver', 'meta' => $meta, 'sistema' => true,
+                'expira_en' => $chat->temporal_segundos ? now()->addSeconds($chat->temporal_segundos) : null]);
             $chat->touch();
             if (++$n >= 300) {
                 break;
