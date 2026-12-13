@@ -143,7 +143,9 @@ class CvDatos
             'pais'         => $t($pais['nombre']),
             'nacimiento'   => trim(($c->fecha_nacimiento?->format('d/m/Y') ?? '') . ($c->edad() !== null ? ' · ' . $c->edad() . ' ' . $t('años') : ''), ' ·'),
         ];
-        $v['lugar'] = $c->lugarNacimiento() ? $c->lugarNacimiento() . ($c->pais !== 'OT' ? ', ' . $v['pais'] : '') : null;
+        // Lugar de nacimiento con el PAÍS DE NACIMIENTO (no el país del documento: un DIMEX de Costa Rica no dice dónde nació).
+        $paisNac = $c->nombrePaisNacimiento();
+        $v['lugar'] = $c->lugarNacimiento($paisNac ? $t($paisNac) : null);
 
         $personales = array_values(array_filter([
             [$t('Nombre y apellidos'), self::nombreConFormato($c->nombreCompleto(), $cv['nombre_formato'])],
@@ -169,7 +171,7 @@ class CvDatos
         $datosPro = array_values(array_filter([
             [$v['doc'], $c->numero_documento ? $c->documentoFormateado() : null],
             [$t('Nacimiento'), $v['nacimiento']],
-            [$t('Lugar de nacimiento'), $c->lugarNacimiento()],
+            [$t('Lugar de nacimiento'), $v['lugar']],
             [$t('Nacionalidad'), $v['nacionalidad']],
             [$t('Estado civil'), $v['estado_civil']],
             [$t('Hijos'), $c->numero_hijos !== null ? (string) $c->numero_hijos : null],

@@ -44,6 +44,7 @@
                 @endforeach
                 <div><label class="{{ $lb }}">Fecha de nacimiento</label><input type="date" name="fecha_nacimiento" value="{{ old('fecha_nacimiento') }}" class="{{ $in }}"></div>
                 <div><label class="{{ $lb }}">Sexo</label><select name="sexo" class="{{ $in }}"><option value="">—</option>@foreach(['F' => 'Femenino', 'M' => 'Masculino', 'O' => 'Otro'] as $k => $t)<option value="{{ $k }}" @selected(old('sexo') === $k)>{{ $t }}</option>@endforeach</select></div>
+                <div class="col-span-2"><label class="{{ $lb }}" for="aPaisNac">País donde nació</label><select name="pais_nacimiento" id="aPaisNac" class="{{ $in }}"><option value="">Seleccione el país donde nació</option>@foreach(\App\Support\Nacionalidades::paises() as $pc => $pn)<option value="{{ $pc }}" @selected(old('pais_nacimiento') === $pc)>{{ \App\Support\Pais::banderaDe($pc) }} {{ $pn }}</option>@endforeach</select><p class="text-xs text-gray-400 mt-1">Puede ser distinto del país de su documento.</p></div>
                 <div><label class="{{ $lb }}"><span data-et="mun">Municipio</span> donde nació</label><input type="text" name="municipio_nacimiento" value="{{ old('municipio_nacimiento') }}" class="{{ $in }}"></div>
                 <div><label class="{{ $lb }}"><span data-et="dep">Departamento</span></label><input type="text" name="departamento_nacimiento" value="{{ old('departamento_nacimiento') }}" class="{{ $in }}"></div>
                 <div class="col-span-2"><label class="{{ $lb }}">Estado civil</label><select name="estado_civil" class="{{ $in }}"><option value="">—</option>@foreach(['Soltero(a)', 'Casado(a)', 'Unión de hecho', 'Divorciado(a)', 'Viudo(a)', 'Separado(a)'] as $e)<option @selected(old('estado_civil') === $e)>{{ $e }}</option>@endforeach</select></div>
@@ -145,13 +146,20 @@
             const antes = primera ? tipo.dataset.actual : '';
             tipo.innerHTML = Object.entries(p.docs).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
             if (antes && p.docs[antes]) tipo.value = antes;
-            document.querySelector('[data-et=mun]').textContent = p.mun; document.querySelector('[data-et=dep]').textContent = p.dep;
             if (p.tel && (!primera || !@json(old('telefono_codigo_pais')))) cod.value = p.tel;
             ayuda();
         }
         function ayuda() { document.getElementById('aAyuda').textContent = AYUDAS[tipo.value] || ''; }
         pais.addEventListener('change', () => cambiarPais(false)); tipo.addEventListener('change', ayuda);
         cambiarPais(true);
+        // Los nombres «Municipio/Departamento» siguen al país donde nació (Cantón/Provincia en Costa Rica…), no al del documento.
+        const DIV = @json(collect(\App\Support\Nacionalidades::paises())->mapWithKeys(fn ($n, $c) => [$c => \App\Support\Nacionalidades::divisiones($c)]));
+        const paisNac = document.getElementById('aPaisNac');
+        function etiquetasNac() {
+            const d = DIV[paisNac.value] || @json(\App\Support\Nacionalidades::divisiones(null));
+            document.querySelector('[data-et=mun]').textContent = d[0]; document.querySelector('[data-et=dep]').textContent = d[1];
+        }
+        paisNac.addEventListener('change', etiquetasNac); etiquetasNac();
         // Agregar otra fila (copia la última, vacía)
         document.querySelectorAll('.jz-otra').forEach(b => b.addEventListener('click', () => {
             const lista = document.querySelector('[data-lista="' + b.dataset.para + '"]'), filas = lista.querySelectorAll('.jz-fila');

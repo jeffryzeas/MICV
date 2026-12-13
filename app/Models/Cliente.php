@@ -27,7 +27,7 @@ class Cliente extends Model
     protected $fillable = ['cv_preferencias','pais_residencia', 'autorizacion_laboral', 'disponibilidad', 'cualidades',
         'user_id', 'pais', 'tipo_documento', 'numero_documento', 'inss_nss',
         'primer_nombre', 'segundo_nombre', 'primer_apellido', 'segundo_apellido',
-        'fecha_nacimiento', 'edad_calculada', 'municipio_nacimiento', 'departamento_nacimiento',
+        'fecha_nacimiento', 'pais_nacimiento', 'edad_calculada', 'municipio_nacimiento', 'departamento_nacimiento',
         'sexo', 'nacionalidad', 'numero_hijos', 'estado_civil', 'profesion', 'perfil_profesional',
         'correo', 'telefono_codigo_pais', 'telefono', 'telefono_red',
         'telefono_secundario', 'telefono_secundario_red', 'direccion',
@@ -220,10 +220,48 @@ class Cliente extends Model
         };
     }
 
-    public function lugarNacimiento(): ?string
+    /** Municipio y departamento de nacimiento; con $pais agrega el país de nacimiento (ya traducido si hace falta). */
+    public function lugarNacimiento(?string $pais = null): ?string
     {
         $p = array_filter([$this->municipio_nacimiento, $this->departamento_nacimiento]);
-        return $p ? implode(', ', $p) : null;
+        if (!$p) {
+            return null;
+        }
+        if ($pais && !in_array(mb_strtolower($pais), array_map('mb_strtolower', $p), true)) {
+            $p[] = $pais;
+        }
+        return implode(', ', $p);
+    }
+
+    /** Código del país donde nació (el elegido, o deducido para fichas viejas). */
+    public function paisNacimiento(): ?string
+    {
+        return $this->pais_nacimiento ?: $this->paisNacimientoDeducido();
+    }
+
+    /** Nombre del país donde nació (Nicaragua, Costa Rica…). */
+    public function nombrePaisNacimiento(): ?string
+    {
+        $c = $this->paisNacimiento();
+        return $c ? \App\Support\Nacionalidades::pais($c) : null;
+    }
+
+    /** Etiquetas de las divisiones del país de nacimiento: [municipio, departamento] (Cantón/Provincia en Costa Rica). */
+    public function divisionesNacimiento(): array
+    {
+        return \App\Support\Nacionalidades::divisiones($this->paisNacimiento());
+    }
+
+    /**
+     * Para fichas sin país de nacimiento: un documento nacional (cédula, DNI, DUI…) indica que nació en ese país;
+     * un documento de extranjero (DIMEX, residencia, pasaporte) no, y entonces se usa la nacionalidad.
+     */
+    public function paisNacimientoDeducido(): ?string
+    {
+        if ($this->pais && $this->pais !== 'OT' && \App\Support\Documentos::esNacional($this->tipo_documento, $this->numero_documento)) {
+            return $this->pais;
+        }
+        return \App\Support\Nacionalidades::codigoDe($this->nacionalidad);
     }
 
     /** Los dos celulares en una sola línea: "+505 8888-8888 (Claro) / +505 7777-7777". */

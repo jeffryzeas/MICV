@@ -43,7 +43,7 @@ class ClienteGuardar
     public const CAMPOS = [
         'pais_residencia', 'autorizacion_laboral', 'disponibilidad', 'cualidades',
         'inss_nss', 'primer_nombre', 'segundo_nombre', 'primer_apellido', 'segundo_apellido',
-        'fecha_nacimiento', 'municipio_nacimiento', 'departamento_nacimiento',
+        'fecha_nacimiento', 'pais_nacimiento', 'municipio_nacimiento', 'departamento_nacimiento',
         'sexo', 'nacionalidad', 'numero_hijos', 'estado_civil', 'profesion', 'perfil_profesional',
         'correo', 'telefono_codigo_pais', 'telefono', 'telefono_red',
         'telefono_secundario', 'telefono_secundario_red', 'direccion',
@@ -165,7 +165,7 @@ class ClienteGuardar
             $completos=$this->completarSegunDocumento(array_merge($completos,$datos));
             $otro=Cliente::where('tipo_documento',$completos['tipo_documento'])->where('numero_documento',$completos['numero_documento'])->whereKeyNot($cliente->id)->exists();
             if($otro)throw ValidationException::withMessages(['numero_documento'=>'Ese documento pertenece a otra persona.']);
-            foreach(['pais','tipo_documento','numero_documento','edad_calculada','fecha_nacimiento','municipio_nacimiento','departamento_nacimiento'] as $key)if(array_key_exists($key,$completos))$guardar[$key]=$completos[$key];
+            foreach(['pais','tipo_documento','numero_documento','edad_calculada','fecha_nacimiento','pais_nacimiento','municipio_nacimiento','departamento_nacimiento'] as $key)if(array_key_exists($key,$completos))$guardar[$key]=$completos[$key];
         }
         if(in_array('datos',$grupos,true)){
             $laboral=\App\Support\SituacionLaboral::validar(array_merge($cliente->getAttributes(),$guardar));
@@ -201,6 +201,15 @@ class ClienteGuardar
         }
         $d['telefono_whatsapp'] = (bool) ($d['telefono_whatsapp'] ?? false);
 
+        // País de nacimiento: el elegido; si no viene, el del documento nacional o el de la nacionalidad.
+        // (Un DIMEX o una residencia de Costa Rica no significa que la persona nació en Costa Rica.)
+        if (blank($d['pais_nacimiento'] ?? null)) {
+            $d['pais_nacimiento'] = (($d['pais'] ?? 'OT') !== 'OT' && \App\Support\Documentos::esNacional($d['tipo_documento'], $d['numero_documento']))
+                ? $d['pais']
+                : \App\Support\Nacionalidades::codigoDe($d['nacionalidad'] ?? null);
+        }
+        $nacioEnPaisDelDocumento = ($d['pais_nacimiento'] ?? null) === ($d['pais'] ?? null);
+
         if ($d['tipo_documento'] !== 'cedula') {
             // Reglas del documento de cada país; lo que se puede leer del número se completa solo.
             $v = \App\Support\Documentos::validar($d['tipo_documento'], $d['numero_documento']);
@@ -208,6 +217,10 @@ class ClienteGuardar
                 throw ValidationException::withMessages(['numero_documento' => $v['errores'][0]]);
             }
             foreach (['departamento' => 'departamento_nacimiento', 'fecha_nacimiento' => 'fecha_nacimiento', 'sexo' => 'sexo'] as $de => $a) {
+                // La provincia/departamento del documento solo sirve si nació en ese mismo país.
+                if ($de === 'departamento' && !$nacioEnPaisDelDocumento) {
+                    continue;
+                }
                 if ($v[$de] && blank($d[$a] ?? null)) {
                     $d[$a] = $v[$de];
                 }
@@ -221,14 +234,25 @@ class ClienteGuardar
             }
             $catalogado = $r['municipio'] && !str_contains($r['municipio'], 'no catalogado');
             $d['fecha_nacimiento'] = $r['fecha_nacimiento'];
-            if(!$r['codigo_especial']){
+            if(!$r['codigo_especial'] && $nacioEnPaisDelDocumento){
                 $d['departamento_nacimiento'] = $r['departamento'];
                 $d['municipio_nacimiento'] = $catalogado ? $r['municipio'] : (($d['municipio_nacimiento'] ?? null) ?: null);
+            } elseif (!$nacioEnPaisDelDocumento) {
+                // Cédula nicaragüense de alguien que nació en otro país: el lugar lo escribe la persona.
+                [$etqMuni, $etqDepto] = \App\Support\Nacionalidades::divisiones($d['pais_nacimiento'] ?? null);
+                $faltan = array_filter([
+                    'municipio_nacimiento' => blank($d['municipio_nacimiento'] ?? null) ? "Falta: $etqMuni de nacimiento." : null,
+                    'departamento_nacimiento' => blank($d['departamento_nacimiento'] ?? null) ? "Falta: $etqDepto de nacimiento." : null,
+                ]);
+                if ($faltan) {
+                    throw ValidationException::withMessages($faltan);
+                }
             }
             $d['edad_calculada'] = $r['edad'];
         } else {
             $faltan = [];
-            foreach (['fecha_nacimiento' => 'Fecha de nacimiento', 'municipio_nacimiento' => $pais['municipio'] . ' de nacimiento', 'departamento_nacimiento' => $pais['departamento'] . ' de nacimiento'] as $k => $t) {
+            [$etqMuni, $etqDepto] = \App\Support\Nacionalidades::divisiones($d['pais_nacimiento'] ?? null);
+            foreach (['fecha_nacimiento' => 'Fecha de nacimiento', 'municipio_nacimiento' => $etqMuni . ' de nacimiento', 'departamento_nacimiento' => $etqDepto . ' de nacimiento'] as $k => $t) {
                 if (blank($d[$k] ?? null)) {
                     $faltan[$k] = "Falta: $t.";
                 }
@@ -364,6 +388,7 @@ class ClienteGuardar
             'primer_apellido'  => ['required', 'string', 'max:60'],
             'segundo_apellido' => ['nullable', 'string', 'max:60'],
             'fecha_nacimiento' => ['nullable', 'date', 'before:today', 'after:1900-01-01'],
+            'pais_nacimiento'         => ['nullable', Rule::in(array_keys(\App\Support\Nacionalidades::lista()))],
             'municipio_nacimiento'    => ['nullable', 'string', 'max:100'],
             'departamento_nacimiento' => ['nullable', 'string', 'max:100'],
             'sexo'             => ['nullable', Rule::in(['M', 'F', 'O'])],
