@@ -97,4 +97,38 @@ class Nacionalidades
         $n = self::lista()[$codigo] ?? null;
         return $n ? ($sexo === 'F' ? $n[2] : $n[1]) : null;
     }
+
+    /** Código del país a partir del gentilicio («Nicaragüense» → NI). */
+    public static function codigoDe(?string $texto): ?string
+    {
+        $t = mb_strtolower(trim((string) $texto));
+        if ($t === '') {
+            return null;
+        }
+        foreach (self::lista() as $c => [$pais, $m, $f]) {
+            if ($t === mb_strtolower($m) || $t === mb_strtolower($f) || $t === mb_strtolower($pais)) {
+                return $c;
+            }
+        }
+        return null;
+    }
+
+    /** Nombre del país («NI» → «Nicaragua»). */
+    public static function pais(?string $codigo): ?string
+    {
+        return $codigo ? (self::lista()[$codigo][0] ?? (Pais::todos()[$codigo]['nombre'] ?? null)) : null;
+    }
+
+    /** Países para elegir el de nacimiento: código => nombre. */
+    public static function paises(): array
+    {
+        return array_map(fn ($n) => $n[0], self::lista());
+    }
+
+    /** Cómo se llaman las divisiones del país: [municipio, departamento]. */
+    public static function divisiones(?string $codigo): array
+    {
+        $p = $codigo && $codigo !== 'OT' ? (Pais::todos()[$codigo] ?? null) : null;
+        return $p ? [$p['municipio'], $p['departamento']] : ['Ciudad o municipio', 'Provincia, estado o departamento'];
+    }
 }

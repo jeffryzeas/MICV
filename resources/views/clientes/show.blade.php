@@ -82,7 +82,8 @@
                 <tr class="border-b"><td class="py-2 text-gray-500">Nacionalidad</td><td class="py-2 font-medium">{{ $cliente->nacionalidad ?? '—' }}</td></tr>
                 <tr class="border-b"><td class="py-2 text-gray-500">País emisor del documento</td><td class="py-2 font-medium">{{ $cliente->datosPais()['nombre'] }}</td></tr>
                 <tr class="border-b"><td class="py-2 text-gray-500">País de residencia actual</td><td class="py-2 font-medium">{{ $cliente->residenciaLegible() }}</td></tr>
-                <tr class="border-b"><td class="py-2 text-gray-500">{{ $cliente->datosPais()['municipio'] }} / {{ $cliente->datosPais()['departamento'] }}</td><td class="py-2 font-medium">{{ $cliente->municipio_nacimiento ?? '—' }} / {{ $cliente->departamento_nacimiento ?? '—' }}</td></tr>
+                <tr class="border-b"><td class="py-2 text-gray-500">País de nacimiento</td><td class="py-2 font-medium">{{ $cliente->nombrePaisNacimiento() ?? '—' }}</td></tr>
+                <tr class="border-b"><td class="py-2 text-gray-500">{{ $cliente->divisionesNacimiento()[0] }} / {{ $cliente->divisionesNacimiento()[1] }}</td><td class="py-2 font-medium">{{ $cliente->municipio_nacimiento ?? '—' }} / {{ $cliente->departamento_nacimiento ?? '—' }}</td></tr>
                 <tr class="border-b"><td class="py-2 text-gray-500">Estado civil</td><td class="py-2 font-medium">{{ $cliente->estado_civil ?? '—' }}</td></tr>
                 <tr class="border-b"><td class="py-2 text-gray-500">Número de hijos</td><td class="py-2 font-medium">{{ $cliente->numero_hijos ?? '—' }}</td></tr>
                 <tr><td class="py-2 text-gray-500">Profesión u oficio</td><td class="py-2 font-medium">{{ $cliente->profesion ?? '—' }}</td></tr>

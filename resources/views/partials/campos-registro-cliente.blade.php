@@ -14,6 +14,10 @@
     $in = 'campo';
     $lb = 'label-campo';
     $nacActual = $val('nacionalidad', '');
+    // País de nacimiento: el guardado; en fichas viejas se deduce (documento nacional o nacionalidad).
+    $paisNacGuardado = old('pais_nacimiento', $cliente?->pais_nacimiento);
+    $paisNacActual = $paisNacGuardado ?: ($cliente?->paisNacimiento() ?? '');
+    $divNac = \App\Support\Nacionalidades::divisiones($paisNacActual ?: null);
 @endphp
 <style>
     .jz-campo { position: relative; }
@@ -53,26 +57,7 @@
 {{-- ── Nacimiento y nacionalidad ── --}}
 <section class="jz-seccion border-t border-gray-200 pt-5 mt-5" data-titulo="Nacimiento" id="sec-nacimiento">
     <h3 class="text-sm font-bold uppercase text-azul-800 flex items-center gap-2 mb-3"><x-icono name="cake" class="size-4 text-oro-500" /> Nacimiento y nacionalidad</h3>
-    <div id="camposExtra" class="{{ $cliente ? '' : 'hidden' }} mb-4">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div class="jz-campo">
-                <label class="{{ $lb }}">Fecha de nacimiento *</label>
-                <x-icono name="calendar" class="jz-icono size-4" /><x-icono name="check-circle-2" class="jz-check size-4" />
-                <input type="date" name="fecha_nacimiento" id="fFN" value="{{ old('fecha_nacimiento', optional($cliente?->fecha_nacimiento)->format('Y-m-d')) }}" class="{{ $in }}">
-            </div>
-            <div class="jz-campo">
-                <label class="{{ $lb }}"><span data-etq="municipio">{{ $P['municipio'] }}</span> de nacimiento *</label>
-                <x-icono name="map-pin" class="jz-icono size-4" /><x-icono name="check-circle-2" class="jz-check size-4" />
-                <input type="text" name="municipio_nacimiento" id="fMuni" value="{{ $val('municipio_nacimiento') }}" class="{{ $in }}">
-            </div>
-            <div class="jz-campo">
-                <label class="{{ $lb }}"><span data-etq="departamento">{{ $P['departamento'] }}</span> de nacimiento *</label>
-                <x-icono name="map" class="jz-icono size-4" /><x-icono name="check-circle-2" class="jz-check size-4" />
-                <input type="text" name="departamento_nacimiento" id="fDepto" value="{{ $val('departamento_nacimiento') }}" class="{{ $in }}">
-            </div>
-        </div>
-    </div>
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <div class="jz-campo">
             <label class="{{ $lb }}">Sexo</label>
             <x-icono name="users" class="jz-icono size-4" /><x-icono name="check-circle-2" class="jz-check size-4" />
@@ -80,6 +65,15 @@
                 <option value="">—</option>
                 @foreach(['M' => 'Masculino', 'F' => 'Femenino', 'O' => 'Otro'] as $sv => $sl)<option value="{{ $sv }}" @selected($val('sexo') === $sv)>{{ $sl }}</option>@endforeach
             </select>
+        </div>
+        <div class="jz-campo">
+            <label for="fPaisNac" class="{{ $lb }}">País de nacimiento *</label>
+            <x-icono name="globe" class="jz-icono size-4" /><x-icono name="check-circle-2" class="jz-check size-4" />
+            <select name="pais_nacimiento" id="fPaisNac" class="{{ $in }}" data-auto="{{ $paisNacGuardado ? '0' : '1' }}">
+                <option value="">— Elija el país donde nació —</option>
+                @foreach(\App\Support\Nacionalidades::paises() as $pc => $pn)<option value="{{ $pc }}" @selected($paisNacActual === $pc)>{{ \App\Support\Pais::banderaDe($pc) }} {{ $pn }}</option>@endforeach
+            </select>
+            <p class="text-xs text-gray-500 mt-1">Donde nació, aunque hoy viva o tenga documento de otro país.</p>
         </div>
         <div class="jz-campo">
             <label for="fNacSel" class="{{ $lb }}">Nacionalidad *</label>
@@ -97,6 +91,25 @@
             <label class="{{ $lb }}">Número de hijos</label>
             <x-icono name="baby" class="jz-icono size-4" /><x-icono name="check-circle-2" class="jz-check size-4" />
             <input type="number" name="numero_hijos" min="0" max="30" inputmode="numeric" value="{{ $val('numero_hijos') }}" class="{{ $in }}">
+        </div>
+    </div>
+    <div id="camposExtra" class="{{ $cliente ? '' : 'hidden' }} mt-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="jz-campo">
+                <label class="{{ $lb }}">Fecha de nacimiento *</label>
+                <x-icono name="calendar" class="jz-icono size-4" /><x-icono name="check-circle-2" class="jz-check size-4" />
+                <input type="date" name="fecha_nacimiento" id="fFN" value="{{ old('fecha_nacimiento', optional($cliente?->fecha_nacimiento)->format('Y-m-d')) }}" class="{{ $in }}">
+            </div>
+            <div class="jz-campo">
+                <label class="{{ $lb }}"><span data-etq-nac="0">{{ $divNac[0] }}</span> de nacimiento *</label>
+                <x-icono name="map-pin" class="jz-icono size-4" /><x-icono name="check-circle-2" class="jz-check size-4" />
+                <input type="text" name="municipio_nacimiento" id="fMuni" value="{{ $val('municipio_nacimiento') }}" class="{{ $in }}">
+            </div>
+            <div class="jz-campo">
+                <label class="{{ $lb }}"><span data-etq-nac="1">{{ $divNac[1] }}</span> de nacimiento *</label>
+                <x-icono name="map" class="jz-icono size-4" /><x-icono name="check-circle-2" class="jz-check size-4" />
+                <input type="text" name="departamento_nacimiento" id="fDepto" value="{{ $val('departamento_nacimiento') }}" class="{{ $in }}">
+            </div>
         </div>
     </div>
 </section>
@@ -277,10 +290,43 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // El país del documento solo adapta sus etiquetas; no cambia la nacionalidad ni residencia.
     // Lo que se puede leer del número de documento (departamento, fecha, sexo) se llena solo si está vacío.
+    // La provincia/departamento que trae el documento solo vale si nació en el país de ese documento.
     window.jzLlenarDesdeDocumento = function (v) {
         const poner = (id, valor, ev) => { const el = document.getElementById(id); if (el && valor && !el.value) { el.value = valor; el.dispatchEvent(new Event(ev || 'input', { bubbles: true })); } };
-        poner('fDepto', v.departamento); poner('fFN', v.fecha_nacimiento); poner('fSexo', v.sexo, 'change');
+        const fpd = document.getElementById('fPais');
+        if (!selPaisNac || !selPaisNac.value || !fpd || selPaisNac.value === fpd.value) poner('fDepto', v.departamento);
+        poner('fFN', v.fecha_nacimiento); poner('fSexo', v.sexo, 'change');
     };
+
+    // País de nacimiento: cambia los nombres «Municipio/Departamento» (Cantón/Provincia en Costa Rica…)
+    // y se sugiere con la nacionalidad, sin pisar lo que la persona eligió.
+    const DIV_NAC = @json(collect(\App\Support\Nacionalidades::paises())->mapWithKeys(fn ($n, $c) => [$c => \App\Support\Nacionalidades::divisiones($c)]));
+    const DIV_GEN = @json(\App\Support\Nacionalidades::divisiones(null));
+    const selPaisNac = document.getElementById('fPaisNac');
+    function etiquetasNac() {
+        const d = (selPaisNac && DIV_NAC[selPaisNac.value]) || DIV_GEN;
+        document.querySelectorAll('[data-etq-nac]').forEach(el => { el.textContent = d[+el.getAttribute('data-etq-nac')]; });
+    }
+    if (selPaisNac) {
+        selPaisNac.addEventListener('change', function () {
+            selPaisNac.dataset.auto = '0';
+            etiquetasNac();
+            // Cédula que llena sola el lugar de nacimiento, pero nació en otro país: se escribe a mano.
+            const extra = document.getElementById('camposExtra'), fpd = document.getElementById('fPais');
+            if (extra && fpd && selPaisNac.value && selPaisNac.value !== fpd.value) extra.classList.remove('hidden');
+            // Si todavía no eligió nacionalidad, se sugiere la del país donde nació.
+            if (selNac && !selNac.value && NAC.some(n => n.c === selPaisNac.value)) { selNac.value = selPaisNac.value; sincronizarNac(); }
+        });
+        if (selNac) selNac.addEventListener('change', function () {
+            if (selPaisNac.dataset.auto === '1' && selNac.value && selNac.value !== '_actual' && DIV_NAC[selNac.value]) {
+                selPaisNac.value = selNac.value;
+                selPaisNac.dispatchEvent(new Event('input', { bubbles: true }));
+                etiquetasNac();
+            }
+        });
+        if (!selPaisNac.value && selNac && selNac.value && DIV_NAC[selNac.value]) selPaisNac.value = selNac.value;
+        etiquetasNac();
+    }
 
     window.jzAplicarPais = function (cod, cambiarValores) {
         const p = PAISES[cod] || PAISES.NI;

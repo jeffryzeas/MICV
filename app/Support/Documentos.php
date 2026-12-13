@@ -126,6 +126,22 @@ class Documentos
         return $tipo === 'cedula_pa' ? self::limpiarPanama((string) $numero) : strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) $numero));
     }
 
+    /**
+     * ¿El documento es de ciudadano del país (cédula, DNI, DUI…)? Los de extranjero (DIMEX, residencia,
+     * pasaporte, PPT) no dicen dónde nació la persona. La cédula de Costa Rica que empieza con 8 es de naturalizado.
+     */
+    public static function esNacional(?string $tipo, ?string $numero = null): bool
+    {
+        $tipo = (string) $tipo;
+        if ($tipo === '' || $tipo === 'pasaporte' || $tipo === 'dimex' || str_starts_with($tipo, 'residencia') || in_array($tipo, ['ce_co', 'ppt_co', 'ce_pe', 'nie_es', 'green_us'], true)) {
+            return false;
+        }
+        if ($tipo === 'cedula_cr' && str_starts_with(preg_replace('/\D/', '', (string) $numero), '8')) {
+            return false;
+        }
+        return true;
+    }
+
     public static function validar(string $tipo, string $n): array
     {
         $n = $tipo === 'cedula_pa' ? self::limpiarPanama($n) : strtoupper(preg_replace('/[^A-Za-z0-9Ññ]/u', '', $n));

@@ -217,9 +217,15 @@
     function confirmarGuardar(e) {
         e.preventDefault();
         const tipo = document.getElementById('fTipo').value;
-        if (tipo !== 'cedula') {
+        const paisNac = document.getElementById('fPaisNac');
+        if (paisNac && !paisNac.value && tipo === 'cedula') paisNac.value = 'NI';
+        if (paisNac && !paisNac.value) {
+            jzAviso({icon: 'error', title:'Falta el país de nacimiento', text:'Elija el país donde nació la persona (puede ser distinto del país de su documento).'});
+            return false;
+        }
+        if (tipo !== 'cedula' || (paisNac && paisNac.value !== 'NI')) {
             if (!document.getElementById('fFN').value || !document.getElementById('fMuni').value || !document.getElementById('fDepto').value) {
-                jzAviso({icon: 'error', title:'Faltan datos', text:'Fecha, municipio y departamento son obligatorios.'});
+                jzAviso({icon: 'error', title:'Faltan datos', text:'Fecha y lugar de nacimiento son obligatorios.'});
                 return false;
             }
         }

@@ -77,6 +77,7 @@ class AutoservicioController extends Controller
                 ],
                 "sexo" => ["nullable", "in:M,F,O"],
                 "estado_civil" => ["nullable", "string", "max:30"],
+                "pais_nacimiento" => ["nullable", Rule::in(array_keys(\App\Support\Nacionalidades::lista()))],
                 "municipio_nacimiento" => ["nullable", "string", "max:80"],
                 "departamento_nacimiento" => ["nullable", "string", "max:80"],
                 "telefono_codigo_pais" => ["nullable", "string", "max:8"],
