@@ -474,6 +474,11 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
                 ->name("clientes.store")
                 ->middleware("throttle:guardar");
             Route::get("clientes/exportar", [ClienteController::class, "exportar"])->name("clientes.exportar")->middleware("throttle:10,1");
+            Route::post("clientes/lote", [ClienteController::class, "lote"])->name("clientes.lote")->middleware("throttle:20,1");
+            Route::put("clientes/{cliente}/cuenta/estado", [\App\Http\Controllers\ClienteCuentaController::class, "estado"])->name("clientes.cuenta.estado")->middleware("throttle:20,1");
+            Route::post("clientes/{cliente}/cuenta/verificar", [\App\Http\Controllers\ClienteCuentaController::class, "verificar"])->name("clientes.cuenta.verificar")->middleware("throttle:20,1");
+            Route::post("clientes/{cliente}/cuenta/recuperar", [\App\Http\Controllers\ClienteCuentaController::class, "recuperar"])->name("clientes.cuenta.recuperar")->middleware("throttle:6,1");
+            Route::post("clientes/{cliente}/cuenta/sesiones", [\App\Http\Controllers\ClienteCuentaController::class, "cerrar"])->name("clientes.cuenta.sesiones")->middleware("throttle:20,1");
             Route::get("clientes/{cliente}", [
                 ClienteController::class,
                 "show",

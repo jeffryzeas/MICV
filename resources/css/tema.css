@@ -767,3 +767,162 @@ html.pos-terminal #appMain{padding:12px!important}
 .dark .drv-icono-btn[aria-pressed=true]{@apply bg-blue-950 text-blue-200}
 .dark .drv-seccion{@apply text-gray-400}
 .dark .drv-zona .drv-vacio{@apply text-gray-400}
+
+/* ── Clientes: lista con totales, filtros, selección en lote y tarjetas en el celular */
+@layer components{
+ .cli-kpis{@apply mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6;}
+ .cli-kpi{@apply flex items-center gap-3 rounded-xl bg-white p-3 shadow-sm ring-1 ring-gray-900/5 transition hover:-translate-y-0.5 hover:shadow-md;}
+ .cli-kpi strong{@apply block text-xl font-bold leading-tight text-azul-950 tabular-nums;}
+ .cli-kpi small{@apply block text-xs text-gray-500;}
+ .cli-kpi-ic{@apply grid size-9 shrink-0 place-items-center rounded-lg bg-azul-800/10 text-azul-800;}
+ .cli-kpi.activo{@apply ring-2 ring-oro-500;}
+ .cli-kpi.activo .cli-kpi-ic{@apply bg-oro-500 text-white;}
+ .cli-filtros{@apply mb-3;}
+ .cli-filtros-fila{@apply flex flex-col gap-2 lg:flex-row lg:items-center;}
+ .cli-filtros-fila>.campo{@apply lg:w-44;}
+ .cli-buscar{@apply flex min-h-[42px] flex-1 items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 text-gray-400 focus-within:border-azul-800 focus-within:ring-2 focus-within:ring-azul-800/20;}
+ .cli-buscar input{@apply min-w-0 flex-1 border-0 bg-transparent p-0 text-sm text-gray-800 outline-none focus:ring-0;}
+ .cli-mas{@apply mt-3;}
+ .cli-mas>summary{@apply inline-flex cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-azul-800 hover:text-oro-700;}
+ .cli-mas>summary::-webkit-details-marker{display:none;}
+ .cli-mas-grid{@apply mt-3 grid grid-cols-1 gap-4 border-t border-gray-100 pt-4 sm:grid-cols-2 lg:grid-cols-4;}
+ .cli-chips{@apply mb-4 flex flex-wrap items-center gap-2;}
+ .cli-chip{@apply inline-flex items-center gap-1.5 rounded-full bg-azul-800/10 px-3 py-1 text-xs font-semibold text-azul-800 hover:bg-red-50 hover:text-red-700;}
+ .cli-chip-limpiar{@apply text-xs font-semibold text-gray-500 underline hover:text-red-700;}
+ .cli-barra{@apply flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-4 py-3 sm:px-5;}
+ .cli-barra h3{@apply flex items-center gap-2 text-base font-semibold text-azul-950;}
+ .cli-por-pagina label{@apply flex items-center gap-2 text-xs text-gray-500;}
+ .cli-por-pagina .campo{@apply w-20 py-1.5;}
+ .cli-lote[hidden]{display:none!important;}
+ .cli-lote{@apply sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-oro-500/40 bg-oro-500/10 px-4 py-2.5 backdrop-blur sm:px-5;}
+ .cli-lote-info{@apply flex flex-wrap items-center gap-1 text-sm text-azul-950;}
+ .cli-lote-x{@apply mr-1 grid size-7 place-items-center rounded-full text-gray-500 hover:bg-white;}
+ .cli-lote-todos{@apply ml-2 text-xs font-semibold text-azul-800 underline;}
+ .cli-lote-acc{@apply flex flex-wrap gap-2;}
+ .cli-lote-acc .btn{@apply min-h-[36px] px-3 py-1.5 text-xs;}
+ .cli-col-check{@apply w-10;}
+ .cli-check{@apply size-4 cursor-pointer rounded border-gray-300 text-azul-800 focus:ring-azul-800;}
+ .cli-tabla tbody tr.marcada{@apply bg-oro-500/10;}
+ .cli-tabla tbody tr.inactivo{@apply opacity-70;}
+ .cli-tabla td{@apply align-middle;}
+ .cli-persona{@apply flex min-w-0 items-center gap-3;}
+ .cli-av{@apply size-10 shrink-0 rounded-full object-cover ring-2 ring-white;}
+ .cli-av-vacio{@apply grid place-items-center bg-azul-800/10 text-xs font-bold text-azul-800;}
+ .cli-nombre{@apply block font-semibold text-azul-950 hover:text-oro-700;}
+ .cli-sub{@apply block text-xs text-gray-500;}
+ .cli-badges{@apply mt-1 flex flex-wrap gap-1 pl-[52px];}
+ .cli-badge{@apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] font-semibold;}
+ .cli-col-nombre{@apply min-w-[16rem];}
+ .cli-col-contacto{@apply min-w-[11rem];}
+ .cli-col-registro,.cli-col-doc{@apply whitespace-nowrap;}
+ .cli-col-nac{@apply min-w-[9rem];}
+ .cli-col-negocio{@apply min-w-[7rem];}
+ .cli-badge.morado{@apply bg-purple-50 text-purple-700;}
+ .cli-badge.ambar{@apply bg-amber-50 text-amber-700;}
+ .cli-badge.rojo{@apply bg-red-50 text-red-700;}
+ .cli-badge.verde{@apply bg-emerald-50 text-emerald-700;}
+ .cli-wa{@apply inline-flex items-center gap-1 whitespace-nowrap text-sm font-medium text-emerald-700 hover:underline;}
+ .cli-avance{@apply relative block h-1.5 w-20 overflow-hidden rounded-full bg-gray-200;}
+ .cli-avance>span{@apply absolute inset-y-0 left-0 rounded-full bg-red-400; width:calc(var(--p) * 1%);}
+ .cli-col-cv:has(.medio) .cli-avance>span{@apply bg-amber-400;}
+ .cli-col-cv:has(.ok) .cli-avance>span{@apply bg-emerald-500;}
+ .cli-avance-n{@apply mt-1 block text-xs font-semibold text-red-600 tabular-nums;}
+ .cli-avance-n.medio{@apply text-amber-700;}
+ .cli-avance-n.ok{@apply text-emerald-700;}
+ .cli-col-acc{@apply relative;}
+ .cli-acc-pri{@apply inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-azul-800 hover:bg-azul-800/10;}
+ .cli-menu{@apply relative inline-block;}
+ .cli-menu>summary{@apply grid size-8 cursor-pointer list-none place-items-center rounded-lg text-gray-500 hover:bg-gray-100;}
+ .cli-menu>summary::-webkit-details-marker{display:none;}
+ .cli-menu-lista{@apply absolute right-0 top-full z-30 mt-1 w-60 rounded-xl bg-white py-1.5 text-left shadow-lg ring-1 ring-gray-900/10;}
+ .cli-menu-lista a,.cli-menu-lista button{@apply flex w-full items-center gap-2.5 px-3.5 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-azul-800;}
+ .cli-menu-lista svg{@apply text-gray-400;}
+ .dark .cli-kpi,.dark .cli-menu-lista{@apply bg-gray-800 text-gray-100;}
+ .dark .cli-kpi strong,.dark .cli-nombre,.dark .cli-barra h3,.dark .cli-lote-info{@apply text-gray-100;}
+ .dark .cli-buscar{@apply border-gray-600 bg-gray-800;}
+ .dark .cli-buscar input{@apply text-gray-100;}
+ .dark .cli-menu-lista a{@apply text-gray-200 hover:bg-gray-700;}
+ /* Celular: cada cliente es una tarjeta */
+ @media (max-width: 767px){
+  .cli-tabla thead{@apply hidden;}
+  .cli-tabla,.cli-tabla tbody{@apply block w-full min-w-0;}
+  .cli-tabla .cli-col-nombre{@apply min-w-0;}
+  .cli-tabla tr.cli-fila{@apply relative grid grid-cols-2 gap-x-3 gap-y-2 border-b border-gray-100 px-4 py-4;}
+  .cli-tabla tr.cli-fila>td{@apply block border-0 p-0;}
+  .cli-tabla .cli-col-check{@apply absolute left-3 top-4 z-10 w-auto;}
+  .cli-tabla tr.cli-fila>td.cli-col-nombre{@apply col-span-2 pr-10;}
+  .cli-tabla .cli-acc-pri{@apply hidden;}
+  .cli-tabla tr.cli-fila:has(.cli-sel)>td.cli-col-nombre{@apply pl-7;}
+  .cli-tabla .cli-col-acc{@apply absolute right-3 top-3;}
+  .cli-tabla .cli-col-negocio{@apply col-span-2;}
+  .cli-tabla .cli-col-contacto{@apply col-span-2;}
+  .cli-badges{@apply pl-[52px];}
+  .gestion-scroll-hint{@apply hidden;}
+ }
+}
+
+/* ── Ficha del cliente */
+@layer components{
+ .ficha{@apply mx-auto max-w-7xl;}
+ .ficha-migas{@apply mb-4 flex min-w-0 items-center gap-2 text-sm text-gray-500;}
+ .ficha-migas a{@apply inline-flex items-center gap-1 font-semibold text-azul-800 hover:text-oro-700;}
+ .ficha-hero{@apply mb-4 grid grid-cols-1 gap-5 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-900/5 sm:grid-cols-[auto_minmax(0,1fr)] lg:grid-cols-[auto_minmax(0,1fr)_auto] sm:p-6;}
+ .ficha-foto{@apply mx-auto sm:mx-0;}
+ .ficha-foto img,.ficha-foto-vacia{@apply size-32 rounded-2xl object-cover ring-4 ring-oro-500/70;}
+ .ficha-foto-vacia{@apply grid place-content-center justify-items-center bg-azul-800/10 text-3xl font-bold text-azul-800 ring-azul-800/10;}
+ .ficha-foto-vacia small{@apply mt-1 text-[10px] font-semibold uppercase tracking-wide text-gray-500;}
+ .ficha-id{@apply min-w-0 text-center sm:text-left;}
+ .ficha-titulo{@apply flex flex-wrap items-center justify-center gap-2 sm:justify-start;}
+ .ficha-titulo h1{@apply text-2xl font-bold text-azul-950;}
+ .ficha-linea{@apply mt-1 text-sm text-gray-600;}
+ .ficha-contacto{@apply mt-3 flex flex-wrap justify-center gap-2 sm:justify-start;}
+ .ficha-chip{@apply inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 text-sm font-medium text-gray-700 hover:border-azul-800 hover:text-azul-800;}
+ .ficha-chip.verde{@apply border-emerald-200 bg-emerald-50 text-emerald-700 hover:border-emerald-600 hover:text-emerald-800;}
+ .ficha-meta{@apply mt-3 text-xs text-gray-500;}
+ .ficha-acciones{@apply flex flex-wrap items-start justify-center gap-2 sm:col-span-2 lg:col-span-1 lg:justify-end;}
+ .ficha-tabs{@apply sticky top-0 z-10 -mx-1 mb-4 flex gap-1 overflow-x-auto rounded-xl bg-white/90 p-1 shadow-sm ring-1 ring-gray-900/5 backdrop-blur;}
+ .ficha-tabs a{@apply whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-semibold text-gray-600 hover:bg-azul-800/10 hover:text-azul-800;}
+ .ficha-grid{@apply mb-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)];}
+ .ficha-col{@apply grid gap-4;}
+ .ficha-panel{@apply mb-4 min-w-0 scroll-mt-20 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-900/5 sm:p-6;}
+ .ficha-grid .ficha-panel,.ficha-col .ficha-panel{@apply mb-0;}
+ .ficha-panel>h2,.ficha-avance h2{@apply mb-4 flex items-center gap-2 text-base font-semibold text-azul-950;}
+ .ficha-panel>h2>svg{@apply text-oro-500;}
+ .ficha-dl{@apply grid grid-cols-1 gap-x-6 sm:grid-cols-2;}
+ .ficha-dl>div{@apply min-w-0 border-b border-gray-100 py-2.5;}
+ .ficha-dl dt{@apply text-[11px] font-semibold uppercase tracking-wide text-gray-500;}
+ .ficha-dl dd{@apply mt-0.5 text-sm font-medium text-gray-800;}
+ .ficha-notas{@apply mt-4 flex gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900;}
+ .ficha-avance{@apply grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4;}
+ .ficha-anillo{@apply relative grid size-24 place-items-center rounded-full; background:conic-gradient(theme('colors.oro.500') calc(var(--p) * 1%), theme('colors.gray.200') 0);}
+ .ficha-anillo::before{content:'';@apply absolute inset-2 rounded-full bg-white;}
+ .ficha-anillo>span{@apply relative text-2xl font-bold text-azul-950 tabular-nums;}
+ .ficha-anillo small{@apply text-sm;}
+ .ficha-checklist{@apply col-span-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2;}
+ .ficha-checklist li{@apply flex items-center gap-2 text-sm text-gray-500;}
+ .ficha-checklist li>svg{@apply text-gray-300;}
+ .ficha-checklist li.hecho{@apply text-gray-700;}
+ .ficha-checklist li.hecho>svg{@apply text-emerald-600;}
+ .ficha-checklist a{@apply font-semibold text-azul-800 underline decoration-dotted hover:text-oro-700;}
+ .ficha-perfil{@apply mb-5 rounded-xl bg-azul-800/5 p-4 text-sm leading-relaxed text-gray-700;}
+ .ficha-cv-grid{@apply grid grid-cols-1 gap-6 lg:grid-cols-2;}
+ .ficha-cv-grid h3{@apply mb-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-azul-800;}
+ .ficha-item{@apply border-l-2 border-oro-500/60 py-1 pl-3 text-sm text-gray-700;}
+ .ficha-item strong{@apply mr-1.5 text-azul-950;}
+ .ficha-item+.ficha-item{@apply mt-1.5;}
+ .ficha-tag{@apply rounded-full bg-oro-500/15 px-2.5 py-1 text-xs font-semibold text-oro-700;}
+ .ficha-vacio{@apply text-sm text-gray-400;}
+ .ficha-vacio a{@apply font-semibold text-azul-800 underline;}
+ .ficha-cuenta-acc{@apply mt-4 flex flex-wrap gap-2;}
+ .ficha-cuenta-acc .btn{@apply min-h-[38px] text-xs;}
+ .ficha-historial{@apply relative grid max-h-[28rem] gap-3 overflow-y-auto pr-1;}
+ .ficha-historial li{@apply flex gap-3;}
+ .ficha-hist-ic{@apply grid size-7 shrink-0 place-items-center rounded-full bg-azul-800/10 text-azul-800;}
+ .ficha-historial strong{@apply block text-sm font-medium text-gray-800;}
+ .ficha-historial small{@apply text-xs text-gray-500;}
+ .dark .ficha-hero,.dark .ficha-panel,.dark .ficha-tabs{@apply bg-gray-800 text-gray-100;}
+ .dark .ficha-titulo h1,.dark .ficha-panel>h2,.dark .ficha-dl dd,.dark .ficha-anillo>span,.dark .ficha-historial strong{@apply text-gray-100;}
+ .dark .ficha-anillo::before{@apply bg-gray-800;}
+ .dark .ficha-chip{@apply border-gray-600 bg-gray-800 text-gray-200;}
+ .dark .ficha-dl>div{@apply border-gray-700;}
+}

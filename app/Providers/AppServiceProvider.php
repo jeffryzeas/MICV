@@ -21,6 +21,15 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Último acceso de cada cuenta (se ve en Clientes y en Usuarios).
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Login::class, function ($e) {
+            try {
+                $e->user->forceFill(['ultimo_acceso' => now()])->saveQuietly();
+            } catch (\Throwable $x) {
+                report($x);
+            }
+        });
+
         $ip = fn (Request $r) => $r->ip();
         $quien = fn (Request $r) => $r->user()?->id ? 'u' . $r->user()->id : 'ip' . $r->ip();
         $correo = fn (Request $r) => mb_strtolower(trim((string) $r->input('email')));

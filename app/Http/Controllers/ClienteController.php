@@ -8,56 +8,41 @@ use App\Models\Configuracion;
 use App\Models\Cyber;
 use App\Services\ClienteGuardar;
 use App\Support\Archivos;
+use App\Support\ClientesFiltro;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class ClienteController extends Controller
 {
+    /** Relaciones que la lista necesita para no hacer una consulta por fila. */
+    public const AVANCE = ['estudios', 'experiencias', 'idiomas', 'habilidades', 'referencias'];
+
     public function index(Request $request)
     {
         $u = $request->user();
-        $q = trim((string) $request->query('q'));
-        $sexo = (string) $request->query('sexo', '');
-        $tipoDoc = (string) $request->query('tipo_documento', '');
-        $cyberId = $u->esAdmin() ? (string) $request->query('cyber_id', '') : '';
-        $limpio = ClienteGuardar::limpiar($q);
+        $filtro = ClientesFiltro::desde($request);
+        $cybers = $u->esAdmin() ? Cyber::orderBy('nombre')->get(['id', 'nombre']) : collect();
+        $base = $filtro->base();
+        $consulta = $filtro->consulta()->with(['cybers:id,nombre', 'usuario'])->withExists(self::AVANCE);
+        $clientes = $consulta->paginate((int) $filtro->f['por_pagina'])->appends($filtro->parametros());
 
-        $base = Cliente::query()->visiblesPara($u)
-            ->when($cyberId !== '', fn ($w) => $w->whereHas('cybers', fn ($x) => $x->where('cybers.id', $cyberId)));
-
-        $clientesQuery = (clone $base)
-            ->when($q !== '', function ($w) use ($q, $limpio) {
-                $w->where(function ($x) use ($q, $limpio) {
-                    foreach (preg_split('/\s+/', $q) as $p) {
-                        $x->where(fn ($y) => $y->where('primer_nombre', 'like', "%$p%")
-                            ->orWhere('segundo_nombre', 'like', "%$p%")
-                            ->orWhere('primer_apellido', 'like', "%$p%")
-                            ->orWhere('segundo_apellido', 'like', "%$p%"));
-                    }
-                    if ($limpio !== '') {
-                        $x->orWhere('numero_documento', 'like', "%$limpio%");
-                    }
-                    $x->orWhere('numero_documento', 'like', '%' . strtoupper($q) . '%'); // con guiones (Panamá)
-                    $x->orWhere('correo', 'like', "%$q%")->orWhere('telefono', 'like', "%$q%");
-                });
-            })
-            ->when($sexo !== '', fn ($w) => $w->where('sexo', $sexo))
-            ->when($tipoDoc !== '', fn ($w) => $w->where('tipo_documento', $tipoDoc))
-            ->with('cybers')
-            ->latest();
-
-        if ($request->routeIs('clientes.exportar')) {
-            return $this->exportarResultado($request, $clientesQuery);
-        }
-        $clientes = $clientesQuery->paginate(20)->withQueryString();
+        // Totales del alcance de esta persona (sin los demás filtros). Una sola consulta.
+        $t = (clone $base)->reorder()->selectRaw('COUNT(*) total,
+            SUM(CASE WHEN sexo = ? THEN 1 ELSE 0 END) hombres,
+            SUM(CASE WHEN sexo = ? THEN 1 ELSE 0 END) mujeres,
+            SUM(CASE WHEN user_id IS NOT NULL THEN 1 ELSE 0 END) con_cuenta,
+            SUM(CASE WHEN foto IS NULL OR foto = ? THEN 1 ELSE 0 END) sin_foto,
+            SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) nuevos', ['M', 'F', '', now()->startOfMonth()])->first();
 
         return view('clientes.index', [
-            'clientes'     => $clientes,
-            'q'            => $q, 'sexo' => $sexo, 'tipoDoc' => $tipoDoc, 'cyberId' => $cyberId,
-            'totalHombres' => (clone $base)->where('sexo', 'M')->count(),
-            'totalMujeres' => (clone $base)->where('sexo', 'F')->count(),
-            'total'        => (clone $base)->count(),
-            'cybers'       => $u->esAdmin() ? Cyber::orderBy('nombre')->get() : collect(),
+            'clientes' => $clientes,
+            'f' => $filtro->f,
+            'filtro' => $filtro,
+            'activos' => $filtro->activos($cybers),
+            'totales' => array_map('intval', $t?->only(['total', 'hombres', 'mujeres', 'con_cuenta', 'sin_foto', 'nuevos']) ?? []),
+            'cybers' => $cybers,
+            'puedeEditar' => $u->tienePermiso('clientes.editar'),
+            'puedeEliminar' => $u->esAdmin(),
         ]);
     }
 
@@ -65,7 +50,59 @@ class ClienteController extends Controller
     {
         abort_unless($request->user()->esAdmin() || ($request->user()->esCyber() && $request->user()->tienePermiso('clientes.ver')), 403);
         $request->validate(['formato' => 'required|in:pdf,excel']);
-        return $this->index($request);
+
+        return $this->exportarResultado($request, ClientesFiltro::desde($request)->consulta()->with('cybers'));
+    }
+
+    /**
+     * Acciones en lote sobre los seleccionados (o sobre todos los resultados del filtro).
+     * Cada cambio respeta lo que esta persona puede ver; el negocio solo lo cambia el administrador.
+     */
+    public function lote(Request $request)
+    {
+        $u = $request->user();
+        $d = $request->validate([
+            'accion' => 'required|in:activar,mantenimiento,negocio_asignar,negocio_quitar,eliminar',
+            'ids' => 'required_without:todos|array|max:1000',
+            'ids.*' => 'integer',
+            'todos' => 'nullable|boolean',
+            'cyber_destino' => 'required_if:accion,negocio_asignar,negocio_quitar|nullable|integer|exists:cybers,id',
+            'confirmar' => 'required_if:accion,eliminar|nullable|in:ELIMINAR',
+        ], ['confirmar.*' => 'Escriba ELIMINAR para confirmar.']);
+        $acc = $d['accion'];
+        abort_unless(match ($acc) {
+            'activar', 'mantenimiento' => $u->tienePermiso('clientes.editar'),
+            default => $u->esAdmin(),
+        }, 403);
+        $filtro = new ClientesFiltro($u, $request->boolean('todos') ? $request->except(['ids']) : ['ids' => $d['ids'] ?? []]);
+        $consulta = $filtro->consulta();
+        $n = (clone $consulta)->count();
+        abort_if($n === 0, 422, 'No hay clientes seleccionados.');
+        abort_if($n > 1000, 422, 'Son demasiados a la vez (máximo 1,000). Use filtros para dividirlos.');
+        abort_if($acc === 'eliminar' && $n > 100, 422, 'Por seguridad, se eliminan como máximo 100 a la vez.');
+        $ids = (clone $consulta)->reorder()->pluck('clientes.id');
+        $nombreCyber = isset($d['cyber_destino']) ? Cyber::find($d['cyber_destino'])?->nombre : null;
+        DB::transaction(function () use ($acc, $ids, $d) {
+            foreach ($ids->chunk(200) as $parte) {
+                match ($acc) {
+                    'activar' => Cliente::whereIn('id', $parte)->update(['activo' => true, 'updated_at' => now()]),
+                    'mantenimiento' => Cliente::whereIn('id', $parte)->update(['activo' => false, 'updated_at' => now()]),
+                    'negocio_asignar' => Cliente::whereIn('id', $parte)->get()->each(fn ($c) => $c->cybers()->syncWithoutDetaching([$d['cyber_destino']])),
+                    'negocio_quitar' => Cliente::whereIn('id', $parte)->get()->each(fn ($c) => $c->cybers()->detach($d['cyber_destino'])),
+                    'eliminar' => Cliente::whereIn('id', $parte)->get()->each(fn ($c) => \App\Services\Cuenta::borrarTodo($c)),
+                };
+            }
+        });
+        Actividad::registrar('clientes_lote_'.$acc, $ids->count().' clientes'.($nombreCyber ? ' · '.$nombreCyber : ''));
+        $msg = match ($acc) {
+            'activar' => 'quedaron activos',
+            'mantenimiento' => 'quedaron en mantenimiento',
+            'negocio_asignar' => 'se asignaron a '.$nombreCyber,
+            'negocio_quitar' => 'se quitaron de '.$nombreCyber,
+            'eliminar' => 'se eliminaron con todos sus datos',
+        };
+
+        return back()->with('mensaje', ($ids->count() === 1 ? '1 cliente ' : $ids->count().' clientes ').$msg.'.');
     }
 
     private function exportarResultado(Request $request, $consulta)
@@ -181,13 +218,23 @@ class ClienteController extends Controller
     public function show(Request $request, Cliente $cliente)
     {
         $this->autorizar($request, $cliente);
-        $cliente->load(['estudios', 'experiencias', 'idiomas', 'habilidades', 'referencias', 'creador', 'cybers']);
+        $cliente->load(['estudios', 'experiencias', 'idiomas', 'habilidades', 'referencias', 'creador', 'cybers', 'usuario']);
         $cfg = Configuracion::actual();
+        $u = $request->user();
+        $cuenta = $cliente->usuario && $cliente->usuario->esCliente() ? $cliente->usuario : null;
+        // Historial de esta ficha: lo que se hizo con ella (sin mostrar la IP).
+        $historial = Actividad::with('usuario:id,usuario,name')
+            ->where(fn ($q) => $q->where('detalle', '#'.$cliente->id)->orWhere('detalle', 'like', '#'.$cliente->id.' %'))
+            ->latest('created_at')->latest('id')->limit(40)->get();
 
         return view('clientes.show', [
             'cliente' => $cliente,
             'cv'      => $cfg->cv(),
             'paletas' => Configuracion::PALETAS_PRO,
+            'cuenta' => $cuenta,
+            'sesiones' => $cuenta ? ClienteCuentaController::sesiones($cuenta) : null,
+            'historial' => $historial,
+            'puedeCuenta' => $u->esAdmin() || ($u->esEncargado() && $u->tienePermiso('clientes.acceso')),
         ]);
     }
 

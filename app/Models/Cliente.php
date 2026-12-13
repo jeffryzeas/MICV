@@ -294,12 +294,25 @@ class Cliente extends Model
             'contacto'    => ['Celular y dirección', filled($this->telefono) && filled($this->direccion), 'sec-contacto'],
             'profesion'   => ['Profesión u oficio', filled($this->profesion), 'sec-trabajo'],
             'perfil'      => ['Perfil profesional', filled($this->perfil_profesional), 'sec-perfil'],
-            'estudios'    => ['Estudios', $this->estudios()->exists(), 'bloque-estudios'],
-            'experiencia' => ['Experiencia', $this->experiencias()->exists(), 'bloque-experiencias'],
-            'idiomas'     => ['Idiomas', $this->idiomas()->exists(), 'bloque-idiomas'],
-            'habilidades' => ['Habilidades', $this->habilidades()->exists(), 'bloque-habilidades'],
-            'referencias' => ['Referencias', $this->referencias()->exists(), 'bloque-referencias'],
+            'estudios'    => ['Estudios', $this->tiene('estudios'), 'bloque-estudios'],
+            'experiencia' => ['Experiencia', $this->tiene('experiencias'), 'bloque-experiencias'],
+            'idiomas'     => ['Idiomas', $this->tiene('idiomas'), 'bloque-idiomas'],
+            'habilidades' => ['Habilidades', $this->tiene('habilidades'), 'bloque-habilidades'],
+            'referencias' => ['Referencias', $this->tiene('referencias'), 'bloque-referencias'],
         ];
+    }
+
+    /** ¿Tiene registros en esa sección del CV? Usa la relación ya cargada o withExists() de la lista, sin otra consulta. */
+    private function tiene(string $rel): bool
+    {
+        if ($this->relationLoaded($rel)) {
+            return $this->getRelation($rel)->isNotEmpty();
+        }
+        if (array_key_exists($rel.'_exists', $this->attributes)) {
+            return (bool) $this->attributes[$rel.'_exists'];
+        }
+
+        return $this->$rel()->exists();
     }
 
     public function porcentajeCompleto(): int
