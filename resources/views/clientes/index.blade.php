@@ -154,9 +154,9 @@
                     <th scope="col">Documento</th>
                     <th scope="col">Nacimiento</th>
                     <th scope="col">Contacto</th>
-                    @if($esAdmin)<th scope="col">Negocio</th>@endif
+                    @if($esAdmin)<th scope="col" class="cli-col-negocio">Negocio</th>@endif
                     <th scope="col">CV</th>
-                    <th scope="col">Registro</th>
+                    <th scope="col" class="cli-col-registro">Registro</th>
                     <th scope="col" class="gestion-actions-heading"><span class="sr-only">Acciones</span></th>
                 </tr>
             </thead>

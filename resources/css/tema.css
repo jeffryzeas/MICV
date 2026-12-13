@@ -164,7 +164,7 @@
  .gestion-search-form .campo { @apply min-w-0 flex-1 sm:w-72; }
  .gestion-input-action { @apply flex items-start gap-2; }
  .gestion-input-action .campo { @apply min-w-0 flex-1; }
- .gestion-table-scroll { @apply overflow-x-auto; }
+ .gestion-table-scroll { @apply relative overflow-x-auto; }
  .gestion-scroll-hint { @apply border-b border-gray-100 px-4 py-2 text-xs text-gray-400 sm:hidden; }
  .gestion-table { @apply tabla; }
  .gestion-table th { @apply border-b border-gray-200 bg-gray-50 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500; }
@@ -812,8 +812,11 @@ html.pos-terminal #appMain{padding:12px!important}
  .cli-sub{@apply block text-xs text-gray-500;}
  .cli-badges{@apply mt-1 flex flex-wrap gap-1 pl-[52px];}
  .cli-badge{@apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] font-semibold;}
- .cli-col-nombre{@apply min-w-[16rem];}
- .cli-col-contacto{@apply min-w-[11rem];}
+ .cli-col-nombre{@apply min-w-[14rem];}
+ .cli-tabla th,.cli-tabla td{@apply px-3;}
+ /* En pantallas de 1440-1679 px la tabla cabe sin desplazarse: la fecha de registro solo en pantallas muy anchas */
+ @media (min-width: 1440px) and (max-width: 1679px){ .cli-tabla .cli-col-registro{display:none;} .cli-tabla{min-width:0;} }
+ .cli-col-contacto{@apply min-w-[10rem] max-w-[14rem];}
  .cli-col-registro,.cli-col-doc{@apply whitespace-nowrap;}
  .cli-col-nac{@apply min-w-[9rem];}
  .cli-col-negocio{@apply min-w-[7rem];}
@@ -842,24 +845,29 @@ html.pos-terminal #appMain{padding:12px!important}
  .dark .cli-buscar{@apply border-gray-600 bg-gray-800;}
  .dark .cli-buscar input{@apply text-gray-100;}
  .dark .cli-menu-lista a{@apply text-gray-200 hover:bg-gray-700;}
- /* Celular: cada cliente es una tarjeta */
- @media (max-width: 767px){
+ /* Celular y tableta: cada cliente es una tarjeta (la tabla completa solo en pantallas anchas) */
+ @media (max-width: 1439px){
+  .cli-tabla{@apply min-w-0;}
   .cli-tabla thead{@apply hidden;}
-  .cli-tabla,.cli-tabla tbody{@apply block w-full min-w-0;}
-  .cli-tabla .cli-col-nombre{@apply min-w-0;}
-  .cli-tabla tr.cli-fila{@apply relative grid grid-cols-2 gap-x-3 gap-y-2 border-b border-gray-100 px-4 py-4;}
-  .cli-tabla tr.cli-fila>td{@apply block border-0 p-0;}
-  .cli-tabla .cli-col-check{@apply absolute left-3 top-4 z-10 w-auto;}
-  .cli-tabla tr.cli-fila>td.cli-col-nombre{@apply col-span-2 pr-10;}
-  .cli-tabla .cli-acc-pri{@apply hidden;}
+  .cli-tabla,.cli-tabla tbody{@apply block w-full;}
+  .cli-tabla tr.cli-fila{@apply relative grid grid-cols-2 gap-x-3 gap-y-2 border-b border-gray-100 px-4 py-4 md:grid-cols-4 md:gap-x-5;}
+  .cli-tabla tr.cli-fila>td{@apply block min-w-0 border-0 p-0;}
+  .cli-tabla tr.cli-fila>td.cli-col-check{@apply absolute left-3 top-4 z-10 w-auto;}
+  .cli-tabla tr.cli-fila>td.cli-col-nombre{@apply col-span-2 min-w-0 pr-28 md:col-span-4;}
   .cli-tabla tr.cli-fila:has(.cli-sel)>td.cli-col-nombre{@apply pl-7;}
-  .cli-tabla .cli-col-acc{@apply absolute right-3 top-3;}
-  .cli-tabla .cli-col-negocio{@apply col-span-2;}
-  .cli-tabla .cli-col-contacto{@apply col-span-2;}
-  .cli-badges{@apply pl-[52px];}
-  .gestion-scroll-hint{@apply hidden;}
+  .cli-tabla tr.cli-fila>td.cli-col-acc{@apply absolute right-3 top-3;}
+  .cli-tabla tr.cli-fila>td.cli-col-contacto{@apply col-span-2 md:col-span-1;}
+  .cli-tabla tr.cli-fila>td.cli-col-negocio{@apply col-span-2 md:col-span-1;}
+  .cli-tabla .cli-col-contacto,.cli-tabla .cli-col-nac,.cli-tabla .cli-col-negocio{@apply min-w-0;}
+  .cli-tabla tr.cli-fila>td.cli-col-registro{@apply whitespace-normal;}
+  .gestion-clientes .gestion-scroll-hint{@apply hidden;}
+ }
+ @media (max-width: 639px){
+  .cli-tabla .cli-acc-pri{@apply hidden;}
+  .cli-tabla tr.cli-fila>td.cli-col-nombre{@apply pr-10;}
  }
 }
+
 
 /* ── Ficha del cliente */
 @layer components{
