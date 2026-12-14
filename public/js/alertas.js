@@ -10,14 +10,37 @@
             Swal.hideLoading(); Swal.close();
             await new Promise(resolve => setTimeout(resolve, 80));
         }
-        return Swal.fire({
+        const final = {
             toast:false, position:'center', showConfirmButton:true,
             confirmButtonText:'Aceptar', cancelButtonText:'Cancelar',
             confirmButtonColor:'#0B3C74', allowOutsideClick:false,
             ...opciones,
             // Los avisos normales esperan la respuesta de la persona.
             toast:false, timer:undefined, timerProgressBar:false,
-        });
+        };
+        // Sin temporizador, un aviso sin botones dejaría la pantalla trabada: siempre queda una forma de cerrarlo.
+        if (!final.showConfirmButton && !final.showCancelButton && !final.showDenyButton) {
+            final.showConfirmButton = true;
+        }
+        return Swal.fire(final);
+    };
+
+    // Copia un texto (también en HTTP o navegadores viejos) y avisa con un mensaje que se cierra con «Aceptar».
+    window.jzCopiar = async function (texto, que = 'Texto') {
+        let ok = false;
+        try {
+            if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(texto); ok = true; }
+        } catch (e) { ok = false; }
+        if (!ok) {
+            const t = document.createElement('textarea');
+            t.value = texto; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+            document.body.appendChild(t); t.select();
+            try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+            t.remove();
+        }
+        return window.jzAlerta(ok
+            ? {icon:'success', title:que + ' copiado', text:texto}
+            : {icon:'info', title:'Cópielo manualmente', text:texto});
     };
     const pendientes = new WeakSet(), confirmados = new WeakSet();
     document.addEventListener('submit', async event => {

@@ -69,11 +69,12 @@
             <div id="datosCedulaAuto" class="mb-4 p-3 bg-blue-50 rounded-lg text-sm" style="display:none;">
                 <div id="autoInfo"></div>
             </div>
-            @include('partials.campos-registro-cliente', ['cybers' => $cybers])
-
-            <section class="jz-seccion border-t border-gray-200 pt-5 mt-5" data-titulo="Foto" id="sec-foto">
+            {{-- La foto va primero: es la cara del perfil y del CV. --}}
+            <section class="jz-seccion mb-5" data-titulo="Foto" id="sec-foto">
                 @include('partials.foto-campo', ['cliente' => null])
             </section>
+
+            @include('partials.campos-registro-cliente', ['cybers' => $cybers])
 
             <x-cv-form-fields :cliente="$clienteNuevo" />
 

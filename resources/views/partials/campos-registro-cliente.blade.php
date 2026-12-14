@@ -31,7 +31,7 @@
 </style>
 
 {{-- ── Nombre completo ── --}}
-<section class="jz-seccion" data-titulo="Nombre" id="sec-nombre">
+<section @class(["jz-seccion", "border-t border-gray-200 pt-5 mt-5" => $conFotoArriba ?? true]) data-titulo="Nombre" id="sec-nombre">
     <h3 class="text-sm font-bold uppercase text-azul-800 flex items-center gap-2 mb-3"><x-icono name="user" class="size-4 text-oro-500" /> Nombre completo</h3>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         @foreach(['primer_nombre' => ['Primer nombre *', 'María', true], 'segundo_nombre' => ['Segundo nombre', 'José', false], 'primer_apellido' => ['Primer apellido *', 'Pérez', true], 'segundo_apellido' => ['Segundo apellido', 'Gómez', false]] as $campo => [$t, $ej, $req])

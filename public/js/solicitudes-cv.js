@@ -8,7 +8,6 @@
     move('#bloque-estudios', 'scv-estudios'); move('#bloque-experiencias', 'scv-experiencia');
     move('#bloque-habilidades, #bloque-idiomas', 'scv-habilidades');
     move('#bloque-referencias', 'scv-referencias');
-    document.getElementById('scv-referencias').append(document.getElementById('scv-foto'));
     const paises = JSON.parse(document.getElementById('scv-paises').textContent), pais = document.getElementById('fPais'), tipo = document.getElementById('scv-tipo');
     function nacimientoSegunDocumento() {
         const manual = tipo.value !== 'cedula';

@@ -134,7 +134,7 @@ class CvSolicitudTest extends TestCase
         $this->get(route('cv-enlace.ejemplo', [$s->token, 'aurora']))->assertForbidden();
         $this->captcha('cv_enlace');
         $this->post(route('cv-enlace.entrar', $s->token), $this->datos())->assertRedirect($url);
-        $this->get($url)->assertOk()->assertSee('scv-form', false)->assertSee('Referencias y fotografía')->assertSee('aurora.png', false);
+        $this->get($url)->assertOk()->assertSee('scv-form', false)->assertSee('Su foto y sus datos personales')->assertSee('aurora.png', false);
         $this->get(route('cv-enlace.ejemplo', [$s->token, 'aurora']))->assertOk()->assertDontSee('María')->assertSee('Lorem');
     }
 
