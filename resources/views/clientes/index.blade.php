@@ -21,6 +21,7 @@
         <div><p class="mt-1 text-sm text-gray-500">Fichas personales, currículums y cuentas de quienes se registraron.</p></div>
         <div class="gestion-actions">
             <details class="gestion-export"><summary class="btn btn-sec"><x-icono name="download" class="size-4"/>Exportar</summary><x-exportar :ruta="route('clientes.exportar')" :parametros="$filtro->parametros()"/></details>
+            @if($puedeEditar)<x-ui.button :href="route('clientes.importar')" icon="file-up" variant="secondary">Importar CV (PDF o foto)</x-ui.button>@endif
             @if($puedeEditar)<x-ui.button :href="route('clientes.create')" icon="user-plus">Registrar cliente</x-ui.button>@endif
         </div>
     </header>

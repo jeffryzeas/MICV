@@ -163,7 +163,19 @@ class ClienteController extends Controller
             }
         }
 
+        // CV importado (PDF o imagen) al que le faltaban datos: el formulario se abre lleno.
+        $importacion = null;
+        if ($request->filled('importacion')) {
+            abort_unless($u->esAdmin() || $u->tienePermiso('clientes.editar'), 403);
+            $importacion = \App\Models\CvImportacion::de($u)->findOrFail($request->query('importacion'));
+            abort_unless($importacion->pendiente(), 409, 'Este CV ya fue revisado.');
+            if ($request->session()->getOldInput('importacion_id') !== $importacion->id) {
+                $request->session()->now('_old_input', ['importacion_id' => $importacion->id] + ($importacion->datos ?? []));
+            }
+        }
+
         return view('clientes.create', [
+            'importacion'  => $importacion,
             'solicitud'    => $solicitud,
             'solicitudEnlace' => $solicitudEnlace,
             'clienteNuevo' => new Cliente(),
@@ -173,14 +185,15 @@ class ClienteController extends Controller
 
     public function store(Request $request, ClienteGuardar $guardar)
     {
-        $request->validate(['autoservicio_id' => 'nullable|integer|min:1', 'solicitud_cv_id'=>'nullable|uuid']);
+        $request->validate(['autoservicio_id' => 'nullable|integer|min:1', 'solicitud_cv_id'=>'nullable|uuid', 'importacion_id'=>'nullable|uuid']);
         $enlace = $request->input('solicitud_cv_id');
+        $importacionId = $request->input('importacion_id');
         $turno = $request->integer('autoservicio_id');
         $user = $request->user();
         abort_if(($turno || $enlace) && !$user->tienePermiso('autoservicio'), 403);
         abort_if($turno && $enlace, 422);
 
-        $r = DB::transaction(function () use ($request, $guardar, $turno, $user, $enlace) {
+        $r = DB::transaction(function () use ($request, $guardar, $turno, $user, $enlace, $importacionId) {
             $solicitud = $turno
                 ? AutoservicioSolicitud::bloquearPendiente($turno, $user)
                 : null;
@@ -189,8 +202,19 @@ class ClienteController extends Controller
             }
             $entrada = $enlace ? \App\Models\CvSolicitud::bloquearPendiente($enlace,$user) : null;
             if ($entrada) $request->merge(['cyber_id'=>$entrada->cyber_id]);
+            $importacion = $importacionId ? \App\Models\CvImportacion::de($user)->whereKey($importacionId)->where('estado', 'revisar')->whereNull('atendida_en')->lockForUpdate()->first() : null;
             $resultado = $guardar->registrar($request);
             $cliente = $resultado['cliente'];
+            if ($importacion) {
+                // La foto sacada del PDF pasa al cliente si no se subió otra.
+                if ($importacion->foto && !$request->hasFile('foto') && !$cliente->foto) {
+                    $cliente->update(['foto' => $importacion->foto]);
+                } elseif ($importacion->foto) {
+                    $sobra = $importacion->foto;
+                    DB::afterCommit(fn () => \App\Support\Archivos::borrar($sobra));
+                }
+                $importacion->update(['estado' => 'creado', 'cliente_id' => $cliente->id, 'atendida_en' => now(), 'datos' => null, 'foto' => null, 'nombre' => $cliente->nombreCompleto()]);
+            }
             $solicitud?->resolver($user, $cliente);
             if ($entrada) {
                 $cliente->update(['cv_preferencias'=>['diseno'=>$entrada->diseno,'paleta'=>$entrada->paleta,'idioma'=>$entrada->idioma]]);

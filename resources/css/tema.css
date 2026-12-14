@@ -1048,3 +1048,31 @@ html.pos-terminal #appMain{padding:12px!important}
  .nasa .gestion-pagination a,.nasa .gestion-pagination span{@apply text-slate-200;}
  @media (prefers-reduced-motion: reduce){ .nasa::before{animation:none;} }
 }
+
+/* ── Importar CV (PDF o foto) */
+@layer components{
+ .imp-consejos{@apply mt-4 grid gap-2 text-sm text-gray-600 sm:grid-cols-3;}
+ .imp-consejos li{@apply flex items-start gap-2 rounded-lg bg-gray-50 p-3;}
+ .imp-consejos svg{@apply mt-0.5 shrink-0 text-oro-500;}
+ .imp-contadores{@apply flex flex-wrap gap-2;}
+ .imp-chip{@apply inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold;}
+ .imp-chip.ok{@apply bg-emerald-50 text-emerald-800;}
+ .imp-chip.aviso{@apply bg-amber-50 text-amber-800;}
+ .imp-chip.info{@apply bg-blue-50 text-azul-800;}
+ .imp-chip.error{@apply bg-red-50 text-red-700;}
+ .imp-lista{@apply grid gap-2;}
+ .imp-item{@apply flex flex-wrap items-center gap-3 rounded-xl border border-gray-200 p-3 sm:flex-nowrap;}
+ .imp-item>div.min-w-0{@apply basis-[calc(100%-3.5rem)] sm:basis-auto;}
+ .imp-icono{@apply grid size-11 shrink-0 place-items-center overflow-hidden rounded-lg bg-gray-100 text-gray-500;}
+ .imp-icono.ok{@apply bg-emerald-50 text-emerald-700;}
+ .imp-icono.aviso{@apply bg-amber-50 text-amber-700;}
+ .imp-icono.info{@apply bg-blue-50 text-azul-800;}
+ .imp-icono.error{@apply bg-red-50 text-red-600;}
+ .imp-icono.trabajando{@apply bg-blue-50 text-azul-800;}
+ .imp-nombre{@apply truncate font-semibold text-azul-950;}
+ .imp-sub{@apply truncate text-xs text-gray-500;}
+ .imp-falta{@apply mt-1 text-xs text-amber-800;}
+ .imp-acciones{@apply flex w-full shrink-0 items-center justify-end gap-2 sm:w-auto;}
+ .imp-acciones .btn{@apply max-sm:flex-1 max-sm:justify-center;}
+ .imp-acciones form{@apply m-0;}
+}
