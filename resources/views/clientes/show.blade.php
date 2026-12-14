@@ -59,7 +59,7 @@
                 @endif
                 @if($cliente->correo)
                     <a href="mailto:{{ $cliente->correo }}" class="ficha-chip"><x-icono name="mail" class="size-4"/><span class="truncate max-w-[16rem]">{{ $cliente->correo }}</span></a>
-                    <button type="button" class="ficha-chip" onclick="navigator.clipboard.writeText(@js($cliente->correo)).then(()=>jzAlerta({icon:'success',title:'Correo copiado',timer:1400,showConfirmButton:false}))" aria-label="Copiar correo"><x-icono name="copy" class="size-4"/></button>
+                    <button type="button" class="ficha-chip" onclick="jzCopiar(@js($cliente->correo), 'Correo')" aria-label="Copiar correo" title="Copiar correo"><x-icono name="copy" class="size-4"/></button>
                 @endif
             </div>
             <p class="ficha-meta">
