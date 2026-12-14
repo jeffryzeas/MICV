@@ -87,6 +87,7 @@ class Menu
                     "label" => "Mi tarjeta de presentación",
                 ],
                 ...(\App\Support\HerramientasPdf::puedeUsar($u) ? [['id'=>'pdf','url'=>route('pdf.index'),'icon'=>'file-cog','label'=>'Herramientas PDF']] : []),
+                ...(\App\Support\ModuloNasa::puedeUsar($u) ? [['id'=>'nasa','url'=>route('nasa.index'),'icon'=>'rocket','label'=>'NASA']] : []),
                 ...(\App\Services\Driver\Acceso::puedeEntrar($u) ? [['id'=>'driver','url'=>route('driver.index'),'icon'=>'hard-drive','label'=>'Driver']] : []),
                 [
                     "id" => "perfil",
@@ -364,6 +365,7 @@ class Menu
         ];
         if (\App\Services\Driver\Acceso::puedeEntrar($u)) $items[]=['id'=>'driver','url'=>route('driver.index'),'icon'=>'hard-drive','label'=>'Driver'];
         if (\App\Support\HerramientasPdf::puedeUsar($u)) $items[]=['id'=>'pdf','url'=>route('pdf.index'),'icon'=>'file-cog','label'=>'Herramientas PDF'];
+        if (\App\Support\ModuloNasa::puedeUsar($u)) $items[]=['id'=>'nasa','url'=>route('nasa.index'),'icon'=>'rocket','label'=>'NASA'];
         if ($u->tienePermiso('contabilidad.ver')) $items[]=['id'=>'contabilidad','url'=>route('contabilidad.index'),'icon'=>'calculator','label'=>'Ingresos y gastos'];
         $mapa = [
             'contabilidad'=>'contabilidad.ver',
@@ -407,7 +409,7 @@ class Menu
         }
         unset($item);
         // Daily work first, administrative settings last; permission filtering stays below.
-        $orden = array_flip(['dashboard', 'clientes', 'clientes-nuevo', 'autoservicio', 'solicitudes-cv', 'pos', 'contabilidad', 'driver', 'documentos', 'pdf', 'fotos', 'tarjetas', 'cartas', 'postulaciones', 'correos', 'chat', 'equipo', 'marca', 'cybers', 'usuarios', 'configuracion', 'seguridad', 'perfil']);
+        $orden = array_flip(['dashboard', 'clientes', 'clientes-nuevo', 'autoservicio', 'solicitudes-cv', 'pos', 'contabilidad', 'driver', 'documentos', 'pdf', 'nasa', 'fotos', 'tarjetas', 'cartas', 'postulaciones', 'correos', 'chat', 'equipo', 'marca', 'cybers', 'usuarios', 'configuracion', 'seguridad', 'perfil']);
         usort($items, fn ($a, $b) => ($orden[$a['id']] ?? 16) <=> ($orden[$b['id']] ?? 16));
 
         return array_values(

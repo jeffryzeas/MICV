@@ -206,6 +206,7 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
         require __DIR__.'/tiktok.php';
         require __DIR__.'/telegram-cv.php';
         require __DIR__.'/pdf.php';
+        require __DIR__.'/nasa.php';
         require __DIR__.'/driver.php';
 
         Route::get('municipios-nicaragua',[\App\Http\Controllers\MunicipioNicaraguaController::class,'index'])->name('municipios.index')->middleware('rol:admin');
