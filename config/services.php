@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    // Módulo NASA: llave gratis de https://api.nasa.gov (sin llave se usa DEMO_KEY: 30 consultas por hora).
+    'nasa' => [
+        'key' => env('NASA_API_KEY'),
+    ],
+
 ];

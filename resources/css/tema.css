@@ -934,3 +934,117 @@ html.pos-terminal #appMain{padding:12px!important}
  .dark .ficha-chip{@apply border-gray-600 bg-gray-800 text-gray-200;}
  .dark .ficha-dl>div{@apply border-gray-700;}
 }
+
+/* ── Módulo NASA: «centro de control» oscuro dentro del sistema, con los acentos dorados de la marca */
+@layer components{
+ .nasa{--n-bg:#050a18;--n-panel:rgba(15,25,52,.72);--n-borde:rgba(148,163,184,.16);--n-txt:#e6ecf7;--n-tenue:#94a3b8;--n-cian:#38bdf8;--n-rojo:#f87171;--n-verde:#34d399;
+  @apply relative -m-5 max-sm:-m-[14px] min-h-[calc(100vh-4rem)] overflow-hidden p-4 text-[color:var(--n-txt)] sm:p-6;
+  background:radial-gradient(1200px 600px at 85% -10%,rgba(56,189,248,.14),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(201,151,31,.12),transparent 60%),var(--n-bg);}
+ .nasa::before{content:"";@apply pointer-events-none absolute inset-0 opacity-70;
+  background-image:radial-gradient(1px 1px at 20px 30px,#fff,transparent),radial-gradient(1px 1px at 120px 80px,#cbd5e1,transparent),radial-gradient(1.5px 1.5px at 200px 160px,#fff,transparent),radial-gradient(1px 1px at 320px 40px,#94a3b8,transparent),radial-gradient(1px 1px at 420px 220px,#fff,transparent),radial-gradient(1px 1px at 60px 260px,#e2e8f0,transparent);
+  background-size:480px 300px;animation:nasa-estrellas 120s linear infinite;}
+ @keyframes nasa-estrellas{to{background-position:480px 300px;}}
+ .nasa>*{@apply relative;}
+ .nasa [hidden]{display:none!important;}
+ .nasa-grid>*,.nasa .grid>section,.nasa .grid>aside{min-width:0;}
+ .nasa a{@apply text-inherit;}
+ .nasa-top{@apply mb-5 flex flex-wrap items-center justify-between gap-3;}
+ .nasa-marca{@apply flex items-center gap-3;}
+ .nasa-logo{@apply grid size-11 place-items-center rounded-xl text-white shadow-lg; background:linear-gradient(135deg,#0b3d91,#1e40af 55%,#fc3d21);}
+ .nasa-marca h1{@apply text-xl font-bold tracking-tight text-white sm:text-2xl;}
+ .nasa-marca p{@apply text-xs text-[color:var(--n-tenue)];}
+ .nasa-chip{@apply inline-flex items-center gap-1.5 rounded-full border border-[color:var(--n-borde)] bg-white/5 px-3 py-1 text-xs font-semibold text-[color:var(--n-tenue)] backdrop-blur;}
+ .nasa-chip.ok{@apply border-emerald-400/30 text-emerald-300;}
+ .nasa-chip.aviso{@apply border-amber-400/40 text-amber-300;}
+ .nasa-nav{@apply mb-6 flex gap-1 overflow-x-auto lg:flex-wrap lg:overflow-visible rounded-2xl border border-[color:var(--n-borde)] bg-white/[.03] p-1.5 backdrop-blur;scrollbar-width:none;}
+ .nasa-nav a{@apply inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-semibold text-[color:var(--n-tenue)] transition hover:bg-white/5 hover:text-white;}
+ .nasa-nav a.activo{@apply bg-oro-500 text-azul-950 shadow-lg shadow-oro-500/20;}
+ .nasa-panel{@apply min-w-0 rounded-2xl border border-[color:var(--n-borde)] p-4 shadow-xl shadow-black/20 backdrop-blur-md sm:p-5; background:var(--n-panel);}
+ .nasa-panel h2,.nasa-h2{@apply mb-3 flex items-center gap-2 text-base font-semibold text-white;}
+ .nasa-panel h2 svg,.nasa-h2 svg{@apply text-oro-500;}
+ .nasa-sub{@apply text-sm text-[color:var(--n-tenue)];}
+ .nasa-grid{@apply grid gap-4;}
+ .nasa-kpis{@apply grid grid-cols-2 gap-3 lg:grid-cols-4;}
+ .nasa-kpi{@apply rounded-2xl border border-[color:var(--n-borde)] bg-white/[.04] p-4;}
+ .nasa-kpi small{@apply block text-[11px] font-semibold uppercase tracking-wider text-[color:var(--n-tenue)];}
+ .nasa-kpi strong{@apply mt-1 block text-2xl font-bold tabular-nums text-white;}
+ .nasa-kpi span{@apply mt-0.5 block text-xs text-[color:var(--n-tenue)];}
+ .nasa-kpi.rojo strong{color:var(--n-rojo);}
+ .nasa-kpi.cian strong{color:var(--n-cian);}
+ .nasa-kpi.oro strong{@apply text-oro-500;}
+ .nasa-btn{@apply inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl border border-[color:var(--n-borde)] bg-white/5 px-4 text-sm font-semibold text-white transition hover:border-oro-500/60 hover:bg-white/10 disabled:opacity-50;}
+ .nasa-btn.pri{@apply border-oro-500 bg-oro-500 text-azul-950 hover:bg-oro-500/90;}
+ .nasa-btn.chico{@apply min-h-[32px] rounded-lg px-2.5 text-xs;}
+ .nasa-btn.activo{@apply border-oro-500 text-oro-500;}
+ .nasa-campo{@apply min-h-[40px] rounded-xl border border-[color:var(--n-borde)] bg-white/5 px-3 text-sm text-white outline-none placeholder:text-slate-500 focus:border-oro-500 focus:ring-2 focus:ring-oro-500/20; color-scheme:dark;}
+ select.nasa-campo option{@apply bg-slate-900 text-white;}
+ .nasa-barra{@apply mb-4 flex flex-wrap items-end gap-2;}
+ .nasa-barra label{@apply grid gap-1 text-[11px] font-semibold uppercase tracking-wider text-[color:var(--n-tenue)];}
+ .nasa-hero{@apply relative mb-5 grid min-h-[420px] overflow-hidden rounded-3xl border border-[color:var(--n-borde)] bg-black lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)];}
+ .nasa-hero-media{@apply relative min-h-[300px] overflow-hidden bg-black;}
+ .nasa-hero-media img{@apply absolute inset-0 size-full cursor-zoom-in object-cover transition duration-700 hover:scale-[1.03];}
+ .nasa-hero-media iframe,.nasa-hero-media video{@apply absolute inset-0 size-full;}
+ .nasa-hero-txt{@apply flex flex-col gap-3 p-5 sm:p-7; background:linear-gradient(180deg,rgba(15,25,52,.9),rgba(5,10,24,.95));}
+ .nasa-hero-txt h2{@apply text-2xl font-bold leading-tight text-white sm:text-3xl;}
+ .nasa-hero-txt .nasa-texto{@apply max-h-64 overflow-y-auto pr-1 text-sm leading-relaxed text-slate-300;scrollbar-width:thin;}
+ .nasa-fecha{@apply text-xs font-semibold uppercase tracking-[.2em] text-oro-500;}
+ .nasa-credito{@apply text-xs text-[color:var(--n-tenue)];}
+ .nasa-acciones{@apply mt-auto flex flex-wrap gap-2 pt-2;}
+ .nasa-galeria{@apply grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4;}
+ .nasa-tarjeta{@apply relative overflow-hidden rounded-2xl border border-[color:var(--n-borde)] bg-white/[.03] text-left transition hover:-translate-y-0.5 hover:border-oro-500/50;}
+ .nasa-tarjeta-img{@apply relative aspect-[4/3] overflow-hidden bg-slate-900;}
+ .nasa-tarjeta-img img{@apply size-full object-cover transition duration-500;}
+ .nasa-tarjeta:hover .nasa-tarjeta-img img{transform:scale(1.05);}
+ .nasa-tarjeta-img .nasa-play{@apply absolute inset-0 m-auto grid size-12 place-items-center rounded-full bg-black/60 text-white;}
+ .nasa-tarjeta-txt{@apply p-3;}
+ .nasa-tarjeta-txt strong{@apply line-clamp-2 text-sm font-semibold text-white;}
+ .nasa-tarjeta-txt small{@apply mt-1 block text-xs text-[color:var(--n-tenue)];}
+ .nasa-fav{@apply absolute right-2 top-2 z-10 grid size-9 place-items-center rounded-full bg-black/50 text-white backdrop-blur transition hover:scale-110;}
+ .nasa-fav.si{@apply text-oro-500;}
+ .nasa-fav.si svg{fill:currentColor;}
+ .nasa-tabla{@apply w-full text-sm;}
+ .nasa-tabla th{@apply border-b border-[color:var(--n-borde)] px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wider text-[color:var(--n-tenue)];}
+ .nasa-tabla td{@apply whitespace-nowrap border-b border-white/5 px-3 py-2.5 align-middle text-slate-200;}
+ .nasa-tabla tr:hover td{@apply bg-white/[.03];}
+ .nasa-tabla-scroll{@apply relative max-h-[560px] overflow-auto rounded-xl;scrollbar-width:thin;}
+ .nasa-tabla-scroll thead th{@apply sticky top-0 z-10 bg-[#0b1430];}
+ .nasa-etq{@apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold;}
+ .nasa-etq.rojo{@apply bg-red-500/15 text-red-300;}
+ .nasa-etq.verde{@apply bg-emerald-500/15 text-emerald-300;}
+ .nasa-etq.oro{@apply bg-oro-500/15 text-oro-500;}
+ .nasa-etq.cian{@apply bg-sky-500/15 text-sky-300;}
+ .nasa-etq.gris{@apply bg-white/10 text-slate-300;}
+ .nasa-cargando{@apply grid min-h-[160px] place-items-center text-sm text-[color:var(--n-tenue)];}
+ .nasa-esqueleto{@apply animate-pulse rounded-xl bg-white/5;}
+ .nasa-error{@apply rounded-xl border border-red-400/30 bg-red-500/10 p-4 text-sm text-red-200;}
+ .nasa-aviso-viejo{@apply mb-3 rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200;}
+ .nasa-modulos{@apply grid gap-4 sm:grid-cols-2 xl:grid-cols-3;}
+ .nasa-modulo{@apply relative flex min-h-[170px] flex-col overflow-hidden rounded-2xl border border-[color:var(--n-borde)] p-5 transition hover:-translate-y-1 hover:border-oro-500/60; background:linear-gradient(160deg,rgba(30,41,82,.65),rgba(8,14,32,.85));}
+ .nasa-modulo-ic{@apply mb-3 grid size-11 place-items-center rounded-xl bg-oro-500/15 text-oro-500;}
+ .nasa-modulo h3{@apply text-lg font-semibold text-white;}
+ .nasa-modulo p{@apply mt-1 text-sm text-[color:var(--n-tenue)];}
+ .nasa-modulo-dato{@apply mt-auto pt-4 text-sm font-semibold text-sky-300;}
+ .nasa-barras{@apply flex w-full items-end gap-[2px] overflow-hidden;}
+ .nasa-barra-col{@apply flex min-w-0 flex-1 flex-col items-center gap-1;}
+ .nasa-barra-zona{@apply flex w-full items-end justify-center;}
+ .nasa-barra-zona span{@apply block w-[78%] max-w-[44px] rounded-t transition hover:brightness-125;}
+ .nasa-barra-col small{@apply w-full truncate text-center text-[10px] tabular-nums text-slate-400;}
+ .nasa-orbita text{fill:#94a3b8;font-size:12px;}
+ .nasa-mapa{@apply h-[560px] w-full overflow-hidden rounded-2xl border border-[color:var(--n-borde)] bg-black;}
+ .nasa-mapa .leaflet-container{@apply bg-black;}
+ .nasa-orbita{@apply relative aspect-square w-full max-w-[520px];}
+ .nasa-visor{@apply fixed inset-0 z-[80] flex flex-col bg-black/95 backdrop-blur;}
+ .nasa-visor-top{@apply flex items-center justify-between gap-3 p-3 text-white;}
+ .nasa-visor-escena{@apply relative min-h-0 flex-1;}
+ .nasa-visor-escena>img,.nasa-visor-escena>video{@apply absolute inset-0 m-auto max-h-full max-w-full object-contain;}
+ .nasa-visor-escena>img{cursor:zoom-in;transition:transform .25s;}
+ .nasa-visor-escena>img.zoom{cursor:zoom-out;transform:scale(2.2);}
+ .nasa-visor-pie{@apply max-h-[30vh] overflow-y-auto p-4 text-sm text-slate-300;}
+ .nasa-lista{@apply grid gap-2;}
+ .nasa-lista>*{min-width:0;}
+ .nasa-item{@apply flex items-start gap-3 rounded-xl border border-white/5 bg-white/[.03] p-3;}
+ .nasa-punto{@apply mt-1.5 size-2.5 shrink-0 rounded-full;}
+ .nasa-orb-tooltip{@apply pointer-events-none absolute z-10 rounded-lg border border-[color:var(--n-borde)] bg-slate-900/95 px-2.5 py-1.5 text-xs text-white shadow-lg;}
+ .nasa .gestion-pagination a,.nasa .gestion-pagination span{@apply text-slate-200;}
+ @media (prefers-reduced-motion: reduce){ .nasa::before{animation:none;} }
+}

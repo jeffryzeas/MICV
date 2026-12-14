@@ -39,17 +39,20 @@ class CabecerasSeguridad
             !$h->has("Content-Security-Policy") &&
             str_contains((string) $h->get("Content-Type"), "text/html")
         ) {
+            // Módulo NASA: imágenes, mapas y videos se cargan directo de los servidores de la NASA.
+            $nasa = $request->routeIs('nasa.*');
+            $imgNasa = $nasa ? " https://*.nasa.gov https://exoplanetarchive.ipac.caltech.edu" : "";
             $h->set(
                 "Content-Security-Policy",
                 implode("; ", [
                     "default-src 'self'",
                     "script-src 'self' 'unsafe-inline' https://www.google.com https://www.gstatic.com https://www.recaptcha.net",
                     "style-src 'self' 'unsafe-inline'",
-                    "img-src 'self' data: blob:",
+                    "img-src 'self' data: blob:" . $imgNasa,
                     "font-src 'self' data:",
-                    "media-src 'self' blob:",
+                    "media-src 'self' blob:" . ($nasa ? " https://*.nasa.gov" : ""),
                     "connect-src 'self' data: blob: https://www.google.com",
-                    "frame-src 'self' blob: https://www.google.com https://www.recaptcha.net" . ($request->routeIs('admin.tiktok.cuenta') ? " https://www.tiktok.com" : ""),
+                    "frame-src 'self' blob: https://www.google.com https://www.recaptcha.net" . ($request->routeIs('admin.tiktok.cuenta') ? " https://www.tiktok.com" : "") . ($nasa ? " https://www.youtube-nocookie.com https://player.vimeo.com" : ""),
                     "frame-ancestors 'self'",
                     "object-src 'none'",
                     "base-uri 'self'",

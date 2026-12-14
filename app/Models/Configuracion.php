@@ -14,14 +14,14 @@ class Configuracion extends Model
         'smtp_host', 'smtp_puerto', 'smtp_usuario', 'smtp_password', 'smtp_encriptacion',
         'smtp_desde_correo', 'smtp_desde_nombre', 'smtp_activo',
         'recaptcha_site_key', 'recaptcha_secret_key', 'recaptcha_umbral', 'recaptcha_activo',
-        'registro_abierto', 'pdf_negocios', 'pdf_clientes',
+        'registro_abierto', 'pdf_negocios', 'pdf_clientes', 'nasa_negocios', 'nasa_clientes', 'nasa_api_key',
         'eslogan', 'marca_telefono', 'marca_whatsapp', 'marca_correo', 'marca_direccion', 'marca_sitio_web',
         'marca_facebook', 'marca_instagram', 'marca_tiktok', 'pie_pagina',
         'legal_responsable', 'legal_identificacion', 'legal_pais', 'legal_terminos', 'legal_privacidad',
         'legal_contrato', 'legal_cookies', 'legal_version', 'legal_actualizado_en', 'android_paquete', 'android_sha256',
     ];
 
-    protected $hidden = ['smtp_password', 'recaptcha_secret_key'];
+    protected $hidden = ['smtp_password', 'recaptcha_secret_key', 'nasa_api_key'];
 
     protected function casts(): array
     {
@@ -32,6 +32,9 @@ class Configuracion extends Model
             'recaptcha_umbral'     => 'float',
             'registro_abierto'     => 'boolean',
             'pdf_negocios'         => 'boolean',
+            'nasa_negocios'        => 'boolean',
+            'nasa_clientes'        => 'boolean',
+            'nasa_api_key'         => 'encrypted',
             'pdf_clientes'         => 'boolean',
             'legal_actualizado_en' => 'datetime',
             // Se guardan cifradas con la APP_KEY: quien lea la tabla no las ve.
