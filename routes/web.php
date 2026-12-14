@@ -474,6 +474,12 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
             Route::post("clientes", [ClienteController::class, "store"])
                 ->name("clientes.store")
                 ->middleware("throttle:guardar");
+            // Importar CV en PDF o imagen
+            Route::get("clientes/importar", [\App\Http\Controllers\ImportarCvController::class, "index"])->name("clientes.importar");
+            Route::post("clientes/importar", [\App\Http\Controllers\ImportarCvController::class, "procesar"])->name("clientes.importar.procesar")->middleware("throttle:40,1");
+            Route::get("clientes/importar/{id}/completar", [\App\Http\Controllers\ImportarCvController::class, "completar"])->whereUuid("id")->name("clientes.importar.completar");
+            Route::get("clientes/importar/{id}/foto", [\App\Http\Controllers\ImportarCvController::class, "foto"])->whereUuid("id")->name("clientes.importar.foto");
+            Route::delete("clientes/importar/{id}", [\App\Http\Controllers\ImportarCvController::class, "descartar"])->whereUuid("id")->name("clientes.importar.descartar");
             Route::get("clientes/exportar", [ClienteController::class, "exportar"])->name("clientes.exportar")->middleware("throttle:10,1");
             Route::post("clientes/lote", [ClienteController::class, "lote"])->name("clientes.lote")->middleware("throttle:20,1");
             Route::put("clientes/{cliente}/cuenta/estado", [\App\Http\Controllers\ClienteCuentaController::class, "estado"])->name("clientes.cuenta.estado")->middleware("throttle:20,1");

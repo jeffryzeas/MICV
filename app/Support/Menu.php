@@ -132,6 +132,12 @@ class Menu
                 "label" => "Registrar cliente",
             ],
             [
+                "id" => "clientes-importar",
+                "url" => route("clientes.importar"),
+                "icon" => "file-up",
+                "label" => "Importar CV (PDF o foto)",
+            ],
+            [
                 "id" => "clientes",
                 "url" => route("clientes.index"),
                 "icon" => "list",
@@ -374,6 +380,7 @@ class Menu
             "chat" => "chat",
             "tarjetas" => "tarjetas",
             "clientes-nuevo" => "clientes.editar",
+            "clientes-importar" => "clientes.editar",
             "clientes" => "clientes.ver",
             "cartas" => "cartas",
             "fotos" => "fotos",
@@ -409,7 +416,7 @@ class Menu
         }
         unset($item);
         // Daily work first, administrative settings last; permission filtering stays below.
-        $orden = array_flip(['dashboard', 'clientes', 'clientes-nuevo', 'autoservicio', 'solicitudes-cv', 'pos', 'contabilidad', 'driver', 'documentos', 'pdf', 'nasa', 'fotos', 'tarjetas', 'cartas', 'postulaciones', 'correos', 'chat', 'equipo', 'marca', 'cybers', 'usuarios', 'configuracion', 'seguridad', 'perfil']);
+        $orden = array_flip(['dashboard', 'clientes', 'clientes-nuevo', 'clientes-importar', 'autoservicio', 'solicitudes-cv', 'pos', 'contabilidad', 'driver', 'documentos', 'pdf', 'nasa', 'fotos', 'tarjetas', 'cartas', 'postulaciones', 'correos', 'chat', 'equipo', 'marca', 'cybers', 'usuarios', 'configuracion', 'seguridad', 'perfil']);
         usort($items, fn ($a, $b) => ($orden[$a['id']] ?? 16) <=> ($orden[$b['id']] ?? 16));
 
         return array_values(
