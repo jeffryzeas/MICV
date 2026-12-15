@@ -3,6 +3,10 @@
 namespace App\Http\Controllers\WhatsApp;
 
 use App\Http\Controllers\Controller;
+use App\Models\Cliente;
+use App\Models\WhatsApp\Contacto;
+use App\Services\CvDatos;
+use Illuminate\Support\Carbon;
 use App\Models\WhatsApp\Cuenta;
 use App\Models\WhatsApp\Plantilla;
 use App\Services\WhatsApp\Mensajeria;
@@ -13,9 +17,15 @@ use RuntimeException;
 
 class PlantillaController extends Controller
 {
-    public function index()
+    public function index(Request $r)
     {
+        // Desde la lista de clientes: ?clientes=1,2,3 deja esos destinatarios elegidos.
+        $ids = collect(explode(',', (string) $r->query('clientes')))->map(fn ($x) => (int) $x)->filter()->take(100);
+        $pre = $ids->isEmpty() ? collect() : Cliente::whereIn('id', $ids)->get()->map(fn ($c) => $this->clienteJson($c))->values();
+
         return view('whatsapp.plantillas', [
+            'preElegidos' => $pre,
+            'disenos' => CvDatos::DISENOS,
             'cuenta' => Cuenta::actual(),
             'plantillas' => Plantilla::orderByRaw("CASE estado WHEN 'APPROVED' THEN 0 WHEN 'PENDING' THEN 1 ELSE 2 END")->orderBy('nombre')->get(),
             'variables' => Mensajeria::VARIABLES,
@@ -73,6 +83,85 @@ class PlantillaController extends Controller
         $plantilla->update(['variables' => array_filter($d['variables'] ?? [])]);
 
         return back()->with('mensaje', 'Datos automáticos de «'.$plantilla->nombre.'» guardados.');
+    }
+
+    /** Buscador de destinatarios: clientes con teléfono. */
+    public function clientes(Request $r)
+    {
+        $q = trim((string) $r->query('q'));
+        $dig = preg_replace('/\D/', '', $q);
+        $lista = Cliente::whereNotNull('telefono')->where('telefono', '!=', '')
+            ->when($q !== '', fn ($w) => $w->where(function ($x) use ($q, $dig) {
+                foreach (explode(' ', $q) as $palabra) {
+                    if ($palabra === '') {
+                        continue;
+                    }
+                    $x->where(fn ($y) => $y->where('primer_nombre', 'like', "%$palabra%")->orWhere('segundo_nombre', 'like', "%$palabra%")
+                        ->orWhere('primer_apellido', 'like', "%$palabra%")->orWhere('segundo_apellido', 'like', "%$palabra%")->orWhere('profesion', 'like', "%$palabra%"));
+                }
+                if (strlen($dig) >= 4) {
+                    $x->orWhere('telefono', 'like', '%'.substr($dig, -4).'%')->orWhere('numero_documento', 'like', "%$dig%");
+                }
+            }))
+            ->orderByDesc('updated_at')->limit(30)->get();
+
+        return response()->json($lista->map(fn ($c) => $this->clienteJson($c))->values());
+    }
+
+    private function clienteJson(Cliente $c): array
+    {
+        $wa = Mensajeria::waId($c->telefono_codigo_pais ?: '+505', $c->telefono);
+        $k = $wa ? Contacto::where('wa_id', $wa)->first() : null;
+
+        return ['id' => $c->id, 'nombre' => $c->nombreCompleto(), 'telefono' => trim(($c->telefono_codigo_pais ?: '').' '.$c->telefono), 'valido' => (bool) $wa,
+            'baja' => (bool) $k?->no_contactar, 'profesion' => $c->profesion];
+    }
+
+    /** Enviar una plantilla aprobada a uno o varios clientes (o números) desde el sistema. */
+    public function enviar(Request $r, Plantilla $plantilla, Mensajeria $wa)
+    {
+        $d = $r->validate([
+            'clientes' => 'nullable|array|max:100', 'clientes.*' => 'integer',
+            'numeros' => 'nullable|array|max:20', 'numeros.*' => 'nullable|string|max:25',
+            'valores' => 'nullable|array|max:20', 'valores.*' => 'nullable|string|max:1000',
+            'archivo' => 'nullable|file|max:16384|mimes:pdf,jpg,jpeg,png',
+            'cv' => 'nullable|boolean', 'diseno' => 'nullable|string|max:30', 'idioma' => 'nullable|in:es,en',
+            'cuando' => 'nullable|date|after:now|before:'.now()->addDays(60)->toDateString(),
+        ], ['cuando.after' => 'La fecha programada ya pasó.', 'clientes.max' => 'Hasta 100 destinatarios por envío.']);
+        if (!Cuenta::actual()->conectada()) {
+            return response()->json(['message' => 'WhatsApp no está vinculado.'], 422);
+        }
+        $contactos = collect();
+        $saltados = [];
+        foreach (Cliente::whereIn('id', $d['clientes'] ?? [])->get() as $c) {
+            try {
+                $contactos->push($wa->contactoDeCliente($c));
+            } catch (RuntimeException $e) {
+                $saltados[] = [$c->nombreCompleto(), $e->getMessage()];
+            }
+        }
+        foreach (array_filter($d['numeros'] ?? []) as $n) {
+            try {
+                $contactos->push($wa->contactoDeNumero($n, '+506'));
+            } catch (RuntimeException $e) {
+                $saltados[] = [$n, $e->getMessage()];
+            }
+        }
+        $contactos = $contactos->unique('id')->values();
+        if ($contactos->isEmpty()) {
+            return response()->json(['message' => $saltados ? $saltados[0][0].': '.$saltados[0][1] : 'Elija al menos un destinatario.'], 422);
+        }
+        @set_time_limit(180);
+        try {
+            $res = $wa->enviarPlantillaVarios($plantilla, $contactos, $d['valores'] ?? [], $r->user(),
+                !empty($d['cuando']) ? Carbon::parse($d['cuando'], config('app.timezone')) : null,
+                $r->file('archivo'), $r->boolean('cv') ? ['diseno' => $d['diseno'] ?? 'pro', 'idioma' => $d['idioma'] ?? 'es'] : null);
+        } catch (RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+        $res['saltados'] = array_merge($saltados, $res['saltados']);
+
+        return response()->json($res);
     }
 
     public function destroy(Plantilla $plantilla, Plantillas $p)

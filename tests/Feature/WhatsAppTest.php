@@ -331,6 +331,50 @@ class WhatsAppTest extends TestCase
         $this->assertStringContainsString('no compartir', Cuenta::actual()->historial_estado);
     }
 
+    public function test_enviar_plantilla_a_varios_desde_el_sistema(): void
+    {
+        $this->conectar();
+        Http::fake(['graph.facebook.com/*/messages' => fn () => Http::response(['messages' => [['id' => 'wamid.V'.Str::random(10)]]])]);
+        $p = Plantilla::create(['nombre' => 'cita', 'idioma' => 'es', 'categoria' => 'UTILITY', 'estado' => 'APPROVED', 'cuerpo' => 'Hola {{1}}, su cita es el {{2}}.', 'variables' => [1 => 'primer_nombre', 2 => 'libre']]);
+        $ana = $this->cliente();
+        $luis = $this->cliente(['primer_nombre' => 'Luis', 'telefono' => '8111 2222']);
+        $sinTel = $this->cliente(['primer_nombre' => 'Sin', 'telefono' => null]);
+        Contacto::create(['wa_id' => '50688889999', 'no_contactar' => true]);
+
+        // Buscador y preselección desde la lista de clientes.
+        $this->actingAs($this->admin)->getJson(route('whatsapp.api.clientes', ['q' => 'Luis']))->assertOk()->assertJsonPath('0.nombre', 'Luis Ruiz');
+        $this->actingAs($this->admin)->get(route('whatsapp.plantillas', ['clientes' => $ana->id.','.$luis->id]))->assertOk()->assertSee('Enviar plantilla por WhatsApp')->assertSee('Luis Ruiz');
+
+        $this->actingAs($this->admin)->postJson(route('whatsapp.plantillas.enviar', $p), ['clientes' => [$ana->id], 'valores' => []])->assertStatus(200)
+            ->assertJsonPath('enviados', 0)->assertJsonPath('saltados.0.1', 'Falta el dato {{2}} de la plantilla. (no se encontró en su ficha)');
+        $j = $this->actingAs($this->admin)->postJson(route('whatsapp.plantillas.enviar', $p), [
+            'clientes' => [$ana->id, $luis->id, $sinTel->id], 'numeros' => ['8888 9999'], 'valores' => [2 => 'lunes a las 3'],
+        ])->assertOk()->json();
+        $this->assertSame(2, $j['enviados']);
+        $this->assertCount(2, $j['saltados']); // sin teléfono y el que pidió BAJA
+        Http::assertSent(fn (Peticion $r) => $r['to'] === '50681112222' && $r['template']['components'][0]['parameters'][0]['text'] === 'Luis');
+        Http::assertSentCount(2);
+    }
+
+    public function test_plantilla_con_el_cv_de_cada_cliente_y_cola(): void
+    {
+        $this->conectar();
+        $this->mock(PostulacionPdf::class)->shouldReceive('generar')->times(12)->andReturn('%PDF-1.4 cv');
+        Http::fake([
+            'graph.facebook.com/*/media' => Http::response(['id' => 'MEDIA']),
+            'graph.facebook.com/*/messages' => fn () => Http::response(['messages' => [['id' => 'wamid.C'.Str::random(10)]]]),
+        ]);
+        $p = Plantilla::create(['nombre' => 'cv_listo', 'idioma' => 'es', 'categoria' => 'UTILITY', 'estado' => 'APPROVED', 'encabezado' => 'DOCUMENT', 'cuerpo' => 'Hola {{1}}, su CV está listo.', 'variables' => [1 => 'primer_nombre']]);
+        $ids = collect(range(1, 12))->map(fn ($i) => $this->cliente(['primer_nombre' => 'Persona'.$i, 'telefono' => '8'.str_pad((string) $i, 3, '0', STR_PAD_LEFT).' 1234'])->id)->all();
+        $j = $this->actingAs($this->admin)->postJson(route('whatsapp.plantillas.enviar', $p), ['clientes' => $ids, 'cv' => true, 'diseno' => 'pro'])->assertOk()->json();
+        $this->assertSame([10, 2], [$j['enviados'], $j['programados']]); // 10 ya, 2 en cola
+        Http::assertSent(fn (Peticion $r) => ($r['type'] ?? '') === 'template' && $r['template']['components'][0]['parameters'][0]['document']['id'] === 'MEDIA'
+            && str_starts_with($r['template']['components'][0]['parameters'][0]['document']['filename'], 'CV_persona'));
+        $this->travel(2)->minutes();
+        $this->artisan('whatsapp:programados')->assertSuccessful();
+        $this->assertSame(12, Mensaje::where('estado', 'enviado')->count());
+    }
+
     public function test_numeros_y_busqueda_de_cliente(): void
     {
         $this->assertSame('50687654321', Mensajeria::waId('+506', '8765-4321'));

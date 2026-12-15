@@ -4,7 +4,10 @@
     <header class="page-heading">
         <div><p class="text-sm text-gray-500">Para escribirle primero a un cliente (o después de 24 h sin que él escriba), WhatsApp exige una plantilla aprobada por Meta. Las variables <code>@{{1}}</code>, <code>@{{2}}</code>… se llenan con los datos del cliente.</p></div>
         @if($cuenta->conectada())
-        <div class="gestion-actions"><form method="POST" action="{{ route('whatsapp.plantillas.sincronizar') }}">@csrf<button class="btn btn-sec"><x-icono name="refresh-cw" class="size-4"/>Traer de Meta</button></form></div>
+        <div class="gestion-actions">
+            <form method="POST" action="{{ route('whatsapp.plantillas.sincronizar') }}">@csrf<button class="btn btn-sec"><x-icono name="refresh-cw" class="size-4"/>Traer de Meta</button></form>
+            @if($plantillas->where('estado', 'APPROVED')->isNotEmpty())<button type="button" class="btn btn-pri" data-enviar=""><x-icono name="send" class="size-4"/>Enviar una plantilla</button>@endif
+        </div>
         @endif
     </header>
 
@@ -23,7 +26,8 @@
                         <span class="wab-badge">{{ $p->categoria === 'MARKETING' ? 'Promoción' : ($p->categoria === 'UTILITY' ? 'Servicio' : $p->categoria) }}</span>
                         <span class="wab-badge">{{ $p->idioma }}</span>
                         @if(in_array($p->encabezado, ['DOCUMENT', 'IMAGE']))<span class="wab-badge info"><x-icono name="paperclip" class="size-3"/>{{ $p->encabezado === 'DOCUMENT' ? 'Con documento' : 'Con imagen' }}</span>@endif
-                        <form method="POST" action="{{ route('whatsapp.plantillas.destroy', $p) }}" class="ml-auto" data-confirmar="¿Borrar la plantilla «{{ $p->nombre }}»?" data-detalle="También se borra en Meta. El mismo nombre no se puede volver a usar por 30 días." data-peligro>@csrf @method('DELETE')
+                        @if($p->aprobada() && $cuenta->conectada())<button type="button" class="btn btn-pri !py-1 text-sm ml-auto" data-enviar="{{ $p->id }}"><x-icono name="send" class="size-4"/>Enviar</button>@endif
+                        <form method="POST" action="{{ route('whatsapp.plantillas.destroy', $p) }}" class="{{ $p->aprobada() && $cuenta->conectada() ? '' : 'ml-auto' }}" data-confirmar="¿Borrar la plantilla «{{ $p->nombre }}»?" data-detalle="También se borra en Meta. El mismo nombre no se puede volver a usar por 30 días." data-peligro>@csrf @method('DELETE')
                             <button class="wab-icono-btn" title="Borrar" aria-label="Borrar plantilla"><x-icono name="trash-2" class="size-4"/></button></form>
                     </header>
                     <div class="wab-burbuja-ejemplo">
@@ -93,7 +97,47 @@
     </div>
 </div>
 
+@if($cuenta->conectada())
+<dialog class="wab-dialogo !w-[min(720px,96vw)]" id="wabEnvio" aria-labelledby="wabEnvioT">
+    <div class="wab-dialogo-cuerpo">
+        <header><h2 id="wabEnvioT">Enviar plantilla por WhatsApp</h2><button type="button" class="wab-icono-btn" data-cerrar aria-label="Cerrar"><x-icono name="x" class="size-5"/></button></header>
+        <div id="wabEnvioForm" class="grid gap-3">
+            <label class="grid gap-1 text-sm"><span class="font-semibold text-gray-700">Plantilla</span><select id="weSel" class="campo"></select></label>
+            <div class="grid gap-1 text-sm">
+                <span class="font-semibold text-gray-700">Destinatarios <span id="weCuenta" class="font-normal text-gray-500"></span></span>
+                <div id="weElegidos" class="flex flex-wrap gap-1.5"></div>
+                <div class="relative">
+                    <input id="weBuscar" type="search" class="campo" placeholder="Buscar cliente por nombre, profesión, teléfono o cédula" autocomplete="off" aria-label="Buscar cliente">
+                    <ul id="weResultados" class="we-resultados" hidden></ul>
+                </div>
+                <div class="flex gap-2"><input id="weNumero" inputmode="tel" class="campo" placeholder="O escriba un número (ej.: 8888 8888 o +505 8888 8888)"><button type="button" id="weNumeroBtn" class="btn btn-sec">Agregar</button></div>
+            </div>
+            <div id="weCampos" class="grid gap-2"></div>
+            <div id="weEncabezado" class="grid gap-2 text-sm" hidden>
+                <span class="font-semibold text-gray-700" id="weEncT">Archivo del encabezado</span>
+                <label class="flex items-center gap-2" id="weCvL"><input type="radio" name="weEnc" value="cv" checked class="accent-azul-800"> El CV de cada cliente en PDF
+                    <select id="weDiseno" class="campo !w-auto !py-1 text-sm">@foreach($disenos as $k => $t)<option value="{{ $k }}" @selected($k === 'pro')>{{ $t }}</option>@endforeach</select></label>
+                <label class="flex items-center gap-2"><input type="radio" name="weEnc" value="archivo" class="accent-azul-800"> El mismo archivo para todos</label>
+                <input type="file" id="weArchivo" accept=".pdf,.jpg,.jpeg,.png" class="campo" hidden>
+            </div>
+            <label class="flex flex-wrap items-center gap-2 text-sm"><input type="checkbox" id="weProg" class="accent-azul-800"> Programar para
+                <input type="datetime-local" id="weCuando" class="campo !w-auto !py-1 text-sm" disabled></label>
+            <div class="wab-telefono"><p class="text-xs text-gray-500">Vista previa (primer destinatario)</p><div class="wab-burbuja-ejemplo" id="weVista"></div></div>
+            <p class="text-xs text-gray-500">Más de 10 destinatarios: los primeros salen de una vez y el resto en cola, uno cada 3 segundos. Quien escribió «BAJA» se salta solo.</p>
+        </div>
+        <div id="weResultado" hidden></div>
+        <footer><button type="button" class="btn btn-sec" data-cerrar>Cerrar</button><button type="button" id="weEnviar" class="btn btn-pri"><x-icono name="send" class="size-4"/><span>Enviar</span></button></footer>
+    </div>
+</dialog>
+@php
+    $wePlantillas = $plantillas->where('estado', 'APPROVED')->map(fn ($p) => ['id' => $p->id, 'nombre' => $p->nombre, 'idioma' => $p->idioma, 'encabezado' => $p->encabezado, 'encabezado_texto' => $p->encabezado_texto, 'cuerpo' => $p->cuerpo, 'pie' => $p->pie, 'n' => $p->cantidadVariables(), 'variables' => (object) ($p->variables ?? []), 'categoria' => $p->categoria])->values();
+    $weDatos = ['plantillas' => $wePlantillas, 'variables' => $variables, 'pre' => $preElegidos, 'buscar' => route('whatsapp.api.clientes'), 'enviar' => url('whatsapp/plantillas'), 'programados' => route('whatsapp.programados')];
+@endphp
+<script>window.WAB_ENVIO = {!! json_encode($weDatos, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!};</script>
+@endif
+
 @push('scripts')
+<script src="{{ asset('js/whatsapp-envio.js') }}?v={{ filemtime(public_path('js/whatsapp-envio.js')) }}" defer></script>
 <script>window.WAB_PLANTILLA = {!! json_encode(['vars' => $variables, 'viejas' => ['variables' => old('variables', []) ?: (object) [], 'ejemplos' => old('ejemplos', []) ?: (object) []]], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) !!};</script>
 @verbatim
 <script>
