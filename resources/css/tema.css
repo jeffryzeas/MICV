@@ -1076,3 +1076,123 @@ html.pos-terminal #appMain{padding:12px!important}
  .imp-acciones .btn{@apply max-sm:flex-1 max-sm:justify-center;}
  .imp-acciones form{@apply m-0;}
 }
+
+/* ── WhatsApp del negocio (API oficial). Aspecto de WhatsApp con los colores del sistema. */
+@layer components{
+ .wab-pagina [hidden],.wab-dialogo [hidden]{display:none!important;}
+ .wab-tabs{@apply mb-5 flex items-center gap-1 overflow-x-auto rounded-2xl border border-gray-200 bg-white p-1.5; scrollbar-width:none;}
+ .wab-tabs a{@apply shrink-0;}
+ .wab-tabs a{@apply inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold text-gray-600 transition hover:bg-gray-100 hover:text-azul-950;}
+ .wab-tabs a.activo{@apply bg-azul-800 text-white;}
+ .wab-estado{@apply ml-auto hidden shrink-0 sm:inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold;}
+ .wab-estado.ok{@apply bg-emerald-50 text-emerald-800;}
+ .wab-estado.no{@apply bg-gray-100 text-gray-600;}
+ .wab-punto{@apply size-2 rounded-full bg-current;}
+ .wab-badge{@apply inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-700;}
+ .wab-badge.ok{@apply bg-emerald-50 text-emerald-700;}
+ .wab-badge.aviso{@apply bg-amber-50 text-amber-800;}
+ .wab-badge.error{@apply bg-red-50 text-red-700;}
+ .wab-badge.info{@apply bg-blue-50 text-azul-800;}
+ .wab-icono-btn{@apply grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-gray-500 transition hover:bg-gray-100 hover:text-azul-950 disabled:cursor-not-allowed disabled:opacity-40;}
+ .wab-chip{@apply rounded-full border border-gray-200 bg-white px-3 py-1 font-semibold text-azul-800 hover:border-oro-500;}
+ /* Conexión */
+ .wab-hero{@apply mb-5 flex flex-wrap items-center gap-4 rounded-2xl border border-gray-200 bg-white p-5;}
+ .wab-hero.ok{@apply border-emerald-200 bg-gradient-to-r from-emerald-50 to-white;}
+ .wab-hero-ic{@apply grid size-14 place-items-center rounded-2xl bg-azul-800 text-white;}
+ .wab-hero.ok .wab-hero-ic{@apply bg-emerald-600;}
+ .wab-hero-num{@apply text-2xl font-bold tracking-tight text-azul-950;}
+ .wab-hero-sub{@apply text-sm text-gray-600;}
+ .wab-kpis{@apply mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4;}
+ .wab-kpi{@apply rounded-xl border border-gray-200 bg-white p-4;}
+ .wab-kpi small{@apply block text-[11px] font-semibold uppercase tracking-wider text-gray-500;}
+ .wab-kpi strong{@apply mt-1 block font-bold text-azul-950;}
+ .wab-kpi strong.ok{@apply text-emerald-700;} .wab-kpi strong.aviso{@apply text-amber-700;} .wab-kpi strong.error{@apply text-red-700;}
+ .wab-kpi span{@apply mt-0.5 block text-xs text-gray-500;}
+ .wab-pasos{@apply grid gap-3;}
+ .wab-pasos>li{@apply flex gap-4 rounded-2xl border border-gray-200 bg-white p-5;}
+ .wab-pasos>li.bloqueado{@apply opacity-60;}
+ .wab-pasos h3{@apply font-semibold text-azul-950;}
+ .wab-paso-num{@apply grid size-9 shrink-0 place-items-center rounded-full bg-azul-800 font-bold text-white;}
+ .wab-pasos>li.hecho .wab-paso-num{@apply bg-emerald-600;}
+ .wab-ayuda{@apply mt-2 rounded-xl bg-gray-50 p-3 text-sm text-gray-700;}
+ .wab-ayuda summary{@apply cursor-pointer font-semibold text-azul-800;}
+ .wab-ayuda ol{@apply mt-2 list-decimal space-y-1.5 pl-5;}
+ .wab-ayuda a{@apply font-semibold text-azul-800 underline;}
+ .wab-ayuda code,.wab-pagina code{@apply rounded bg-gray-100 px-1 text-[0.85em];}
+ .wab-boton-meta{@apply inline-flex items-center gap-2 rounded-xl bg-[#1877f2] px-5 py-3 font-semibold text-white shadow-sm transition hover:bg-[#166fe0] disabled:cursor-not-allowed disabled:opacity-50;}
+ /* Plantillas */
+ .wab-plantilla{@apply mb-3 rounded-2xl border border-gray-200 bg-white p-4;}
+ .wab-telefono{@apply rounded-xl p-3; background:#efeae2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Ccircle cx='2' cy='2' r='1' fill='%23d6cfc4'/%3E%3C/svg%3E");}
+ .wab-burbuja-ejemplo{@apply mt-2 max-w-md break-words rounded-lg rounded-tl-none bg-white p-3 text-sm text-gray-800 shadow-sm;}
+ .wab-burbuja-ejemplo mark{@apply rounded bg-oro-500/20 px-0.5 text-inherit;}
+ .wab-boton-ejemplo{@apply block rounded-md border-t border-gray-100 py-1.5 text-center text-sm font-semibold text-sky-600;}
+ .wab-doc-ejemplo{@apply mb-2 block rounded-md bg-gray-100 p-2 text-xs text-gray-700;}
+ .wab-fila-lista{@apply flex flex-wrap items-center gap-3 border-b border-gray-100 py-3 last:border-0 sm:flex-nowrap;}
+ /* Bandeja */
+ .wab{@apply grid h-[calc(100dvh-13rem)] min-h-[520px] grid-cols-[minmax(0,1fr)] overflow-hidden rounded-2xl border border-gray-200 bg-white md:grid-cols-[340px_minmax(0,1fr)] lg:grid-cols-[380px_minmax(0,1fr)];}
+ .wab-lado{@apply flex min-h-0 flex-col border-r border-gray-200;}
+ .wab-lado-top{@apply flex items-center gap-2 border-b border-gray-100 p-3;}
+ .wab-buscar{@apply flex flex-1 items-center gap-2 rounded-xl bg-gray-100 px-3 text-gray-500;}
+ .wab-buscar input{@apply w-full border-0 bg-transparent py-2 text-sm text-gray-800 outline-none focus:ring-0;}
+ .wab-nuevo{@apply flex gap-2 border-b border-gray-100 p-3;}
+ .wab-lista{@apply min-h-0 flex-1 overflow-y-auto;}
+ .wab-item{@apply flex w-full items-center gap-3 border-b border-gray-50 px-3 py-2.5 text-left transition hover:bg-gray-50;}
+ .wab-item.activo{@apply bg-azul-800/5;}
+ .wab-item-fila{@apply flex items-center justify-between gap-2 text-sm;}
+ .wab-item-fila strong{@apply font-semibold text-azul-950;}
+ .wab-item-fila small{@apply shrink-0 text-[11px] text-gray-500;}
+ .wab-item-txt{@apply flex min-w-0 items-center gap-1 truncate text-[13px] text-gray-500;}
+ .wab-noleidos{@apply grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-emerald-500 px-1.5 text-[11px] font-bold text-white;}
+ .wab-avatar{@apply grid size-11 shrink-0 place-items-center overflow-hidden rounded-full bg-azul-800/10 font-bold text-azul-800;}
+ .wab-avatar img{@apply size-full object-cover;}
+ .wab-chat{@apply relative flex min-h-0 flex-col; background:#efeae2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Ccircle cx='2' cy='2' r='1' fill='%23d6cfc4'/%3E%3C/svg%3E");}
+ .wab-vacio{@apply grid flex-1 place-content-center justify-items-center bg-gray-50 p-6;}
+ .wab-cab{@apply flex items-center gap-3 border-b border-gray-200 bg-white px-3 py-2;}
+ .wab-cab-nombre{@apply truncate font-semibold text-azul-950;}
+ .wab-cab-sub{@apply truncate text-xs text-gray-500;}
+ .wab-ventana{@apply hidden shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold sm:inline-block;}
+ .wab-ventana.ok{@apply bg-emerald-50 text-emerald-800;} .wab-ventana.aviso{@apply bg-amber-50 text-amber-800;} .wab-ventana.error{@apply bg-red-50 text-red-700;}
+ .wab-menu{@apply relative;}
+ .wab-menu summary{@apply list-none;} .wab-menu summary::-webkit-details-marker{display:none;}
+ .wab-menu-lista{@apply absolute right-0 top-10 z-20 min-w-56 rounded-xl border border-gray-200 bg-white p-1 shadow-lg;}
+ .wab-menu-lista button{@apply w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-gray-50;}
+ .wab-mensajes{@apply flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 py-4 sm:px-[6%];}
+ .wab-dia{@apply my-2 text-center;}
+ .wab-dia span{@apply rounded-lg bg-white/90 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-gray-500 shadow-sm;}
+ .wab-msg{@apply relative max-w-[85%] whitespace-pre-wrap break-words rounded-lg px-2.5 pb-1 pt-1.5 text-[14.5px] leading-snug text-gray-800 shadow-sm sm:max-w-[65%];}
+ .wab-msg.ellos{@apply self-start rounded-tl-none bg-white;}
+ .wab-msg.yo{@apply self-end rounded-tr-none bg-[#e3ecfb];}
+ .wab-msg.cancelado{@apply opacity-50;}
+ .wab-msg a{@apply text-sky-700 underline;}
+ .wab-msg-txt{@apply block;}
+ .wab-msg-pl{@apply mb-1 block text-[11px] font-semibold text-azul-800;}
+ .wab-msg-cita{@apply mb-1 block rounded-md border-l-4 border-oro-500 bg-black/5 px-2 py-1 text-xs text-gray-600;}
+ .wab-msg-pie{@apply float-right ml-2 mt-1 inline-flex items-center gap-1 text-[11px] text-gray-500;}
+ .wab-msg-error{@apply mt-1 block clear-both text-xs text-red-700;}
+ .wab-msg-accion{@apply mt-1 rounded-md bg-white/70 px-2 py-0.5 text-xs font-semibold text-azul-800 hover:bg-white;}
+ .wab-msg-resp{@apply absolute -right-9 top-1 hidden size-7 place-items-center rounded-full bg-white/80 text-gray-500 shadow-sm;}
+ .wab-msg:hover .wab-msg-resp,.wab-msg-resp:focus{display:grid;}
+ .wab-tick{@apply inline-flex text-gray-400;}
+ .wab-tick.leido{@apply text-oro-500;}
+ .wab-tick.fallido,.wab-tick.cancelado{@apply text-red-500;}
+ .wab-img img{@apply mb-1 max-h-72 rounded-md object-cover;}
+ .wab-video{@apply mb-1 max-h-72 rounded-md;}
+ .wab-doc{@apply mb-1 flex min-w-[220px] items-center gap-2 rounded-md bg-black/5 p-2 text-sm !no-underline !text-gray-800;}
+ .wab-redactar{@apply border-t border-gray-200 bg-[#f0f2f5] p-2;}
+ .wab-aviso{@apply mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 p-2.5 text-sm text-amber-900;}
+ .wab-adjunto,.wab-programar{@apply mb-2 flex items-center gap-2 rounded-lg bg-white px-3 py-1.5 text-sm text-gray-700;}
+ .wab-fila{@apply flex items-end gap-1;}
+ .wab-fila textarea{@apply max-h-40 min-h-[42px] flex-1 resize-none rounded-xl border-0 bg-white px-3 py-2.5 text-[15px] shadow-sm outline-none focus:ring-2 focus:ring-azul-800/20 disabled:bg-gray-100;}
+ .wab-enviar{@apply grid size-[42px] shrink-0 place-items-center rounded-full bg-azul-800 text-white transition hover:bg-azul-950 disabled:opacity-50;}
+ .wab-dialogo{@apply w-[min(560px,94vw)] rounded-2xl p-0 shadow-2xl backdrop:bg-black/40;}
+ .wab-dialogo-cuerpo{@apply grid max-h-[85vh] gap-3 overflow-y-auto p-5;}
+ .wab-dialogo-cuerpo>header{@apply flex items-center justify-between;}
+ .wab-dialogo-cuerpo>header h2{@apply text-lg font-semibold text-azul-950;}
+ .wab-dialogo-cuerpo>footer{@apply flex justify-end gap-2 pt-2;}
+ @media (max-width: 767px){
+  .wab{@apply h-[calc(100dvh-11rem)];}
+  .wab[data-vista="lista"] .wab-chat{display:none;}
+  .wab[data-vista="chat"] .wab-lado{display:none;}
+ }
+ @media (min-width: 768px){ .wab-solo-movil{display:none;} }
+}

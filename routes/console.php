@@ -68,3 +68,12 @@ Artisan::command('chat:limpiar', function () {
     $this->info('Temporales: '.$r['temporales'].' · ver una vez: '.$r['una_vez'].' · envíos a medias: '.$r['subidas']);
 })->purpose('Limpieza del chat (temporales, ver una vez, subidas incompletas)');
 \Illuminate\Support\Facades\Schedule::command('chat:limpiar')->everyMinute()->withoutOverlapping();
+
+// WhatsApp: mensajes programados (cada minuto).
+Artisan::command('whatsapp:programados', function () {
+    $n = app(\App\Services\WhatsApp\Mensajeria::class)->enviarProgramados();
+    if ($n) {
+        $this->info("WhatsApp: {$n} mensaje(s) programado(s) enviados.");
+    }
+})->purpose('Envía los mensajes de WhatsApp programados que ya tocan');
+\Illuminate\Support\Facades\Schedule::command('whatsapp:programados')->everyMinute()->withoutOverlapping(10);

@@ -27,7 +27,8 @@ class CabecerasSeguridad
             "Permissions-Policy",
             "camera=(self), microphone=(self), geolocation=(), payment=(), usb=()",
         );
-        $h->set("Cross-Origin-Opener-Policy", "same-origin");
+        // La ventana de Meta («Vincular con Meta») necesita comunicarse con esta página.
+        $h->set("Cross-Origin-Opener-Policy", $request->routeIs("whatsapp.conexion") ? "same-origin-allow-popups" : "same-origin");
         if ($request->isSecure()) {
             $h->set(
                 "Strict-Transport-Security",
@@ -42,17 +43,19 @@ class CabecerasSeguridad
             // Módulo NASA: imágenes, mapas y videos se cargan directo de los servidores de la NASA.
             $nasa = $request->routeIs('nasa.*');
             $imgNasa = $nasa ? " https://*.nasa.gov https://exoplanetarchive.ipac.caltech.edu" : "";
+            // WhatsApp → «Vincular con Meta» abre la ventana oficial de Facebook (SDK de JavaScript).
+            $meta = $request->routeIs('whatsapp.conexion');
             $h->set(
                 "Content-Security-Policy",
                 implode("; ", [
                     "default-src 'self'",
-                    "script-src 'self' 'unsafe-inline' https://www.google.com https://www.gstatic.com https://www.recaptcha.net",
+                    "script-src 'self' 'unsafe-inline' https://www.google.com https://www.gstatic.com https://www.recaptcha.net" . ($meta ? " https://connect.facebook.net" : ""),
                     "style-src 'self' 'unsafe-inline'",
-                    "img-src 'self' data: blob:" . $imgNasa,
+                    "img-src 'self' data: blob:" . $imgNasa . ($meta ? " https://*.facebook.com https://*.fbcdn.net" : ""),
                     "font-src 'self' data:",
                     "media-src 'self' blob:" . ($nasa ? " https://*.nasa.gov" : ""),
-                    "connect-src 'self' data: blob: https://www.google.com",
-                    "frame-src 'self' blob: https://www.google.com https://www.recaptcha.net" . ($request->routeIs('admin.tiktok.cuenta') ? " https://www.tiktok.com" : "") . ($nasa ? " https://www.youtube-nocookie.com https://player.vimeo.com" : ""),
+                    "connect-src 'self' data: blob: https://www.google.com" . ($meta ? " https://*.facebook.com https://connect.facebook.net" : ""),
+                    "frame-src 'self' blob: https://www.google.com https://www.recaptcha.net" . ($request->routeIs('admin.tiktok.cuenta') ? " https://www.tiktok.com" : "") . ($nasa ? " https://www.youtube-nocookie.com https://player.vimeo.com" : "") . ($meta ? " https://*.facebook.com" : ""),
                     "frame-ancestors 'self'",
                     "object-src 'none'",
                     "base-uri 'self'",

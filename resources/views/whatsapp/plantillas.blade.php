@@ -1,0 +1,160 @@
+<x-layout titulo="WhatsApp · Plantillas" activo="whatsapp">
+<div class="gestion wab-pagina">
+    @include('whatsapp._nav')
+    <header class="page-heading">
+        <div><p class="text-sm text-gray-500">Para escribirle primero a un cliente (o después de 24 h sin que él escriba), WhatsApp exige una plantilla aprobada por Meta. Las variables <code>@{{1}}</code>, <code>@{{2}}</code>… se llenan con los datos del cliente.</p></div>
+        @if($cuenta->conectada())
+        <div class="gestion-actions"><form method="POST" action="{{ route('whatsapp.plantillas.sincronizar') }}">@csrf<button class="btn btn-sec"><x-icono name="refresh-cw" class="size-4"/>Traer de Meta</button></form></div>
+        @endif
+    </header>
+
+    <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <section>
+            <h2 class="mb-3 flex items-center gap-2 font-semibold text-azul-950"><x-icono name="layout-template" class="size-5"/>Sus plantillas ({{ $plantillas->count() }})</h2>
+            @forelse($plantillas as $p)
+                @php
+                    $color = ['APPROVED' => 'ok', 'PENDING' => 'aviso', 'IN_APPEAL' => 'aviso', 'REJECTED' => 'error', 'PAUSED' => 'error', 'DISABLED' => 'error'][$p->estado] ?? '';
+                    $n = $p->cantidadVariables();
+                @endphp
+                <article class="wab-plantilla">
+                    <header class="flex flex-wrap items-center gap-2">
+                        <strong class="font-mono text-sm text-azul-950">{{ $p->nombre }}</strong>
+                        <span class="wab-badge {{ $color }}">{{ \App\Models\WhatsApp\Plantilla::ESTADOS[$p->estado] ?? $p->estado }}</span>
+                        <span class="wab-badge">{{ $p->categoria === 'MARKETING' ? 'Promoción' : ($p->categoria === 'UTILITY' ? 'Servicio' : $p->categoria) }}</span>
+                        <span class="wab-badge">{{ $p->idioma }}</span>
+                        @if(in_array($p->encabezado, ['DOCUMENT', 'IMAGE']))<span class="wab-badge info"><x-icono name="paperclip" class="size-3"/>{{ $p->encabezado === 'DOCUMENT' ? 'Con documento' : 'Con imagen' }}</span>@endif
+                        <form method="POST" action="{{ route('whatsapp.plantillas.destroy', $p) }}" class="ml-auto" data-confirmar="¿Borrar la plantilla «{{ $p->nombre }}»?" data-detalle="También se borra en Meta. El mismo nombre no se puede volver a usar por 30 días." data-peligro>@csrf @method('DELETE')
+                            <button class="wab-icono-btn" title="Borrar" aria-label="Borrar plantilla"><x-icono name="trash-2" class="size-4"/></button></form>
+                    </header>
+                    <div class="wab-burbuja-ejemplo">
+                        @if($p->encabezado === 'TEXT' && $p->encabezado_texto)<strong class="block">{{ $p->encabezado_texto }}</strong>@endif
+                        {!! preg_replace('/\{\{(\d+)\}\}/', '<mark>&#123;&#123;$1&#125;&#125;</mark>', nl2br(e($p->cuerpo))) !!}
+                        @if($p->pie)<small class="mt-1 block text-gray-500">{{ $p->pie }}</small>@endif
+                        @if($p->botones)<div class="mt-2 grid gap-1">@foreach($p->botones as $b)<span class="wab-boton-ejemplo">{{ $b['text'] ?? '' }}</span>@endforeach</div>@endif
+                    </div>
+                    @if($p->motivo)<p class="mt-2 text-xs text-red-700">Motivo de Meta: {{ $p->motivo }}</p>@endif
+                    @if($n && !in_array($p->estado, ['REJECTED', 'DISABLED']))
+                        <form method="POST" action="{{ route('whatsapp.plantillas.variables', $p) }}" class="mt-3 grid gap-2 sm:grid-cols-2">@csrf
+                            @for($i = 1; $i <= $n; $i++)
+                                <label class="grid gap-1 text-xs"><span class="font-semibold text-gray-600">&#123;&#123;{{ $i }}&#125;&#125; se llena con</span>
+                                    <select name="variables[{{ $i }}]" class="campo !py-1.5 text-sm">
+                                        @foreach($variables as $k => $t)<option value="{{ $k }}" @selected(($p->variables[$i] ?? 'libre') === $k)>{{ $t }}</option>@endforeach
+                                    </select></label>
+                            @endfor
+                            <div class="sm:col-span-2"><button class="btn btn-sec !py-1.5 text-sm">Guardar datos automáticos</button></div>
+                        </form>
+                    @endif
+                </article>
+            @empty
+                <div class="rounded-xl border border-dashed border-gray-300 p-8 text-center text-sm text-gray-500">
+                    @if($cuenta->conectada())Todavía no hay plantillas. Toque «Traer de Meta» o cree una a la derecha.@else Vincule WhatsApp para crear y usar plantillas.@endif
+                </div>
+            @endforelse
+        </section>
+
+        <section>
+            <x-ui.panel title="Nueva plantilla" icon="plus" description="Meta la revisa (suele tardar minutos). Escriba como le hablaría a un cliente; sin mayúsculas sostenidas ni enlaces acortados.">
+                <div class="mb-4 flex flex-wrap gap-2 text-xs">
+                    <span class="self-center font-semibold text-gray-500">Ideas:</span>
+                    <button type="button" class="wab-chip" data-ejemplo="cv">CV listo (con PDF)</button>
+                    <button type="button" class="wab-chip" data-ejemplo="recordatorio">Recordatorio</button>
+                    <button type="button" class="wab-chip" data-ejemplo="seguimiento">Seguimiento</button>
+                    <button type="button" class="wab-chip" data-ejemplo="promo">Promoción</button>
+                </div>
+                <form method="POST" action="{{ route('whatsapp.plantillas.store') }}" enctype="multipart/form-data" id="wabNueva" class="grid gap-3">@csrf
+                    <div class="grid gap-3 sm:grid-cols-3">
+                        <label class="grid gap-1 text-sm sm:col-span-3"><span class="font-semibold text-gray-700">Nombre interno</span><input name="nombre" value="{{ old('nombre') }}" required maxlength="120" pattern="[a-z0-9_]+" class="campo font-mono" placeholder="cv_listo"><small class="text-gray-500">Minúsculas, números y guion bajo.</small></label>
+                        <label class="grid gap-1 text-sm"><span class="font-semibold text-gray-700">Tipo</span><select name="categoria" class="campo"><option value="UTILITY" @selected(old('categoria') === 'UTILITY')>Servicio</option><option value="MARKETING" @selected(old('categoria') === 'MARKETING')>Promoción</option></select></label>
+                        <label class="grid gap-1 text-sm"><span class="font-semibold text-gray-700">Idioma</span><select name="idioma" class="campo">@foreach($idiomas as $k => $t)<option value="{{ $k }}" @selected(old('idioma', 'es') === $k)>{{ $t }}</option>@endforeach</select></label>
+                        <label class="grid gap-1 text-sm"><span class="font-semibold text-gray-700">Encabezado</span>
+                            <select name="encabezado" id="wabEnc" class="campo">
+                                @foreach(['NONE' => 'Ninguno', 'TEXT' => 'Texto', 'DOCUMENT' => 'Documento (PDF)', 'IMAGE' => 'Imagen'] as $k => $t)<option value="{{ $k }}" @selected(old('encabezado', 'NONE') === $k)>{{ $t }}</option>@endforeach
+                            </select></label>
+                    </div>
+                    <label class="grid gap-1 text-sm" data-enc="TEXT" hidden><span class="font-semibold text-gray-700">Texto del encabezado</span><input name="encabezado_texto" value="{{ old('encabezado_texto') }}" maxlength="60" class="campo"></label>
+                    <label class="grid gap-1 text-sm" data-enc="DOCUMENT IMAGE" hidden><span class="font-semibold text-gray-700">Archivo de ejemplo para Meta</span><input type="file" name="ejemplo_archivo" accept=".pdf,.jpg,.jpeg,.png" class="campo"><small class="text-gray-500">Solo para la revisión. Al enviar, va el archivo real (por ejemplo el CV del cliente).</small></label>
+                    <label class="grid gap-1 text-sm"><span class="flex items-center justify-between"><span class="font-semibold text-gray-700">Mensaje</span><button type="button" id="wabVar" class="wab-chip">+ Variable</button></span>
+                        <textarea name="cuerpo" id="wabCuerpo" rows="5" maxlength="1024" required class="campo" placeholder="Hola @{{1}}, su currículum ya está listo…">{{ old('cuerpo') }}</textarea></label>
+                    <div id="wabVariables" class="grid gap-2"></div>
+                    <label class="grid gap-1 text-sm"><span class="font-semibold text-gray-700">Pie (opcional)</span><input name="pie" value="{{ old('pie') }}" maxlength="60" class="campo" placeholder="Responda BAJA para no recibir más mensajes"></label>
+                    <div class="grid gap-2 sm:grid-cols-3">
+                        @for($i = 0; $i < 3; $i++)<input name="respuestas[]" value="{{ old('respuestas.'.$i) }}" maxlength="25" class="campo text-sm" placeholder="Respuesta rápida {{ $i + 1 }}">@endfor
+                    </div>
+                    <div class="grid gap-2 sm:grid-cols-[1fr_2fr]">
+                        <input name="boton_url_texto" value="{{ old('boton_url_texto') }}" maxlength="25" class="campo text-sm" placeholder="Botón con enlace">
+                        <input name="boton_url" value="{{ old('boton_url') }}" type="url" class="campo text-sm" placeholder="https://…">
+                    </div>
+                    <div class="wab-telefono" aria-label="Vista previa"><div class="wab-burbuja-ejemplo" id="wabVista"></div></div>
+                    @if($errors->any())<p class="text-sm text-red-600">{{ $errors->first() }}</p>@endif
+                    <button class="btn btn-pri" @disabled(!$cuenta->conectada())><x-icono name="send" class="size-4"/>Enviar a Meta para aprobar</button>
+                </form>
+            </x-ui.panel>
+        </section>
+    </div>
+</div>
+
+@push('scripts')
+<script>window.WAB_PLANTILLA = {!! json_encode(['vars' => $variables, 'viejas' => ['variables' => old('variables', []) ?: (object) [], 'ejemplos' => old('ejemplos', []) ?: (object) []]], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) !!};</script>
+@verbatim
+<script>
+(() => {
+    const f = document.getElementById('wabNueva'); if (!f) return;
+    const cuerpo = document.getElementById('wabCuerpo'), caja = document.getElementById('wabVariables'), vista = document.getElementById('wabVista'), enc = document.getElementById('wabEnc');
+    const VARS = window.WAB_PLANTILLA.vars;
+    const viejas = window.WAB_PLANTILLA.viejas;
+    const IDEAS = {
+        cv: { nombre: 'cv_listo', categoria: 'UTILITY', encabezado: 'DOCUMENT', cuerpo: 'Hola {{1}}, su currículum ya está listo. Se lo adjuntamos en PDF para que lo revise. Si necesita algún cambio, responda a este mensaje.', pie: 'Responda BAJA para no recibir más mensajes', vars: { 1: 'primer_nombre' } },
+        recordatorio: { nombre: 'recordatorio_cita', categoria: 'UTILITY', encabezado: 'NONE', cuerpo: 'Hola {{1}}, le recordamos su cita en {{2}} el {{3}}. Si no puede asistir, responda a este mensaje.', pie: '', vars: { 1: 'primer_nombre', 2: 'negocio', 3: 'libre' } },
+        seguimiento: { nombre: 'seguimiento_cliente', categoria: 'UTILITY', encabezado: 'NONE', cuerpo: 'Hola {{1}}, le escribimos de {{2}} para saber si pudo enviar su currículum. ¿Le ayudamos con algo más?', pie: '', vars: { 1: 'primer_nombre', 2: 'negocio' } },
+        promo: { nombre: 'promocion_mes', categoria: 'MARKETING', encabezado: 'NONE', cuerpo: 'Hola {{1}}, este mes en {{2}} le actualizamos el currículum con descuento. Responda SÍ para apartar su espacio.', pie: 'Responda BAJA para no recibir promociones', vars: { 1: 'primer_nombre', 2: 'negocio' } },
+    };
+    const esc = (s) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    function filas() {
+        const n = Math.max(0, ...[...cuerpo.value.matchAll(/\{\{(\d+)\}\}/g)].map(m => +m[1]));
+        const antes = {}; caja.querySelectorAll('[data-i]').forEach(d => antes[d.dataset.i] = [d.querySelector('select').value, d.querySelector('input').value]);
+        caja.replaceChildren();
+        for (let i = 1; i <= n; i++) {
+            const d = document.createElement('div'); d.dataset.i = i; d.className = 'grid grid-cols-[auto_1fr_1fr] items-center gap-2 text-sm';
+            const et = document.createElement('code'); et.textContent = '{{' + i + '}}';
+            const s = document.createElement('select'); s.name = `variables[${i}]`; s.className = 'campo !py-1.5 text-sm';
+            for (const [k, t] of Object.entries(VARS)) { const o = new Option(t, k); s.append(o); }
+            s.value = antes[i]?.[0] || viejas.variables[i] || (i === 1 ? 'primer_nombre' : 'libre');
+            const e = document.createElement('input'); e.name = `ejemplos[${i}]`; e.required = true; e.maxLength = 200; e.className = 'campo !py-1.5 text-sm'; e.placeholder = 'Ejemplo para Meta';
+            e.value = antes[i]?.[1] || viejas.ejemplos[i] || ({ primer_nombre: 'María', nombre_completo: 'María López', negocio: 'Mi CV', fecha: '15 de enero' }[s.value] || '');
+            s.onchange = () => { if (!e.value) e.value = ({ primer_nombre: 'María', negocio: 'Mi CV' }[s.value] || ''); previa(); };
+            e.oninput = previa;
+            d.append(et, s, e); caja.append(d);
+        }
+        previa();
+    }
+    function previa() {
+        let t = esc(cuerpo.value || 'Escriba el mensaje…').replace(/\n/g, '<br>');
+        t = t.replace(/\{\{(\d+)\}\}/g, (m, i) => '<mark>' + esc(caja.querySelector(`[data-i="${i}"] input`)?.value || m) + '</mark>');
+        const h = f.encabezado_texto.value && enc.value === 'TEXT' ? '<strong class="block">' + esc(f.encabezado_texto.value) + '</strong>' : (enc.value === 'DOCUMENT' ? '<span class="wab-doc-ejemplo">📄 CV_Maria_Lopez.pdf</span>' : enc.value === 'IMAGE' ? '<span class="wab-doc-ejemplo">🖼️ Imagen</span>' : '');
+        const pie = f.pie.value ? '<small class="mt-1 block text-gray-500">' + esc(f.pie.value) + '</small>' : '';
+        const botones = [...f.querySelectorAll('[name="respuestas[]"]'), f.boton_url_texto].map(x => x.value.trim()).filter(Boolean).map(b => '<span class="wab-boton-ejemplo">' + esc(b) + '</span>').join('');
+        vista.innerHTML = h + t + pie + (botones ? '<div class="mt-2 grid gap-1">' + botones + '</div>' : '');
+    }
+    const verEnc = () => f.querySelectorAll('[data-enc]').forEach(x => x.hidden = !x.dataset.enc.split(' ').includes(enc.value));
+    enc.onchange = () => { verEnc(); previa(); };
+    cuerpo.addEventListener('input', filas);
+    f.addEventListener('input', (e) => { if (e.target !== cuerpo) previa(); });
+    document.getElementById('wabVar').onclick = () => {
+        const n = Math.max(0, ...[...cuerpo.value.matchAll(/\{\{(\d+)\}\}/g)].map(m => +m[1])) + 1;
+        const p = cuerpo.selectionStart ?? cuerpo.value.length;
+        cuerpo.value = cuerpo.value.slice(0, p) + `{{${n}}}` + cuerpo.value.slice(p);
+        cuerpo.focus(); filas();
+    };
+    document.querySelectorAll('[data-ejemplo]').forEach(b => b.onclick = () => {
+        const x = IDEAS[b.dataset.ejemplo];
+        f.nombre.value = x.nombre; f.categoria.value = x.categoria; enc.value = x.encabezado; cuerpo.value = x.cuerpo; f.pie.value = x.pie;
+        verEnc(); caja.replaceChildren(); filas();
+        Object.entries(x.vars).forEach(([i, v]) => { const d = caja.querySelector(`[data-i="${i}"]`); if (d) { d.querySelector('select').value = v; d.querySelector('input').value = { primer_nombre: 'María', negocio: 'Mi CV', libre: 'lunes 20 a las 3 p. m.' }[v] || ''; } });
+        previa();
+    });
+    verEnc(); filas();
+})();
+</script>
+@endverbatim
+@endpush
+</x-layout>

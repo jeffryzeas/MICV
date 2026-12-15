@@ -1,0 +1,288 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Http\Middleware\AceptaTerminos;
+use App\Http\Middleware\CorreoVerificado;
+use App\Models\Cliente;
+use App\Models\Cyber;
+use App\Models\User;
+use App\Models\WhatsApp\Contacto;
+use App\Models\WhatsApp\Cuenta;
+use App\Models\WhatsApp\Mensaje;
+use App\Models\WhatsApp\Plantilla;
+use App\Services\PostulacionPdf;
+use App\Services\WhatsApp\Mensajeria;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request as Peticion;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class WhatsAppTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutMiddleware([CorreoVerificado::class, AceptaTerminos::class]);
+        Http::preventStrayRequests();
+        $this->admin = $this->usuario('admin');
+    }
+
+    private function usuario(string $rol, ?Cyber $cy = null): User
+    {
+        $s = Str::random(8);
+
+        return User::create(['usuario' => $s, 'email' => $s.'@example.test', 'name' => 'Prueba', 'password' => 'Prueba12345678', 'rol' => $rol, 'cyber_id' => $cy?->id, 'activo' => true]);
+    }
+
+    private function conectar(array $extra = []): Cuenta
+    {
+        $c = Cuenta::actual();
+        $c->fill($extra + ['token' => str_repeat('EAAB', 20), 'phone_number_id' => '1111111111', 'waba_id' => '2222222222', 'numero' => '+506 8888 0000', 'conectado_en' => now(), 'metodo' => 'manual'])->save();
+
+        return $c;
+    }
+
+    private function cliente(array $extra = []): Cliente
+    {
+        $c = new Cliente();
+        $c->forceFill($extra + [
+            'primer_nombre' => 'Ana', 'primer_apellido' => 'Ruiz', 'tipo_documento' => 'cedula_cr', 'numero_documento' => (string) random_int(100000000, 799999999),
+            'pais' => 'CR', 'telefono' => '8765 4321', 'telefono_codigo_pais' => '+506',
+        ])->save();
+
+        return $c;
+    }
+
+    private function webhook(array $value, string $campo = 'messages', ?string $secreto = null)
+    {
+        $cuerpo = json_encode(['object' => 'whatsapp_business_account', 'entry' => [['id' => '2222222222', 'changes' => [['field' => $campo, 'value' => $value]]]]]);
+        $cab = ['Content-Type' => 'application/json'];
+        if ($secreto) {
+            $cab['X-Hub-Signature-256'] = 'sha256='.hash_hmac('sha256', $cuerpo, $secreto);
+        }
+
+        return $this->call('POST', route('webhooks.whatsapp.recibir'), [], [], [], $this->transformHeadersToServerVars($cab), $cuerpo);
+    }
+
+    private function entrante(string $de, string $texto, string $id = null, ?int $ts = null): array
+    {
+        return ['messaging_product' => 'whatsapp', 'metadata' => ['phone_number_id' => '1111111111'],
+            'contacts' => [['wa_id' => $de, 'profile' => ['name' => 'Anita']]],
+            'messages' => [['from' => $de, 'id' => $id ?? 'wamid.'.Str::random(10), 'timestamp' => (string) ($ts ?? time()), 'type' => 'text', 'text' => ['body' => $texto]]]];
+    }
+
+    public function test_solo_el_administrador_y_el_webhook_es_publico(): void
+    {
+        $cy = Cyber::create(['codigo' => Str::upper(Str::random(8)), 'nombre' => 'N', 'activo' => true]);
+        foreach ([$this->usuario('cyber', $cy), $this->usuario('cliente')] as $u) {
+            $this->actingAs($u)->get(route('whatsapp.index'))->assertForbidden();
+            $this->actingAs($u)->get(route('whatsapp.conexion'))->assertForbidden();
+        }
+        foreach (['index', 'programados', 'plantillas', 'conexion'] as $p) {
+            $this->actingAs($this->admin)->get(route('whatsapp.'.$p))->assertOk();
+        }
+        auth()->logout();
+        $token = Cuenta::actual()->verify_token;
+        $this->get(route('webhooks.whatsapp', ['hub.mode' => 'subscribe', 'hub.verify_token' => $token, 'hub.challenge' => '12345']))->assertOk()->assertSee('12345');
+        $this->get(route('webhooks.whatsapp', ['hub.mode' => 'subscribe', 'hub.verify_token' => 'malo', 'hub.challenge' => '1']))->assertForbidden();
+    }
+
+    public function test_cabeceras_para_la_ventana_de_meta(): void
+    {
+        $r = $this->actingAs($this->admin)->get(route('whatsapp.conexion'));
+        $this->assertStringContainsString('https://connect.facebook.net', $r->headers->get('Content-Security-Policy'));
+        $this->assertSame('same-origin-allow-popups', $r->headers->get('Cross-Origin-Opener-Policy'));
+        $otra = $this->actingAs($this->admin)->get(route('whatsapp.index'));
+        $this->assertStringNotContainsString('facebook', $otra->headers->get('Content-Security-Policy'));
+        $this->assertSame('same-origin', $otra->headers->get('Cross-Origin-Opener-Policy'));
+    }
+
+    public function test_vincular_con_meta_registro_integrado(): void
+    {
+        Cuenta::actual()->update(['app_id' => '123456789', 'app_secret' => str_repeat('ab', 16), 'config_id' => '987654321']);
+        Http::fake([
+            'graph.facebook.com/*/oauth/access_token*' => Http::response(['access_token' => 'TOKENNEGOCIO123', 'token_type' => 'bearer']),
+            'graph.facebook.com/*/2222222222/subscribed_apps' => Http::response(['success' => true]),
+            'graph.facebook.com/*/1111111111/register' => Http::response(['success' => true]),
+            'graph.facebook.com/*/1111111111*' => Http::response(['display_phone_number' => '+506 8888 0000', 'verified_name' => 'Mi CV', 'quality_rating' => 'GREEN', 'messaging_limit_tier' => 'TIER_250']),
+            'graph.facebook.com/*/debug_token*' => Http::response(['data' => ['expires_at' => 0, 'is_valid' => true]]),
+        ]);
+        $this->actingAs($this->admin)->postJson(route('whatsapp.conexion.completar'), ['code' => 'CODIGO', 'waba_id' => '2222222222', 'phone_number_id' => '1111111111'])
+            ->assertOk()->assertJsonPath('numero', '+506 8888 0000');
+        $c = Cuenta::actual();
+        $this->assertTrue($c->conectada());
+        $this->assertSame('TOKENNEGOCIO123', $c->token);
+        $this->assertSame('GREEN', $c->calidad);
+        $this->assertNotNull($c->pin);
+        $this->assertStringNotContainsString('TOKENNEGOCIO123', (string) DB::table('whatsapp_cuenta')->value('token'));
+        Http::assertSent(fn (Peticion $r) => str_contains($r->url(), 'oauth/access_token') && $r['client_secret'] === str_repeat('ab', 16));
+        Http::assertSent(fn (Peticion $r) => str_ends_with($r->url(), '/register') && $r['messaging_product'] === 'whatsapp' && strlen($r['pin']) === 6);
+        // El webhook necesita https: en pruebas queda el aviso, sin romper la vinculación.
+        $this->assertStringContainsString('https', (string) $c->ultimo_error);
+    }
+
+    public function test_conexion_manual_y_llave_mala(): void
+    {
+        Http::fake([
+            'graph.facebook.com/*/999*' => Http::response(['error' => ['code' => 190, 'message' => 'Invalid OAuth access token']], 400),
+            'graph.facebook.com/*/2222222222/subscribed_apps' => Http::response(['success' => true]),
+            'graph.facebook.com/*/1111111111*' => Http::response(['display_phone_number' => '+506 8888 0000', 'verified_name' => 'Mi CV']),
+        ]);
+        $token = str_repeat('EAAB1', 15);
+        $this->actingAs($this->admin)->post(route('whatsapp.conexion.manual'), ['phone_number_id' => '99999', 'waba_id' => '2222222222', 'token' => $token])
+            ->assertSessionHasErrors(['token' => 'La llave de acceso de Meta venció o fue revocada. Vuelva a vincular WhatsApp.']);
+        $this->assertFalse(Cuenta::actual()->conectada());
+        $this->actingAs($this->admin)->post(route('whatsapp.conexion.manual'), ['phone_number_id' => '1111111111', 'waba_id' => '2222222222', 'token' => $token])->assertSessionHasNoErrors();
+        $this->assertTrue(Cuenta::actual()->conectada());
+        $this->assertSame('+506 8888 0000', Cuenta::actual()->numero);
+    }
+
+    public function test_llega_un_mensaje_firmado_se_vincula_al_cliente_y_abre_las_24_horas(): void
+    {
+        $secreto = str_repeat('cd', 16);
+        $this->conectar(['app_id' => '123', 'app_secret' => $secreto]);
+        $cli = $this->cliente();
+        $this->webhook($this->entrante('50687654321', 'Hola, ¿mi CV?'))->assertStatus(401); // sin firma
+        $this->webhook($this->entrante('50687654321', 'Hola, ¿mi CV?', 'wamid.A1'), 'messages', $secreto)->assertOk();
+        $this->webhook($this->entrante('50687654321', 'Hola, ¿mi CV?', 'wamid.A1'), 'messages', $secreto)->assertOk(); // repetido
+        $k = Contacto::firstOrFail();
+        $this->assertSame($cli->id, $k->cliente_id);
+        $this->assertSame('Anita', $k->nombre_perfil);
+        $this->assertTrue($k->ventanaAbierta());
+        $this->assertSame(1, $k->no_leidos);
+        $this->assertSame(1, Mensaje::count());
+        $this->assertSame('Hola, ¿mi CV?', Mensaje::first()->cuerpo);
+        $this->assertNotNull(Cuenta::actual()->webhook_recibido_en);
+        $this->assertStringNotContainsString('mi CV', (string) DB::table('whatsapp_mensajes')->value('cuerpo')); // cifrado
+
+        // Al abrir la conversación se marca como leído (doble check azul al cliente).
+        Http::fake(['graph.facebook.com/*/messages' => Http::response(['success' => true])]);
+        $this->actingAs($this->admin)->getJson(route('whatsapp.api.conversacion', $k))->assertOk()->assertJsonPath('contacto.ventana', true)->assertJsonCount(1, 'mensajes');
+        Http::assertSent(fn (Peticion $r) => $r['status'] === 'read' && $r['message_id'] === 'wamid.A1');
+        $this->assertSame(0, $k->refresh()->no_leidos);
+    }
+
+    public function test_texto_libre_solo_dentro_de_las_24_horas(): void
+    {
+        $this->conectar();
+        Http::fake(['graph.facebook.com/*/messages' => Http::response(['messages' => [['id' => 'wamid.OUT1']]])]);
+        $k = Contacto::create(['wa_id' => '50687654321']);
+        $this->actingAs($this->admin)->postJson(route('whatsapp.api.enviar', $k), ['modo' => 'texto', 'texto' => 'Hola'])
+            ->assertStatus(422)->assertJsonPath('mensaje.estado', 'fallido');
+        Http::assertNothingSent();
+        $k->update(['ultimo_entrante_en' => now()->subHours(3)]);
+        $this->actingAs($this->admin)->postJson(route('whatsapp.api.enviar', $k), ['modo' => 'texto', 'texto' => 'Hola *Ana*, ya está'])
+            ->assertOk()->assertJsonPath('mensaje.estado', 'enviado');
+        Http::assertSent(fn (Peticion $r) => $r['to'] === '50687654321' && $r['type'] === 'text' && $r['text']['body'] === 'Hola *Ana*, ya está');
+        $this->assertSame('wamid.OUT1', Mensaje::latest('id')->first()->wamid);
+    }
+
+    public function test_estados_no_retroceden_y_errores_se_explican(): void
+    {
+        $this->conectar();
+        $k = Contacto::create(['wa_id' => '50687654321']);
+        $m = Mensaje::create(['contacto_id' => $k->id, 'direccion' => 'out', 'tipo' => 'text', 'cuerpo' => 'x', 'wamid' => 'wamid.Z', 'estado' => 'enviado']);
+        $st = fn ($s, $extra = []) => $this->webhook(['metadata' => ['phone_number_id' => '1111111111'], 'statuses' => [['id' => 'wamid.Z', 'status' => $s] + $extra]]);
+        $st('read');
+        $st('delivered');
+        $this->assertSame('leido', $m->refresh()->estado);
+        $st('failed', ['errors' => [['code' => 131047, 'title' => 'Re-engagement message']]]);
+        $this->assertSame('fallido', $m->refresh()->estado);
+        $this->assertStringContainsString('24 horas', $m->error);
+    }
+
+    public function test_plantilla_con_datos_del_cliente_y_tope_diario(): void
+    {
+        $this->conectar();
+        Http::fake(['graph.facebook.com/*/messages' => Http::response(['messages' => [['id' => 'wamid.T'.Str::random(5)]]])]);
+        $cli = $this->cliente();
+        $k = app(Mensajeria::class)->contactoDeCliente($cli);
+        $this->assertSame('50687654321', $k->wa_id);
+        $p = Plantilla::create(['nombre' => 'recordatorio', 'idioma' => 'es', 'categoria' => 'UTILITY', 'estado' => 'APPROVED', 'cuerpo' => 'Hola {{1}}, su cita es el {{2}}.', 'variables' => [1 => 'primer_nombre', 2 => 'libre']]);
+        $this->actingAs($this->admin)->postJson(route('whatsapp.api.enviar', $k), ['modo' => 'plantilla', 'plantilla_id' => $p->id, 'valores' => [2 => '']])
+            ->assertStatus(422)->assertJsonPath('message', 'Falta el dato {{2}} de la plantilla.');
+        $this->actingAs($this->admin)->postJson(route('whatsapp.api.enviar', $k), ['modo' => 'plantilla', 'plantilla_id' => $p->id, 'valores' => [2 => "lunes\n3 p. m."]])
+            ->assertOk()->assertJsonPath('mensaje.texto', 'Hola Ana, su cita es el lunes 3 p. m..');
+        Http::assertSent(fn (Peticion $r) => $r['type'] === 'template' && $r['template']['name'] === 'recordatorio' && $r['template']['language']['code'] === 'es'
+            && $r['template']['components'][0]['parameters'][0]['text'] === 'Ana' && $r['template']['components'][0]['parameters'][1]['text'] === 'lunes 3 p. m.');
+
+        Cuenta::actual()->update(['limite_diario' => 1]);
+        $this->actingAs($this->admin)->postJson(route('whatsapp.api.enviar', $k), ['modo' => 'plantilla', 'plantilla_id' => $p->id, 'valores' => [2 => 'martes']])
+            ->assertStatus(422)->assertJsonPath('mensaje.estado', 'fallido');
+        $this->assertStringContainsString('tope diario', Mensaje::latest('id')->first()->error);
+    }
+
+    public function test_programados_y_baja(): void
+    {
+        $this->conectar();
+        Http::fake(['graph.facebook.com/*/messages' => Http::response(['messages' => [['id' => 'wamid.P']]])]);
+        $k = Contacto::create(['wa_id' => '50687654321', 'ultimo_entrante_en' => now()]);
+        $cuando = now()->addHours(2)->format('Y-m-d\TH:i');
+        $this->actingAs($this->admin)->postJson(route('whatsapp.api.enviar', $k), ['modo' => 'texto', 'texto' => 'Recordatorio', 'cuando' => $cuando])
+            ->assertOk()->assertJsonPath('mensaje.estado', 'programado');
+        Http::assertNothingSent();
+        $this->actingAs($this->admin)->get(route('whatsapp.programados'))->assertSee('Recordatorio');
+        $k->update(['ultimo_entrante_en' => now()->addHours(2)]); // el cliente volvió a escribir
+        $this->travel(3)->hours();
+        $this->artisan('whatsapp:programados')->assertSuccessful();
+        $this->assertSame('enviado', Mensaje::first()->estado);
+
+        // «BAJA» → ya no se le puede escribir.
+        $this->webhook($this->entrante('50687654321', 'Baja'));
+        $this->assertTrue($k->refresh()->no_contactar);
+        $this->actingAs($this->admin)->postJson(route('whatsapp.api.enviar', $k), ['modo' => 'texto', 'texto' => 'Hola'])->assertStatus(422);
+        $this->assertStringContainsString('BAJA', Mensaje::latest('id')->first()->error);
+    }
+
+    public function test_enviar_el_cv_en_pdf(): void
+    {
+        $this->conectar();
+        $this->mock(PostulacionPdf::class)->shouldReceive('generar')->once()->andReturn('%PDF-1.4 prueba');
+        Http::fake([
+            'graph.facebook.com/*/media' => Http::response(['id' => 'MEDIA1']),
+            'graph.facebook.com/*/messages' => Http::response(['messages' => [['id' => 'wamid.CV']]]),
+        ]);
+        $cli = $this->cliente();
+        $k = app(Mensajeria::class)->contactoDeCliente($cli);
+        $k->update(['ultimo_entrante_en' => now()]);
+        $this->actingAs($this->admin)->postJson(route('whatsapp.api.enviar', $k), ['modo' => 'cv', 'diseno' => 'pro'])->assertOk()->assertJsonPath('mensaje.tipo', 'document');
+        Http::assertSent(fn (Peticion $r) => ($r['type'] ?? null) === 'document' && $r['document']['id'] === 'MEDIA1' && str_starts_with($r['document']['filename'], 'CV_ana_ruiz'));
+        $m = Mensaje::firstOrFail();
+        $this->actingAs($this->admin)->get(route('whatsapp.mensajes.archivo', $m))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    }
+
+    public function test_crear_plantilla_en_meta_y_aprobacion_por_webhook(): void
+    {
+        $this->conectar();
+        Http::fake(['graph.facebook.com/*/2222222222/message_templates' => Http::response(['id' => '555', 'status' => 'PENDING', 'category' => 'UTILITY'])]);
+        $base = ['nombre' => 'cita', 'idioma' => 'es', 'categoria' => 'UTILITY', 'encabezado' => 'NONE'];
+        $this->actingAs($this->admin)->post(route('whatsapp.plantillas.store'), $base + ['cuerpo' => '{{1}} su cita'])->assertSessionHasErrors('cuerpo');
+        $this->actingAs($this->admin)->post(route('whatsapp.plantillas.store'), $base + ['cuerpo' => 'Hola {{2}} y {{1}}.'])->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->post(route('whatsapp.plantillas.store'), $base + ['cuerpo' => 'Hola {{1}}, su cita es el {{3}}.'])->assertSessionHasErrors('cuerpo');
+        $this->actingAs($this->admin)->post(route('whatsapp.plantillas.store'), $base + ['cuerpo' => 'Hola {{1}}, su cita es mañana.', 'variables' => [1 => 'primer_nombre'], 'ejemplos' => [1 => 'María'], 'pie' => 'Responda BAJA', 'respuestas' => ['Confirmo', '', '']])
+            ->assertSessionHasNoErrors();
+        Http::assertSent(fn (Peticion $r) => $r['name'] === 'cita' && $r['components'][0]['example']['body_text'] === [['María']] && $r['components'][2]['buttons'][0]['text'] === 'Confirmo');
+        $p = Plantilla::where('nombre', 'cita')->firstOrFail();
+        $this->assertSame(['1' => 'primer_nombre'], array_map('strval', $p->variables));
+        $this->webhook(['event' => 'APPROVED', 'message_template_id' => 555, 'message_template_name' => 'cita', 'message_template_language' => 'es', 'reason' => 'NONE'], 'message_template_status_update');
+        $this->assertTrue($p->refresh()->aprobada());
+    }
+
+    public function test_numeros_y_busqueda_de_cliente(): void
+    {
+        $this->assertSame('50687654321', Mensajeria::waId('+506', '8765-4321'));
+        $this->assertSame('50587654321', Mensajeria::waId('+505', '+505 8765 4321'));
+        $this->assertSame('13055551234', Mensajeria::waId('', '+1 (305) 555-1234'));
+        $this->assertNull(Mensajeria::waId('+506', '12'));
+        $cli = $this->cliente(['telefono' => '87654321']);
+        $this->assertSame($cli->id, Mensajeria::clientePorWaId('50687654321')?->id);
+        $this->assertNull(Mensajeria::clientePorWaId('50587654321'));
+    }
+}
