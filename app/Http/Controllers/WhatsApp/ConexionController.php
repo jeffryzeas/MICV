@@ -61,11 +61,11 @@ class ConexionController extends Controller
     public function completar(Request $r, Conexion $x)
     {
         $d = $r->validate([
-            'code' => 'required|string|max:1000', 'waba_id' => 'required|regex:/^\d{5,25}$/', 'business_id' => 'nullable|regex:/^\d{5,25}$/',
-            'coexistencia' => 'boolean', 'phone_number_id' => 'nullable|required_unless:coexistencia,true,1|regex:/^\d{5,25}$/',
+            'code' => 'required|string|max:1000', 'waba_id' => 'nullable|regex:/^\d{5,25}$/', 'business_id' => 'nullable|regex:/^\d{5,25}$/',
+            'coexistencia' => 'boolean', 'phone_number_id' => 'nullable|regex:/^\d{5,25}$/',
         ]);
         try {
-            $x->completarRegistro($d['code'], $d['waba_id'], $d['phone_number_id'] ?? null, $d['business_id'] ?? null, $r->boolean('coexistencia'));
+            $x->completarRegistro($d['code'], $d['waba_id'] ?? null, $d['phone_number_id'] ?? null, $d['business_id'] ?? null, $r->boolean('coexistencia'));
         } catch (RuntimeException $e) {
             Cuenta::actual()->update(['ultimo_error' => $e->getMessage()]);
 

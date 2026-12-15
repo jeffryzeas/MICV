@@ -375,6 +375,28 @@ class WhatsAppTest extends TestCase
         $this->assertSame(12, Mensaje::where('estado', 'enviado')->count());
     }
 
+    public function test_vincular_aunque_la_ventana_de_meta_no_avise_la_cuenta(): void
+    {
+        Cuenta::actual()->update(['app_id' => '123456789', 'app_secret' => str_repeat('ab', 16), 'config_id' => '987654321']);
+        Http::fake([
+            'graph.facebook.com/*/oauth/access_token*' => Http::response(['access_token' => 'TOKENNEGOCIO123']),
+            'graph.facebook.com/*/debug_token*' => Http::response(['data' => ['expires_at' => 0, 'granular_scopes' => [
+                ['scope' => 'whatsapp_business_messaging', 'target_ids' => ['999']],
+                ['scope' => 'whatsapp_business_management', 'target_ids' => ['2222222222', '111']],
+            ]]]),
+            'graph.facebook.com/*/2222222222/phone_numbers*' => Http::response(['data' => [['id' => '1111111111', 'display_phone_number' => '+506 8888 0000', 'is_on_biz_app' => true]]]),
+            'graph.facebook.com/*/2222222222/subscribed_apps' => Http::response(['success' => true]),
+            'graph.facebook.com/*/1111111111/smb_app_data' => Http::response(['success' => true]),
+            'graph.facebook.com/*/1111111111*' => Http::response(['display_phone_number' => '+506 8888 0000', 'verified_name' => 'Mi CV']),
+        ]);
+        // Solo llega el código (el aviso de la ventana con los ID nunca llegó).
+        $this->actingAs($this->admin)->postJson(route('whatsapp.conexion.completar'), ['code' => 'C', 'coexistencia' => true])->assertOk()->assertJsonPath('numero', '+506 8888 0000');
+        $c = Cuenta::actual();
+        $this->assertSame(['2222222222', '1111111111'], [$c->waba_id, $c->phone_number_id]);
+        $this->assertTrue($c->conectada());
+        Http::assertNotSent(fn (Peticion $r) => str_ends_with($r->url(), '/register'));
+    }
+
     public function test_numeros_y_busqueda_de_cliente(): void
     {
         $this->assertSame('50687654321', Mensajeria::waId('+506', '8765-4321'));

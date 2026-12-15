@@ -199,18 +199,20 @@
     // La ventana de Meta avisa qué número y cuenta se eligieron.
     window.addEventListener('message', (e) => {
         if (!String(e.origin).endsWith('facebook.com')) return;
-        let d; try { d = JSON.parse(e.data); } catch { return; }
-        if (d.type !== 'WA_EMBEDDED_SIGNUP') return;
+        let d = e.data;
+        if (typeof d === 'string') { try { d = JSON.parse(d); } catch { return; } }
+        if (!d || d.type !== 'WA_EMBEDDED_SIGNUP') return;
         if (String(d.event).startsWith('FINISH')) { sesion = Object.assign({}, d.data || {}, { coexistencia: d.event === 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING' || coexistencia() }); terminar(); }
         else if (d.event === 'CANCEL') decir(d.data?.error_message ? 'Meta: ' + d.data.error_message + (d.data.error_code ? ' (código ' + d.data.error_code + ')' : '') : 'Se cerró la ventana sin terminar (paso: ' + (d.data?.current_step || '?') + ').', true);
     });
 
     async function terminar() {
-        if (enviado || !codigo || !sesion?.waba_id || (!sesion.phone_number_id && !sesion.coexistencia)) return;
+        if (enviado || !codigo) return;
+        sesion ??= { coexistencia: coexistencia() }; // sin aviso de la ventana: el sistema averigua la cuenta con la llave
         enviado = true;
         decir('Terminando la vinculación con Meta…');
         try {
-            const r = await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }, body: JSON.stringify({ code: codigo, waba_id: sesion.waba_id, phone_number_id: sesion.phone_number_id || null, business_id: sesion.business_id || null, coexistencia: !!sesion.coexistencia }) });
+            const r = await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }, body: JSON.stringify({ code: codigo, waba_id: sesion.waba_id || null, phone_number_id: sesion.phone_number_id || null, business_id: sesion.business_id || null, coexistencia: !!sesion.coexistencia }) });
             const j = await r.json().catch(() => ({}));
             if (!r.ok) throw new Error(j.message || 'No se pudo completar.');
             decir('¡Listo! ' + (j.numero || '') + ' quedó vinculado.' + (sesion.coexistencia ? ' Ahora acepte en el celular compartir el historial de chats.' : ''));
@@ -221,13 +223,13 @@
     boton?.addEventListener('click', () => {
         if (!window.FB) return decir('Todavía se está cargando Meta… intente en un segundo.', true);
         sesion = null; codigo = null; enviado = false;
-        decir('Complete los pasos en la ventana de Meta…');
+        decir('Complete los pasos en la ventana de Meta hasta el final…');
         FB.login((resp) => {
             if (resp.authResponse?.code) {
                 codigo = resp.authResponse.code;
-                terminar();
-                // Si el aviso con los ID se demora, se espera un poco (el código dura 30 segundos).
-                setTimeout(() => { if (!enviado) decir('Meta no envió el número elegido. Si la ventana mostró un error, vuelva a intentarlo.', true); }, 12000);
+                // Se esperan unos segundos el aviso con la cuenta y el número; si no llega, el sistema
+                // los averigua con la llave (el código de Meta dura solo 30 segundos).
+                if (sesion) terminar(); else { decir('Terminando la vinculación con Meta…'); setTimeout(terminar, 3000); }
             } else if (!sesion) decir('No se completó el inicio de sesión con Meta.', true);
         }, { config_id: cfg.config, response_type: 'code', override_default_response_type: true,
             extras: Object.assign({ setup: {}, sessionInfoVersion: '3' }, coexistencia() ? { featureType: 'whatsapp_business_app_onboarding' } : {}) });
