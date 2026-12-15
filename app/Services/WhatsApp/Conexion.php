@@ -31,7 +31,7 @@ class Conexion
      * Fin del registro integrado de Meta («Vincular con Meta»): llega el código de un solo uso
      * (dura 30 segundos) y los ID del número y de la cuenta de WhatsApp Business.
      */
-    public function completarRegistro(string $codigo, string $wabaId, ?string $phoneId, ?string $businessId = null, bool $coexistencia = false): void
+    public function completarRegistro(string $codigo, ?string $wabaId, ?string $phoneId, ?string $businessId = null, bool $coexistencia = false): void
     {
         $c = $this->cuenta();
         if (!$c->puedeVincularConMeta()) {
@@ -44,6 +44,8 @@ class Conexion
         }
         $r = $this->api->revisar($resp);
         $token = $r['access_token'] ?? throw new RuntimeException('Meta no entregó la llave de acceso. Vuelva a intentarlo.');
+        // Si la ventana de Meta no avisó qué cuenta se eligió, se averigua con la llave recién entregada.
+        $wabaId = $wabaId ?: $this->wabaDesdeToken($token);
         $c->fill(['token' => $token, 'waba_id' => $wabaId, 'business_id' => $businessId, 'metodo' => 'meta', 'coexistencia' => $coexistencia,
             'contactos_sync_en' => null, 'historial_sync_en' => null, 'historial_progreso' => null, 'historial_estado' => null,
             'token_vence' => isset($r['expires_in']) ? now()->addSeconds((int) $r['expires_in']) : null])->save();
@@ -58,6 +60,18 @@ class Conexion
         if ($coexistencia) {
             $this->sincronizarCelular();
         }
+    }
+
+    /** La cuenta de WhatsApp Business que se acaba de compartir (Meta pone la más reciente primero). */
+    private function wabaDesdeToken(string $token): string
+    {
+        $d = $this->api->get('debug_token', ['input_token' => $token], $this->api->tokenApp())['data'] ?? [];
+        foreach ($d['granular_scopes'] ?? [] as $g) {
+            if (($g['scope'] ?? '') === 'whatsapp_business_management' && !empty($g['target_ids'][0])) {
+                return (string) $g['target_ids'][0];
+            }
+        }
+        throw new RuntimeException('Meta no indicó qué cuenta de WhatsApp Business se compartió. Vuelva a vincular y, en la ventana de Meta, elija la cuenta y el número hasta el final.');
     }
 
     /** El número de la cuenta (en coexistencia, el que sigue en la app WhatsApp Business). */
