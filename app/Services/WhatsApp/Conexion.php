@@ -11,7 +11,7 @@ use RuntimeException;
 /** Vincular, revisar y desvincular el número de WhatsApp (API oficial de Meta). */
 class Conexion
 {
-    public const CAMPOS_WEBHOOK = 'messages,message_template_status_update,account_update,phone_number_quality_update';
+    public const CAMPOS_WEBHOOK = 'messages,message_template_status_update,account_update,phone_number_quality_update,smb_message_echoes,smb_app_state_sync,history';
 
     public function __construct(private Api $api)
     {
@@ -31,7 +31,7 @@ class Conexion
      * Fin del registro integrado de Meta («Vincular con Meta»): llega el código de un solo uso
      * (dura 30 segundos) y los ID del número y de la cuenta de WhatsApp Business.
      */
-    public function completarRegistro(string $codigo, string $wabaId, string $phoneId, ?string $businessId = null): void
+    public function completarRegistro(string $codigo, string $wabaId, ?string $phoneId, ?string $businessId = null, bool $coexistencia = false): void
     {
         $c = $this->cuenta();
         if (!$c->puedeVincularConMeta()) {
@@ -44,12 +44,56 @@ class Conexion
         }
         $r = $this->api->revisar($resp);
         $token = $r['access_token'] ?? throw new RuntimeException('Meta no entregó la llave de acceso. Vuelva a intentarlo.');
-        $c->fill(['token' => $token, 'waba_id' => $wabaId, 'phone_number_id' => $phoneId, 'business_id' => $businessId, 'metodo' => 'meta',
+        $c->fill(['token' => $token, 'waba_id' => $wabaId, 'business_id' => $businessId, 'metodo' => 'meta', 'coexistencia' => $coexistencia,
+            'contactos_sync_en' => null, 'historial_sync_en' => null, 'historial_progreso' => null, 'historial_estado' => null,
             'token_vence' => isset($r['expires_in']) ? now()->addSeconds((int) $r['expires_in']) : null])->save();
+        // En coexistencia Meta solo entrega la cuenta: el número se busca en ella.
+        $c->update(['phone_number_id' => $phoneId ?: $this->buscarNumero($wabaId, $coexistencia)]);
 
         $this->suscribirApp();
-        $this->registrarNumero();
-        $this->terminar('meta');
+        if (!$coexistencia) {
+            $this->registrarNumero(); // en coexistencia el número ya está registrado en la app del celular
+        }
+        $this->terminar($coexistencia ? 'coexistencia' : 'meta');
+        if ($coexistencia) {
+            $this->sincronizarCelular();
+        }
+    }
+
+    /** El número de la cuenta (en coexistencia, el que sigue en la app WhatsApp Business). */
+    private function buscarNumero(string $wabaId, bool $coexistencia): string
+    {
+        $lista = $this->api->get($wabaId.'/phone_numbers', ['fields' => 'id,display_phone_number,verified_name,is_on_biz_app,platform_type'])['data'] ?? [];
+        if (!$lista) {
+            throw new RuntimeException('La cuenta de WhatsApp Business no tiene números. Vuelva a intentarlo.');
+        }
+        $elegido = $coexistencia ? (collect($lista)->firstWhere('is_on_biz_app', true) ?? $lista[0]) : $lista[0];
+
+        return (string) $elegido['id'];
+    }
+
+    /**
+     * Pide a Meta los contactos y el historial de chats de la app del celular.
+     * Llegan después por el webhook. Meta lo permite una sola vez y dentro de las 24 h siguientes a vincular.
+     */
+    public function sincronizarCelular(): array
+    {
+        $c = $this->cuenta();
+        $hecho = [];
+        foreach (['smb_app_state_sync' => 'contactos_sync_en', 'history' => 'historial_sync_en'] as $tipo => $campo) {
+            if ($c->$campo) {
+                continue;
+            }
+            try {
+                $this->api->post($c->phone_number_id.'/smb_app_data', ['messaging_product' => 'whatsapp', 'sync_type' => $tipo]);
+                $c->update([$campo => now()] + ($tipo === 'history' ? ['historial_estado' => 'Esperando que acepte compartir el historial en el celular…'] : []));
+                $hecho[] = $tipo;
+            } catch (ErrorMeta $e) {
+                $c->update(['ultimo_error' => ($tipo === 'history' ? 'Historial: ' : 'Contactos: ').$e->getMessage()]);
+            }
+        }
+
+        return $hecho;
     }
 
     /** Conexión manual: ID del número, ID de la cuenta y una llave permanente de «usuario del sistema». */
@@ -159,7 +203,8 @@ class Conexion
     {
         $c = $this->cuenta();
         Actividad::registrar('whatsapp_desvincular', (string) ($c->numero ?: $c->phone_number_id));
-        $c->fill(['token' => null, 'token_vence' => null, 'waba_id' => null, 'phone_number_id' => null, 'business_id' => null, 'numero' => null,
+        $c->fill(['coexistencia' => false, 'contactos_sync_en' => null, 'historial_sync_en' => null, 'historial_progreso' => null, 'historial_estado' => null,
+            'token' => null, 'token_vence' => null, 'waba_id' => null, 'phone_number_id' => null, 'business_id' => null, 'numero' => null,
             'nombre_verificado' => null, 'calidad' => null, 'limite_mensajes' => null, 'metodo' => null, 'conectado_en' => null, 'ultimo_error' => null])->save();
     }
 }

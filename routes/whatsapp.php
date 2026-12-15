@@ -33,6 +33,7 @@ Route::prefix('whatsapp')->name('whatsapp.')->middleware('rol:admin')->group(fun
     Route::post('conexion/manual', [C::class, 'manual'])->name('conexion.manual');
     Route::post('conexion/refrescar', [C::class, 'refrescar'])->name('conexion.refrescar');
     Route::post('conexion/webhook', [C::class, 'webhook'])->name('conexion.webhook');
+    Route::post('conexion/sincronizar', [C::class, 'sincronizar'])->name('conexion.sincronizar');
     Route::post('conexion/probar', [C::class, 'probar'])->name('conexion.probar')->middleware('throttle:10,1');
     Route::post('conexion/limite', [C::class, 'limite'])->name('conexion.limite');
     Route::post('conexion/desconectar', [C::class, 'desconectar'])->name('conexion.desconectar');

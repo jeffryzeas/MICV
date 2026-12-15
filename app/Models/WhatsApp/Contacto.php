@@ -39,7 +39,7 @@ class Contacto extends Model
 
     public function nombre(): string
     {
-        return $this->cliente?->nombreCompleto() ?: ($this->nombre_perfil ?: '+'.$this->wa_id);
+        return $this->cliente?->nombreCompleto() ?: ($this->nombre_celular ?: ($this->nombre_perfil ?: '+'.$this->wa_id));
     }
 
     public function numeroBonito(): string

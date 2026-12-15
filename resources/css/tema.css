@@ -1196,3 +1196,8 @@ html.pos-terminal #appMain{padding:12px!important}
  }
  @media (min-width: 768px){ .wab-solo-movil{display:none;} }
 }
+@layer components{
+ .wab-opcion{@apply flex cursor-pointer items-start gap-3 rounded-xl border border-gray-200 p-3 text-sm transition hover:border-azul-800/40 has-[:checked]:border-azul-800 has-[:checked]:bg-azul-800/5;}
+ .wab-opcion input{@apply mt-1 accent-azul-800;}
+ .wab-opcion small{@apply mt-1 block text-xs text-gray-500;}
+}

@@ -11,7 +11,7 @@
         <section class="wab-hero ok">
             <div class="wab-hero-ic"><x-icono name="circle-check" class="size-8"/></div>
             <div class="min-w-0 flex-1">
-                <p class="wab-hero-sub">WhatsApp vinculado con la API oficial de Meta{{ $cuenta->metodo === 'meta' ? ' (registro integrado)' : '' }}</p>
+                <p class="wab-hero-sub">WhatsApp vinculado con la API oficial de Meta{{ $cuenta->coexistencia ? ' · coexistencia con su celular' : ($cuenta->metodo === 'meta' ? ' (registro integrado)' : '') }}</p>
                 <h2 class="wab-hero-num">{{ $cuenta->numero ?: $cuenta->phone_number_id }}</h2>
                 <p class="wab-hero-sub">{{ $cuenta->nombre_verificado ?: 'Nombre visible pendiente' }} · desde {{ $cuenta->conectado_en?->format('d/m/Y') }}</p>
             </div>
@@ -30,6 +30,31 @@
 
         @if($cuenta->ultimo_error)
             <div class="mb-4 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"><x-icono name="circle-alert" class="size-5 shrink-0"/><span>{{ $cuenta->ultimo_error }}</span></div>
+        @endif
+
+        @if($cuenta->coexistencia)
+            <x-ui.panel title="Coexistencia con su celular" icon="smartphone" description="El número sigue funcionando en la app WhatsApp Business de su celular y también aquí. Lo que escriba desde el celular aparece en las conversaciones del sistema." class="mb-4">
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <div class="wab-kpi"><small>Contactos del celular</small><strong>{{ $cuenta->contactos_sync_en ? 'Pedidos '.$cuenta->contactos_sync_en->diffForHumans() : 'Sin traer' }}</strong><span>Se usa el nombre con que los guardó</span></div>
+                    <div class="wab-kpi"><small>Historial de chats</small>
+                        <strong>{{ $cuenta->historial_estado ?: ($cuenta->historial_sync_en ? 'Pedido' : 'Sin traer') }}</strong>
+                        @if($cuenta->historial_progreso !== null)<span class="mt-2 block h-2 overflow-hidden rounded-full bg-gray-100"><span class="block h-full rounded-full bg-emerald-500" style="width: {{ $cuenta->historial_progreso }}%"></span></span>@endif
+                        <span>En el celular, WhatsApp Business le pregunta si quiere compartirlo</span></div>
+                </div>
+                @if($cuenta->puedeSincronizar())
+                    <form method="POST" action="{{ route('whatsapp.conexion.sincronizar') }}" class="mt-3">@csrf<button class="btn btn-pri"><x-icono name="refresh-cw" class="size-4"/>Traer contactos e historial del celular</button>
+                        <small class="ml-2 text-gray-500">Meta lo permite una vez, hasta {{ $cuenta->conectado_en->copy()->addDay()->format('d/m h:i a') }}.</small></form>
+                @endif
+                <details class="wab-ayuda mt-3">
+                    <summary>Qué tener en cuenta</summary>
+                    <ul class="mt-2 list-disc space-y-1 pl-5">
+                        <li>Abra WhatsApp Business en el celular al menos <b>cada 14 días</b>: si no, Meta desconecta el número del sistema.</li>
+                        <li>Lo que manda desde el celular sigue siendo <b>gratis</b>; lo que sale del sistema sigue las tarifas de Meta.</li>
+                        <li>Con la conexión activa no funcionan: mensajes temporales, ver una vez, ubicación en tiempo real, listas de difusión (quedan de solo lectura), llamadas desde la app y grupos en el sistema.</li>
+                        <li>No desinstale WhatsApp Business del celular: eso desconecta la cuenta.</li>
+                    </ul>
+                </details>
+            </x-ui.panel>
         @endif
 
         <div class="grid gap-4 lg:grid-cols-2">
@@ -109,7 +134,15 @@
                 <div class="wab-paso-num">2</div>
                 <div class="min-w-0 flex-1">
                     <h3>Vincular con Meta</h3>
-                    <p class="text-sm text-gray-600">Se abre la ventana oficial de Meta: inicia sesión, elige o crea su cuenta de WhatsApp Business, verifica el número con un código y vuelve aquí ya vinculado.</p>
+                    <div class="mt-2 grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Tipo de vinculación">
+                        <label class="wab-opcion"><input type="radio" name="waModo" value="coexistencia" checked>
+                            <span><b>Ya uso WhatsApp Business en mi celular</b> <span class="wab-badge ok">Recomendado</span>
+                            <small>Coexistencia: el número sigue en el celular y también en el sistema. Meta le pedirá confirmar desde la app WhatsApp Business del celular.</small></span></label>
+                        <label class="wab-opcion"><input type="radio" name="waModo" value="nuevo">
+                            <span><b>Usar un número nuevo</b>
+                            <small>Un número que no esté en ninguna app de WhatsApp. Se verifica con un código por SMS o llamada.</small></span></label>
+                    </div>
+                    <p class="mt-2 text-xs text-gray-500">Para la coexistencia, el celular necesita la <b>app WhatsApp Business</b> (no la de WhatsApp normal) actualizada.</p>
                     @unless($publico)<p class="mt-2 text-sm text-amber-700">Meta solo permite esto desde una dirección con <b>https</b>. Úselo en el sistema publicado ({{ config('app.url') }}).</p>@endunless
                     <button type="button" id="waVincular" class="wab-boton-meta mt-3" @disabled(!$appLista)>
                         <svg viewBox="0 0 24 24" class="size-5" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.64 15.03L2 22l5.1-1.33A10 10 0 1 0 12 2Zm5.2 14.06c-.22.62-1.28 1.2-1.77 1.25-.47.05-.9.22-3.06-.64-2.58-1.02-4.22-3.65-4.35-3.82-.13-.17-1.04-1.38-1.04-2.64 0-1.25.66-1.87.9-2.13.22-.25.5-.31.66-.31h.47c.15 0 .36-.06.56.43.22.5.73 1.74.79 1.87.06.13.1.28.02.45-.08.17-.13.28-.25.43l-.37.44c-.13.13-.26.27-.11.52.15.26.66 1.09 1.42 1.76.98.87 1.8 1.14 2.06 1.27.25.13.4.11.55-.06.15-.17.64-.74.81-1 .17-.25.34-.21.57-.13.23.09 1.47.7 1.72.82.25.13.42.19.48.3.06.1.06.62-.16 1.22Z"/></svg>
@@ -154,6 +187,7 @@
     const boton = document.getElementById('waVincular'), estado = document.getElementById('waVincularEstado');
     const cfg = {!! json_encode($cfgMeta, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES) !!};
     let sesion = null, codigo = null, enviado = false;
+    const coexistencia = () => document.querySelector('input[name=waModo]:checked')?.value === 'coexistencia';
     const decir = (t, error) => { estado.textContent = t; estado.className = 'mt-2 text-sm ' + (error ? 'text-red-600' : 'text-gray-600'); };
 
     window.fbAsyncInit = () => FB.init({ appId: cfg.app, autoLogAppEvents: true, xfbml: false, version: cfg.version });
@@ -167,19 +201,19 @@
         if (!String(e.origin).endsWith('facebook.com')) return;
         let d; try { d = JSON.parse(e.data); } catch { return; }
         if (d.type !== 'WA_EMBEDDED_SIGNUP') return;
-        if (String(d.event).startsWith('FINISH')) { sesion = d.data || {}; terminar(); }
+        if (String(d.event).startsWith('FINISH')) { sesion = Object.assign({}, d.data || {}, { coexistencia: d.event === 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING' || coexistencia() }); terminar(); }
         else if (d.event === 'CANCEL') decir(d.data?.error_message ? 'Meta: ' + d.data.error_message + (d.data.error_code ? ' (código ' + d.data.error_code + ')' : '') : 'Se cerró la ventana sin terminar (paso: ' + (d.data?.current_step || '?') + ').', true);
     });
 
     async function terminar() {
-        if (enviado || !codigo || !sesion?.waba_id || !sesion?.phone_number_id) return;
+        if (enviado || !codigo || !sesion?.waba_id || (!sesion.phone_number_id && !sesion.coexistencia)) return;
         enviado = true;
         decir('Terminando la vinculación con Meta…');
         try {
-            const r = await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }, body: JSON.stringify({ code: codigo, waba_id: sesion.waba_id, phone_number_id: sesion.phone_number_id, business_id: sesion.business_id || null }) });
+            const r = await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }, body: JSON.stringify({ code: codigo, waba_id: sesion.waba_id, phone_number_id: sesion.phone_number_id || null, business_id: sesion.business_id || null, coexistencia: !!sesion.coexistencia }) });
             const j = await r.json().catch(() => ({}));
             if (!r.ok) throw new Error(j.message || 'No se pudo completar.');
-            decir('¡Listo! ' + (j.numero || '') + ' quedó vinculado.');
+            decir('¡Listo! ' + (j.numero || '') + ' quedó vinculado.' + (sesion.coexistencia ? ' Ahora acepte en el celular compartir el historial de chats.' : ''));
             location.reload();
         } catch (err) { enviado = false; decir(err.message, true); }
     }
@@ -195,7 +229,8 @@
                 // Si el aviso con los ID se demora, se espera un poco (el código dura 30 segundos).
                 setTimeout(() => { if (!enviado) decir('Meta no envió el número elegido. Si la ventana mostró un error, vuelva a intentarlo.', true); }, 12000);
             } else if (!sesion) decir('No se completó el inicio de sesión con Meta.', true);
-        }, { config_id: cfg.config, response_type: 'code', override_default_response_type: true, extras: { setup: {}, sessionInfoVersion: '3' } });
+        }, { config_id: cfg.config, response_type: 'code', override_default_response_type: true,
+            extras: Object.assign({ setup: {}, sessionInfoVersion: '3' }, coexistencia() ? { featureType: 'whatsapp_business_app_onboarding' } : {}) });
     });
 })();
 </script>

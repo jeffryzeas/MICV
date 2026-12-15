@@ -44,6 +44,10 @@ class Webhook
                     'message_template_status_update' => $this->plantilla($v),
                     'phone_number_quality_update' => $cuenta->update(array_filter(['calidad' => $v['event'] ?? null, 'limite_mensajes' => $v['current_limit'] ?? null])),
                     'account_update' => $this->cuenta($v, $cuenta),
+                    // Coexistencia (la app WhatsApp Business del celular sigue funcionando):
+                    'smb_message_echoes' => $this->ecos($v, $cuenta),
+                    'smb_app_state_sync' => $this->contactosCelular($v),
+                    'history' => $this->historial($v, $cuenta),
                     default => null,
                 };
             }
@@ -120,6 +124,107 @@ class Webhook
             'reaction' => ['Reaccionó '.($m['reaction']['emoji'] ?? ''), ['a' => $m['reaction']['message_id'] ?? null]],
             default => ['(Tipo de mensaje que WhatsApp no comparte con la API)', []],
         };
+    }
+
+    /** Mensajes que usted mandó desde el celular: aparecen también en el sistema. */
+    private function ecos(array $v, Cuenta $cuenta): void
+    {
+        if (!$this->esMiNumero($v, $cuenta)) {
+            return;
+        }
+        foreach ($v['message_echoes'] ?? [] as $m) {
+            $para = preg_replace('/\D/', '', (string) ($m['to'] ?? ''));
+            if ($para !== '') {
+                $this->guardarSuelto($m, $para, 'out', 'enviado', ['desde_celular' => true]);
+            }
+        }
+    }
+
+    /** Contactos guardados en el celular: se usa el nombre con que usted los guardó. */
+    private function contactosCelular(array $v): void
+    {
+        foreach ($v['state_sync'] ?? [] as $x) {
+            if (($x['type'] ?? '') !== 'contact' || empty($x['contact']['phone_number'])) {
+                continue;
+            }
+            $wa = preg_replace('/\D/', '', (string) $x['contact']['phone_number']);
+            if (strlen($wa) < 8) {
+                continue;
+            }
+            $k = Contacto::firstOrCreate(['wa_id' => $wa]);
+            $nombre = trim((string) ($x['contact']['full_name'] ?? $x['contact']['first_name'] ?? ''));
+            $k->nombre_celular = ($x['action'] ?? 'add') === 'remove' ? null : ($nombre !== '' ? mb_substr($nombre, 0, 150) : $k->nombre_celular);
+            if (!$k->cliente_id && ($c = Mensajeria::clientePorWaId($wa))) {
+                $k->cliente_id = $c->id;
+            }
+            $k->save();
+        }
+    }
+
+    /** Historial de chats del celular (llega por partes después de que usted acepta compartirlo). */
+    private function historial(array $v, Cuenta $cuenta): void
+    {
+        if (!$this->esMiNumero($v, $cuenta)) {
+            return;
+        }
+        $yo = $cuenta->numeroDigitos() ?: preg_replace('/\D/', '', (string) ($v['metadata']['display_phone_number'] ?? ''));
+        foreach ($v['history'] ?? [] as $h) {
+            if (!empty($h['errors'])) {
+                $cuenta->update(['historial_estado' => ((int) ($h['errors'][0]['code'] ?? 0)) === 2593109
+                    ? 'En el celular se eligió no compartir el historial de chats.'
+                    : 'Meta no pudo traer el historial: '.mb_substr((string) ($h['errors'][0]['title'] ?? ''), 0, 150)]);
+
+                continue;
+            }
+            foreach ($h['threads'] ?? [] as $hilo) {
+                $otro = preg_replace('/\D/', '', (string) ($hilo['id'] ?? ''));
+                foreach ($hilo['messages'] ?? [] as $m) {
+                    $de = preg_replace('/\D/', '', (string) ($m['from'] ?? ''));
+                    $mio = $de !== '' && $de === $yo;
+                    $con = $mio ? (preg_replace('/\D/', '', (string) ($m['to'] ?? '')) ?: $otro) : ($de ?: $otro);
+                    if ($con === '' || $con === $yo) {
+                        continue;
+                    }
+                    $st = strtolower((string) ($m['history_context']['status'] ?? ''));
+                    $estado = $mio ? (['read' => 'leido', 'played' => 'leido', 'delivered' => 'entregado', 'error' => 'fallido'][$st] ?? 'enviado') : 'recibido';
+                    $this->guardarSuelto($m, $con, $mio ? 'out' : 'in', $estado, ['historial' => true]);
+                }
+            }
+            $progreso = $h['metadata']['progress'] ?? null;
+            if ($progreso !== null) {
+                $cuenta->update(['historial_progreso' => min(100, (int) $progreso), 'historial_estado' => (int) $progreso >= 100 ? 'Historial completo.' : 'Trayendo el historial del celular…']);
+            }
+        }
+    }
+
+    /** Guarda un mensaje del celular o del historial (sin contar como no leído ni abrir las 24 h). */
+    private function guardarSuelto(array $m, string $wa, string $direccion, string $estado, array $extra): void
+    {
+        $wamid = (string) ($m['id'] ?? '');
+        if ($wamid === '' || Mensaje::where('wamid', $wamid)->exists()) {
+            return;
+        }
+        $k = Contacto::firstOrCreate(['wa_id' => $wa]);
+        if (!$k->cliente_id && ($c = Mensajeria::clientePorWaId($wa))) {
+            $k->update(['cliente_id' => $c->id]);
+        }
+        $tipo = (string) ($m['type'] ?? 'unsupported');
+        [$cuerpo, $datos] = $this->contenido($m, $tipo);
+        $cuando = isset($m['timestamp']) ? Carbon::createFromTimestamp((int) $m['timestamp']) : now();
+        Mensaje::create([
+            'contacto_id' => $k->id, 'direccion' => $direccion, 'tipo' => $tipo, 'cuerpo' => $cuerpo, 'datos' => ($datos + $extra) ?: null,
+            'wamid' => $wamid, 'estado' => $estado, 'enviado_en' => $cuando,
+        ]);
+        if (!$k->ultimo_mensaje_en || $cuando->gt($k->ultimo_mensaje_en)) {
+            $k->update(['ultimo_mensaje_en' => $cuando]);
+        }
+    }
+
+    private function esMiNumero(array $v, Cuenta $cuenta): bool
+    {
+        $phone = $v['metadata']['phone_number_id'] ?? null;
+
+        return !$phone || !$cuenta->phone_number_id || $phone === $cuenta->phone_number_id;
     }
 
     private function estado(array $s): void
