@@ -207,6 +207,7 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
         require __DIR__.'/telegram-cv.php';
         require __DIR__.'/pdf.php';
         require __DIR__.'/nasa.php';
+        require __DIR__.'/whatsapp.php';
         require __DIR__.'/driver.php';
 
         Route::get('municipios-nicaragua',[\App\Http\Controllers\MunicipioNicaraguaController::class,'index'])->name('municipios.index')->middleware('rol:admin');
@@ -1007,3 +1008,9 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
             });
     },
 );
+
+// Webhook de WhatsApp (Meta): público, sin sesión ni CSRF; se valida con la firma de Meta.
+Route::get('webhooks/whatsapp', [\App\Http\Controllers\WhatsApp\WebhookController::class, 'verificar'])->name('webhooks.whatsapp')
+    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class, \Illuminate\Routing\Middleware\ThrottleRequests::class.':global']);
+Route::post('webhooks/whatsapp', [\App\Http\Controllers\WhatsApp\WebhookController::class, 'recibir'])->name('webhooks.whatsapp.recibir')
+    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class, \Illuminate\Routing\Middleware\ThrottleRequests::class.':global']);

@@ -1,0 +1,337 @@
+<?php
+
+namespace App\Services\WhatsApp;
+
+use App\Models\Cliente;
+use App\Models\Configuracion;
+use App\Models\User;
+use App\Models\WhatsApp\Contacto;
+use App\Models\WhatsApp\Cuenta;
+use App\Models\WhatsApp\Mensaje;
+use App\Models\WhatsApp\Plantilla;
+use App\Services\PostulacionPdf;
+use App\Services\CvDatos;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use RuntimeException;
+
+/** Envío de mensajes: texto, plantillas, archivos y el CV del cliente; ahora o programados. */
+class Mensajeria
+{
+    public const VARIABLES = [
+        'primer_nombre' => 'Primer nombre del cliente',
+        'nombre_completo' => 'Nombre completo del cliente',
+        'profesion' => 'Profesión del cliente',
+        'correo' => 'Correo del cliente',
+        'negocio' => 'Nombre del negocio',
+        'fecha' => 'Fecha de hoy',
+        'libre' => 'Lo escribo al enviar',
+    ];
+
+    public const TIPOS_ARCHIVO = [
+        'application/pdf' => 'document', 'image/jpeg' => 'image', 'image/png' => 'image', 'image/webp' => 'image',
+        'application/msword' => 'document', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'document',
+        'application/vnd.ms-excel' => 'document', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'document',
+        'text/plain' => 'document', 'audio/mpeg' => 'audio', 'audio/ogg' => 'audio', 'audio/mp4' => 'audio', 'video/mp4' => 'video',
+    ];
+
+    public function __construct(private Api $api)
+    {
+    }
+
+    // ───────────── Contactos
+
+    /** «+505» y «8765 4321» → «50587654321». */
+    public static function waId(?string $codigo, ?string $numero): ?string
+    {
+        $n = preg_replace('/\D/', '', (string) $numero);
+        if ($n === '') {
+            return null;
+        }
+        $c = preg_replace('/\D/', '', (string) $codigo);
+        if (strlen($n) <= 8 && $c !== '') {
+            $n = $c.$n; // número local: se le pone el código del país
+        }
+
+        return strlen($n) >= 8 && strlen($n) <= 15 ? $n : null;
+    }
+
+    public function contactoDeCliente(Cliente $c): Contacto
+    {
+        $wa = self::waId($c->telefono_codigo_pais ?: '+505', $c->telefono);
+        if (!$wa) {
+            throw new RuntimeException('El cliente no tiene un teléfono válido.');
+        }
+        $k = Contacto::firstOrCreate(['wa_id' => $wa]);
+        if ($k->cliente_id !== $c->id) {
+            $k->update(['cliente_id' => $c->id]);
+        }
+
+        return $k;
+    }
+
+    public function contactoDeNumero(string $numero, string $codigo = '+505'): Contacto
+    {
+        $wa = self::waId(str_starts_with(trim($numero), '+') ? '' : $codigo, $numero);
+        if (!$wa) {
+            throw new RuntimeException('Escriba un número válido con código de país.');
+        }
+        $k = Contacto::firstOrCreate(['wa_id' => $wa]);
+        if (!$k->cliente_id && ($c = self::clientePorWaId($wa))) {
+            $k->update(['cliente_id' => $c->id]);
+        }
+
+        return $k;
+    }
+
+    /** Busca al cliente dueño de un número de WhatsApp. */
+    public static function clientePorWaId(string $wa): ?Cliente
+    {
+        if (!preg_match('/^(\d{1,3}?)(\d{8})$/', $wa, $m)) {
+            return null;
+        }
+        $local = $m[2];
+        $variantes = [$local, substr($local, 0, 4).' '.substr($local, 4), substr($local, 0, 4).'-'.substr($local, 4)];
+
+        return Cliente::whereIn('telefono', $variantes)->where(fn ($q) => $q->where('telefono_codigo_pais', '+'.$m[1])->orWhereNull('telefono_codigo_pais'))->orderByDesc('id')->first();
+    }
+
+    // ───────────── Plantillas: valores de las variables
+
+    public function valor(string $campo, ?Cliente $c): string
+    {
+        return match ($campo) {
+            'primer_nombre' => (string) ($c?->primer_nombre ?? ''),
+            'nombre_completo' => (string) ($c?->nombreCompleto() ?? ''),
+            'profesion' => (string) ($c?->profesion ?? ''),
+            'correo' => (string) ($c?->correo ?? ''),
+            'negocio' => (string) (Configuracion::actual()->nombre_negocio ?: config('app.name')),
+            'fecha' => now()->locale('es')->isoFormat('D [de] MMMM [de] YYYY'),
+            default => '',
+        };
+    }
+
+    /** Valores finales de cada variable: los automáticos salen del cliente; los «libres», de lo escrito. */
+    public function valores(Plantilla $p, ?Cliente $c, array $escritos): array
+    {
+        $out = [];
+        for ($i = 1; $i <= $p->cantidadVariables(); $i++) {
+            $campo = $p->variables[$i] ?? 'libre';
+            $v = trim((string) ($escritos[$i] ?? ''));
+            if ($v === '' && $campo !== 'libre') {
+                $v = $this->valor($campo, $c);
+            }
+            if ($v === '') {
+                throw new RuntimeException("Falta el dato {{{$i}}} de la plantilla.");
+            }
+            // WhatsApp no acepta saltos de línea ni más de 4 espacios seguidos dentro de una variable.
+            $out[$i] = mb_substr(preg_replace('/\s{2,}|\R/u', ' ', $v), 0, 1000);
+        }
+
+        return $out;
+    }
+
+    public static function texto(Plantilla $p, array $valores): string
+    {
+        $t = preg_replace_callback('/\{\{(\d+)\}\}/', fn ($m) => $valores[(int) $m[1]] ?? $m[0], $p->cuerpo);
+
+        return trim(($p->encabezado === 'TEXT' && $p->encabezado_texto ? '*'.$p->encabezado_texto."*\n" : '').$t.($p->pie ? "\n_".$p->pie.'_' : ''));
+    }
+
+    // ───────────── Crear mensajes
+
+    private function nuevo(Contacto $k, User $u, array $datos, ?\DateTimeInterface $cuando): Mensaje
+    {
+        $programado = $cuando && $cuando > now()->addSeconds(30);
+
+        return Mensaje::create($datos + [
+            'contacto_id' => $k->id, 'user_id' => $u->id, 'direccion' => 'out',
+            'estado' => $programado ? 'programado' : 'pendiente', 'programado_para' => $programado ? $cuando : null,
+        ]);
+    }
+
+    public function enviarTexto(Contacto $k, string $texto, User $u, ?\DateTimeInterface $cuando = null, ?string $respondeA = null): Mensaje
+    {
+        $texto = trim($texto);
+        if ($texto === '' || mb_strlen($texto) > 4096) {
+            throw new RuntimeException('El mensaje debe tener entre 1 y 4096 letras.');
+        }
+        $m = $this->nuevo($k, $u, ['tipo' => 'text', 'cuerpo' => $texto, 'datos' => $respondeA ? ['responde_a' => $respondeA] : null], $cuando);
+
+        return $m->estado === 'pendiente' ? $this->despachar($m) : $m;
+    }
+
+    public function enviarPlantilla(Contacto $k, Plantilla $p, array $escritos, User $u, ?\DateTimeInterface $cuando = null, ?array $archivo = null): Mensaje
+    {
+        if (!$p->aprobada()) {
+            throw new RuntimeException('La plantilla «'.$p->nombre.'» todavía no está aprobada por Meta.');
+        }
+        if (in_array($p->encabezado, ['DOCUMENT', 'IMAGE'], true) && !$archivo) {
+            throw new RuntimeException('Esta plantilla lleva un archivo en el encabezado: adjunte uno o envíe el CV.');
+        }
+        $valores = $this->valores($p, $k->cliente, $escritos);
+        $m = $this->nuevo($k, $u, ['tipo' => 'template', 'plantilla_id' => $p->id, 'cuerpo' => self::texto($p, $valores), 'datos' => ['valores' => $valores]] + ($archivo ?? []), $cuando);
+
+        return $m->estado === 'pendiente' ? $this->despachar($m) : $m;
+    }
+
+    /** Guarda el archivo y devuelve los campos del mensaje. */
+    public function guardarArchivo(UploadedFile|string $f, ?string $nombre = null, ?string $mime = null): array
+    {
+        $ruta = 'whatsapp/'.now()->format('Y/m').'/'.Str::random(32);
+        if ($f instanceof UploadedFile) {
+            $mime = $f->getMimeType();
+            $nombre = $nombre ?: $f->getClientOriginalName();
+            Storage::disk('local')->put($ruta, file_get_contents($f->getRealPath()));
+        } else {
+            Storage::disk('local')->put($ruta, $f);
+        }
+        if (!isset(self::TIPOS_ARCHIVO[$mime])) {
+            Storage::disk('local')->delete($ruta);
+            throw new RuntimeException('Ese tipo de archivo no se puede enviar por WhatsApp.');
+        }
+        $nombre = mb_substr(preg_replace('/[^\p{L}\p{N} ._()\-]/u', '', (string) $nombre) ?: 'archivo', 0, 200);
+
+        return ['archivo' => $ruta, 'archivo_nombre' => $nombre, 'archivo_mime' => $mime];
+    }
+
+    public function enviarArchivo(Contacto $k, array $archivo, ?string $leyenda, User $u, ?\DateTimeInterface $cuando = null): Mensaje
+    {
+        $tipo = self::TIPOS_ARCHIVO[$archivo['archivo_mime']] ?? 'document';
+        $m = $this->nuevo($k, $u, ['tipo' => $tipo, 'cuerpo' => $leyenda ? mb_substr(trim($leyenda), 0, 1024) : null] + $archivo, $cuando);
+
+        return $m->estado === 'pendiente' ? $this->despachar($m) : $m;
+    }
+
+    /** El CV del cliente en PDF. Con la ventana de 24 h cerrada se manda con una plantilla con documento. */
+    public function enviarCv(Contacto $k, Cliente $c, User $u, array $opciones, ?string $leyenda = null, ?Plantilla $p = null, array $escritos = [], ?\DateTimeInterface $cuando = null): Mensaje
+    {
+        $diseno = array_key_exists($opciones['diseno'] ?? '', CvDatos::DISENOS) ? $opciones['diseno'] : 'pro';
+        $pdf = app(PostulacionPdf::class)->generar($c, $u, ['diseno' => $diseno, 'paleta' => null, 'foto' => $diseno !== 'ats', 'idioma' => ($opciones['idioma'] ?? 'es') === 'en' ? 'en' : 'es']);
+        $archivo = $this->guardarArchivo($pdf, 'CV_'.Str::slug($c->nombreCompleto(), '_').'.pdf', 'application/pdf');
+        if ($p) {
+            if ($p->encabezado !== 'DOCUMENT') {
+                Storage::disk('local')->delete($archivo['archivo']);
+                throw new RuntimeException('Para mandar el CV con plantilla, la plantilla debe llevar un documento en el encabezado.');
+            }
+
+            return $this->enviarPlantilla($k, $p, $escritos, $u, $cuando, $archivo);
+        }
+
+        return $this->enviarArchivo($k, $archivo, $leyenda ?? 'Hola '.$c->primer_nombre.', aquí está su currículum.', $u, $cuando);
+    }
+
+    // ───────────── Enviar a Meta
+
+    public function despachar(Mensaje $m): Mensaje
+    {
+        $m->loadMissing('contacto.cliente', 'plantilla');
+        $k = $m->contacto;
+        try {
+            $cuenta = Cuenta::actual();
+            if (!$cuenta->conectada()) {
+                throw new RuntimeException('WhatsApp no está vinculado.');
+            }
+            if ($k->no_contactar) {
+                throw new RuntimeException('Este contacto pidió no recibir mensajes (escribió «BAJA»).');
+            }
+            if ($m->tipo !== 'template' && !$k->ventanaAbierta()) {
+                throw new RuntimeException(Api::ERRORES[131047]);
+            }
+            if ($m->tipo === 'template' && !$k->ventanaAbierta()) {
+                $this->revisarLimiteDiario($cuenta);
+            }
+            $cuerpo = ['messaging_product' => 'whatsapp', 'recipient_type' => 'individual', 'to' => $k->wa_id] + $this->contenido($m);
+            if (!empty($m->datos['responde_a'])) {
+                $cuerpo['context'] = ['message_id' => $m->datos['responde_a']];
+            }
+            $r = $this->api->post($cuenta->phone_number_id.'/messages', $cuerpo);
+            $m->update(['wamid' => $r['messages'][0]['id'] ?? null, 'estado' => 'enviado', 'enviado_en' => now(), 'error' => null, 'programado_para' => null]);
+            $k->update(['ultimo_mensaje_en' => now()]);
+        } catch (RuntimeException $e) {
+            $m->update(['estado' => 'fallido', 'error' => mb_substr($e->getMessage(), 0, 500)]);
+            $k->update(['ultimo_mensaje_en' => now()]);
+        }
+
+        return $m->refresh();
+    }
+
+    private function revisarLimiteDiario(Cuenta $c): void
+    {
+        $hoy = Mensaje::where('direccion', 'out')->where('tipo', 'template')->whereIn('estado', ['enviado', 'entregado', 'leido'])->where('enviado_en', '>=', today())->count();
+        if ($hoy >= $c->limite_diario) {
+            throw new RuntimeException("Se llegó al tope diario de {$c->limite_diario} plantillas que usted definió. Se puede cambiar en Conexión.");
+        }
+    }
+
+    private function contenido(Mensaje $m): array
+    {
+        $media = fn () => $m->archivo ? $this->api->subirArchivo(Storage::disk('local')->path($m->archivo), $m->archivo_mime, $m->archivo_nombre) : null;
+
+        return match ($m->tipo) {
+            'text' => ['type' => 'text', 'text' => ['preview_url' => (bool) preg_match('~https?://~', (string) $m->cuerpo), 'body' => $m->cuerpo]],
+            'document' => ['type' => 'document', 'document' => array_filter(['id' => $media(), 'filename' => $m->archivo_nombre, 'caption' => $m->cuerpo])],
+            'image', 'video' => ['type' => $m->tipo, $m->tipo => array_filter(['id' => $media(), 'caption' => $m->cuerpo])],
+            'audio' => ['type' => 'audio', 'audio' => ['id' => $media()]],
+            'template' => ['type' => 'template', 'template' => $this->plantillaApi($m, $media)],
+            default => throw new RuntimeException('Tipo de mensaje no admitido.'),
+        };
+    }
+
+    private function plantillaApi(Mensaje $m, \Closure $media): array
+    {
+        $p = $m->plantilla ?? throw new RuntimeException('La plantilla ya no existe.');
+        $componentes = [];
+        if (in_array($p->encabezado, ['DOCUMENT', 'IMAGE'], true)) {
+            $tipo = strtolower($p->encabezado);
+            $componentes[] = ['type' => 'header', 'parameters' => [['type' => $tipo, $tipo => array_filter(['id' => $media(), 'filename' => $tipo === 'document' ? $m->archivo_nombre : null])]]];
+        }
+        $valores = $m->datos['valores'] ?? [];
+        if ($valores) {
+            $componentes[] = ['type' => 'body', 'parameters' => array_values(array_map(fn ($v) => ['type' => 'text', 'text' => $v], $valores))];
+        }
+
+        return array_filter(['name' => $p->nombre, 'language' => ['code' => $p->idioma], 'components' => $componentes ?: null]);
+    }
+
+    /** Envía los programados que ya tocan (lo llama el programador de tareas cada minuto). */
+    public function enviarProgramados(): int
+    {
+        $n = 0;
+        Mensaje::where('estado', 'programado')->where('programado_para', '<=', now())->orderBy('programado_para')->limit(50)->pluck('id')->each(function ($id) use (&$n) {
+            $m = DB::transaction(function () use ($id) {
+                $m = Mensaje::whereKey($id)->lockForUpdate()->first();
+                if (!$m || $m->estado !== 'programado') {
+                    return null;
+                }
+                $m->update(['estado' => 'pendiente']);
+
+                return $m;
+            });
+            if ($m) {
+                $this->despachar($m);
+                $n++;
+            }
+        });
+
+        return $n;
+    }
+
+    /** Marca como leído en el teléfono del cliente (doble check azul) lo último que escribió. */
+    public function marcarLeido(Contacto $k): void
+    {
+        $k->update(['no_leidos' => 0]);
+        $ultimo = $k->mensajes()->where('direccion', 'in')->whereNotNull('wamid')->latest('id')->value('wamid');
+        if (!$ultimo || !Cuenta::actual()->conectada() || Cache::has('wa:leido:'.$ultimo)) {
+            return;
+        }
+        try {
+            $this->api->post(Cuenta::actual()->phone_number_id.'/messages', ['messaging_product' => 'whatsapp', 'status' => 'read', 'message_id' => $ultimo]);
+            Cache::put('wa:leido:'.$ultimo, 1, now()->addDays(2));
+        } catch (RuntimeException) {
+        }
+    }
+}

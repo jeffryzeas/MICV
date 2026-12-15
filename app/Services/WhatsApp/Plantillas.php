@@ -1,0 +1,134 @@
+<?php
+
+namespace App\Services\WhatsApp;
+
+use App\Models\Actividad;
+use App\Models\WhatsApp\Plantilla;
+use Illuminate\Http\UploadedFile;
+use RuntimeException;
+
+/** Plantillas de mensaje: se crean aquí, Meta las revisa y aprueba, y quedan listas para usar. */
+class Plantillas
+{
+    public const IDIOMAS = ['es' => 'Español', 'es_MX' => 'Español (México)', 'es_ES' => 'Español (España)', 'es_AR' => 'Español (Argentina)', 'en_US' => 'Inglés (EE. UU.)', 'en' => 'Inglés'];
+
+    public function __construct(private Api $api)
+    {
+    }
+
+    /** Trae de Meta todas las plantillas con su estado. */
+    public function sincronizar(): int
+    {
+        $waba = $this->api->cuenta()->waba_id ?: throw new RuntimeException('WhatsApp no está vinculado.');
+        $vistas = [];
+        $despues = null;
+        $vueltas = 0;
+        do {
+            $r = $this->api->get($waba.'/message_templates', array_filter(['fields' => 'id,name,language,status,category,components,rejected_reason', 'limit' => 100, 'after' => $despues]));
+            foreach ($r['data'] ?? [] as $t) {
+                $vistas[] = $this->guardar($t)->id;
+            }
+            $despues = $r['paging']['cursors']['after'] ?? null;
+            $hayMas = !empty($r['paging']['next']);
+        } while ($hayMas && $despues && ++$vueltas < 20);
+        // Las que ya no existen en Meta se borran aquí.
+        Plantilla::whereNotNull('meta_id')->whereNotIn('id', $vistas ?: [0])->delete();
+
+        return count($vistas);
+    }
+
+    private function guardar(array $t): Plantilla
+    {
+        $comp = collect($t['components'] ?? []);
+        $head = $comp->firstWhere('type', 'HEADER');
+        $body = $comp->firstWhere('type', 'BODY');
+        $foot = $comp->firstWhere('type', 'FOOTER');
+        $btns = $comp->firstWhere('type', 'BUTTONS');
+        $p = Plantilla::where('meta_id', (string) $t['id'])->first()
+            ?? Plantilla::where('nombre', $t['name'])->where('idioma', $t['language'] ?? 'es')->first()
+            ?? new Plantilla();
+        $p->fill([
+            'meta_id' => (string) $t['id'], 'nombre' => $t['name'], 'idioma' => $t['language'] ?? 'es',
+            'categoria' => $t['category'] ?? 'UTILITY', 'estado' => $t['status'] ?? 'PENDING',
+            'encabezado' => $head['format'] ?? 'NONE', 'encabezado_texto' => $head['text'] ?? null,
+            'cuerpo' => (string) ($body['text'] ?? ''), 'pie' => $foot['text'] ?? null,
+            'botones' => $btns['buttons'] ?? null,
+            'motivo' => ($t['rejected_reason'] ?? 'NONE') !== 'NONE' ? ($t['rejected_reason'] ?? null) : null,
+        ]);
+        $p->variables ??= [];
+        $p->save();
+
+        return $p;
+    }
+
+    /** Crea la plantilla en Meta (queda «En revisión»; Meta suele responder en minutos). */
+    public function crear(array $d, ?UploadedFile $ejemplo = null): Plantilla
+    {
+        $waba = $this->api->cuenta()->waba_id ?: throw new RuntimeException('WhatsApp no está vinculado.');
+        $n = 0;
+        preg_match_all('/\{\{(\d+)\}\}/', $d['cuerpo'], $m);
+        $nums = array_map('intval', $m[1]);
+        if ($nums && (min($nums) !== 1 || count(array_unique($nums)) !== max($nums))) {
+            throw new RuntimeException('Las variables deben ir en orden: {{1}}, {{2}}, {{3}}…');
+        }
+        if (preg_match('/^\s*\{\{\d+\}\}|\{\{\d+\}\}\s*$/u', $d['cuerpo'])) {
+            throw new RuntimeException('Meta no acepta que el mensaje empiece o termine con una variable: agregue texto antes o después.');
+        }
+        $n = $nums ? max($nums) : 0;
+        $componentes = [];
+        $enc = $d['encabezado'] ?? 'NONE';
+        if ($enc === 'TEXT' && !empty($d['encabezado_texto'])) {
+            $componentes[] = ['type' => 'HEADER', 'format' => 'TEXT', 'text' => $d['encabezado_texto']];
+        } elseif (in_array($enc, ['DOCUMENT', 'IMAGE'], true)) {
+            if (!$ejemplo) {
+                throw new RuntimeException('Meta pide un archivo de ejemplo para el encabezado.');
+            }
+            $h = $this->api->subidaReanudable($ejemplo->getRealPath(), $ejemplo->getMimeType(), $ejemplo->getClientOriginalName());
+            $componentes[] = ['type' => 'HEADER', 'format' => $enc, 'example' => ['header_handle' => [$h]]];
+        }
+        $body = ['type' => 'BODY', 'text' => $d['cuerpo']];
+        if ($n) {
+            $ejemplos = [];
+            for ($i = 1; $i <= $n; $i++) {
+                $ejemplos[] = $d['ejemplos'][$i] ?? ('Ejemplo '.$i);
+            }
+            $body['example'] = ['body_text' => [$ejemplos]];
+        }
+        $componentes[] = $body;
+        if (!empty($d['pie'])) {
+            $componentes[] = ['type' => 'FOOTER', 'text' => $d['pie']];
+        }
+        $botones = [];
+        foreach ($d['respuestas'] ?? [] as $b) {
+            if (trim((string) $b) !== '') {
+                $botones[] = ['type' => 'QUICK_REPLY', 'text' => mb_substr(trim($b), 0, 25)];
+            }
+        }
+        if (!empty($d['boton_url_texto']) && !empty($d['boton_url'])) {
+            $botones[] = ['type' => 'URL', 'text' => mb_substr($d['boton_url_texto'], 0, 25), 'url' => $d['boton_url']];
+        }
+        if ($botones) {
+            $componentes[] = ['type' => 'BUTTONS', 'buttons' => $botones];
+        }
+        $r = $this->api->post($waba.'/message_templates', [
+            'name' => $d['nombre'], 'language' => $d['idioma'], 'category' => $d['categoria'], 'components' => $componentes,
+        ]);
+        $p = Plantilla::updateOrCreate(['nombre' => $d['nombre'], 'idioma' => $d['idioma']], [
+            'meta_id' => (string) ($r['id'] ?? ''), 'categoria' => $r['category'] ?? $d['categoria'], 'estado' => $r['status'] ?? 'PENDING',
+            'encabezado' => $enc, 'encabezado_texto' => $enc === 'TEXT' ? ($d['encabezado_texto'] ?? null) : null,
+            'cuerpo' => $d['cuerpo'], 'pie' => $d['pie'] ?? null, 'botones' => $botones ?: null,
+            'variables' => array_filter($d['variables'] ?? [], fn ($v, $k) => $k >= 1 && $k <= $n, ARRAY_FILTER_USE_BOTH), 'motivo' => null,
+        ]);
+        Actividad::registrar('whatsapp_plantilla', $p->nombre);
+
+        return $p;
+    }
+
+    public function borrar(Plantilla $p): void
+    {
+        if ($p->meta_id) {
+            $this->api->delete($this->api->cuenta()->waba_id.'/message_templates', ['name' => $p->nombre, 'hsm_id' => $p->meta_id]);
+        }
+        $p->delete();
+    }
+}

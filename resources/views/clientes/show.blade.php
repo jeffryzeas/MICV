@@ -54,7 +54,11 @@
             </p>
             <div class="ficha-contacto">
                 @if($tel)
-                    <a href="https://wa.me/{{ $codTel }}{{ $tel }}" target="_blank" rel="noopener" class="ficha-chip verde"><x-icono name="message-circle" class="size-4"/>WhatsApp</a>
+                    @if($yo->esAdmin() && \App\Models\WhatsApp\Cuenta::actual()->conectada())
+                        <a href="{{ route('whatsapp.index', ['cliente' => $cliente->id]) }}" class="ficha-chip verde" title="Escribir desde el WhatsApp del negocio"><x-icono name="message-circle" class="size-4"/>WhatsApp</a>
+                    @else
+                        <a href="https://wa.me/{{ $codTel }}{{ $tel }}" target="_blank" rel="noopener" class="ficha-chip verde"><x-icono name="message-circle" class="size-4"/>WhatsApp</a>
+                    @endif
                     <a href="tel:+{{ $codTel }}{{ $tel }}" class="ficha-chip"><x-icono name="phone" class="size-4"/>{{ $cliente->telefono }}</a>
                 @endif
                 @if($cliente->correo)
@@ -71,6 +75,7 @@
         <div class="ficha-acciones">
             @if($puedeEditar)<a href="{{ route('clientes.edit', $cliente) }}" class="btn btn-pri"><x-icono name="pencil" class="size-4"/>Editar</a>@endif
             <a href="#generar-cv" class="btn btn-sec"><x-icono name="file-text" class="size-4"/>Generar CV</a>
+            @if($tel && $yo->esAdmin() && \App\Models\WhatsApp\Cuenta::actual()->conectada())<a href="{{ route('whatsapp.index', ['cliente' => $cliente->id, 'accion' => 'cv']) }}" class="btn btn-sec"><x-icono name="send" class="size-4"/>CV por WhatsApp</a>@endif
             <details class="cli-menu">
                 <summary class="btn btn-sec !grid !size-auto !px-3" aria-label="Más acciones"><x-icono name="ellipsis-vertical" class="size-4"/></summary>
                 <div class="cli-menu-lista" role="menu">

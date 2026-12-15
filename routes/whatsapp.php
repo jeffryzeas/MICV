@@ -1,0 +1,39 @@
+<?php
+
+use App\Http\Controllers\WhatsApp\BandejaController as B;
+use App\Http\Controllers\WhatsApp\ConexionController as C;
+use App\Http\Controllers\WhatsApp\PlantillaController as P;
+use Illuminate\Support\Facades\Route;
+
+// WhatsApp del negocio (API oficial de Meta). Solo el administrador.
+Route::prefix('whatsapp')->name('whatsapp.')->middleware('rol:admin')->group(function () {
+    Route::get('/', [B::class, 'index'])->name('index');
+    Route::get('programados', [B::class, 'programados'])->name('programados');
+
+    Route::middleware('throttle:240,1,micv-wa-')->prefix('api')->name('api.')->group(function () {
+        Route::get('contactos', [B::class, 'contactos'])->name('contactos');
+        Route::post('contactos', [B::class, 'nuevo'])->name('nuevo');
+        Route::get('contactos/{contacto}', [B::class, 'conversacion'])->name('conversacion');
+        Route::post('contactos/{contacto}/enviar', [B::class, 'enviar'])->name('enviar')->middleware('throttle:40,1,micv-wa-enviar-');
+        Route::post('contactos/{contacto}/no-contactar', [B::class, 'noContactar'])->name('no-contactar');
+    });
+    Route::get('mensajes/{mensaje}/archivo', [B::class, 'archivo'])->name('mensajes.archivo');
+    Route::post('mensajes/{mensaje}/cancelar', [B::class, 'cancelar'])->name('mensajes.cancelar');
+    Route::post('mensajes/{mensaje}/reintentar', [B::class, 'reintentar'])->name('mensajes.reintentar');
+
+    Route::get('plantillas', [P::class, 'index'])->name('plantillas');
+    Route::post('plantillas', [P::class, 'store'])->name('plantillas.store');
+    Route::post('plantillas/sincronizar', [P::class, 'sincronizar'])->name('plantillas.sincronizar');
+    Route::post('plantillas/{plantilla}/variables', [P::class, 'variables'])->name('plantillas.variables');
+    Route::delete('plantillas/{plantilla}', [P::class, 'destroy'])->name('plantillas.destroy');
+
+    Route::get('conexion', [C::class, 'index'])->name('conexion');
+    Route::post('conexion/app', [C::class, 'guardarApp'])->name('conexion.app');
+    Route::post('conexion/completar', [C::class, 'completar'])->name('conexion.completar');
+    Route::post('conexion/manual', [C::class, 'manual'])->name('conexion.manual');
+    Route::post('conexion/refrescar', [C::class, 'refrescar'])->name('conexion.refrescar');
+    Route::post('conexion/webhook', [C::class, 'webhook'])->name('conexion.webhook');
+    Route::post('conexion/probar', [C::class, 'probar'])->name('conexion.probar')->middleware('throttle:10,1');
+    Route::post('conexion/limite', [C::class, 'limite'])->name('conexion.limite');
+    Route::post('conexion/desconectar', [C::class, 'desconectar'])->name('conexion.desconectar');
+});
