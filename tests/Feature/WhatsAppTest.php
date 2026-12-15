@@ -275,6 +275,62 @@ class WhatsAppTest extends TestCase
         $this->assertTrue($p->refresh()->aprobada());
     }
 
+    public function test_coexistencia_con_la_app_del_celular(): void
+    {
+        Cuenta::actual()->update(['app_id' => '123456789', 'app_secret' => str_repeat('ab', 16), 'config_id' => '987654321']);
+        Http::fake([
+            'graph.facebook.com/*/oauth/access_token*' => Http::response(['access_token' => 'TOKENNEGOCIO123']),
+            'graph.facebook.com/*/2222222222/phone_numbers*' => Http::response(['data' => [['id' => '3333333333', 'display_phone_number' => '+506 7000 0000', 'is_on_biz_app' => false], ['id' => '1111111111', 'display_phone_number' => '+506 8888 0000', 'is_on_biz_app' => true, 'platform_type' => 'CLOUD_API']]]),
+            'graph.facebook.com/*/2222222222/subscribed_apps' => Http::response(['success' => true]),
+            'graph.facebook.com/*/1111111111/smb_app_data' => Http::response(['success' => true]),
+            'graph.facebook.com/*/1111111111*' => Http::response(['display_phone_number' => '+506 8888 0000', 'verified_name' => 'Mi CV']),
+            'graph.facebook.com/*/debug_token*' => Http::response(['data' => ['expires_at' => 0]]),
+        ]);
+        // Meta solo manda la cuenta (sin el número) al terminar la coexistencia.
+        $this->actingAs($this->admin)->postJson(route('whatsapp.conexion.completar'), ['code' => 'C', 'waba_id' => '2222222222', 'coexistencia' => true])->assertOk();
+        $c = Cuenta::actual();
+        $this->assertTrue($c->coexistencia);
+        $this->assertSame('1111111111', $c->phone_number_id);
+        $this->assertNotNull($c->contactos_sync_en);
+        $this->assertNotNull($c->historial_sync_en);
+        Http::assertNotSent(fn (Peticion $r) => str_ends_with($r->url(), '/register')); // el número ya está en la app
+        Http::assertSent(fn (Peticion $r) => str_ends_with($r->url(), '/smb_app_data') && $r['sync_type'] === 'smb_app_state_sync');
+        Http::assertSent(fn (Peticion $r) => str_ends_with($r->url(), '/smb_app_data') && $r['sync_type'] === 'history');
+        $this->assertFalse($c->puedeSincronizar()); // solo una vez
+        $this->actingAs($this->admin)->get(route('whatsapp.conexion'))->assertOk()->assertSee('Coexistencia con su celular');
+
+        // Contactos del celular.
+        $meta = ['phone_number_id' => '1111111111', 'display_phone_number' => '50688880000'];
+        $this->webhook(['metadata' => $meta, 'state_sync' => [['type' => 'contact', 'contact' => ['full_name' => 'Doña Rosa Tienda', 'phone_number' => '50670001111'], 'action' => 'add']]], 'smb_app_state_sync', str_repeat('ab', 16));
+        $k = Contacto::where('wa_id', '50670001111')->firstOrFail();
+        $this->assertSame('Doña Rosa Tienda', $k->nombre());
+
+        // Lo que usted manda desde el celular.
+        $this->webhook(['metadata' => $meta, 'message_echoes' => [['from' => '50688880000', 'to' => '50670001111', 'id' => 'wamid.ECO', 'timestamp' => (string) time(), 'type' => 'text', 'text' => ['body' => 'Hola Rosa, ya está su CV']]]], 'smb_message_echoes', str_repeat('ab', 16));
+        $eco = Mensaje::where('wamid', 'wamid.ECO')->firstOrFail();
+        $this->assertSame(['out', 'enviado', true], [$eco->direccion, $eco->estado, $eco->datos['desde_celular']]);
+        $this->assertFalse($k->refresh()->ventanaAbierta()); // escribir usted no abre las 24 h
+        $this->assertSame(0, $k->no_leidos);
+
+        // Historial de chats (por partes) y el progreso.
+        $viejo = now()->subMonths(2)->timestamp;
+        $this->webhook(['metadata' => $meta, 'history' => [['metadata' => ['phase' => 0, 'chunk_order' => 1, 'progress' => 55], 'threads' => [['id' => '50670001111', 'messages' => [
+            ['from' => '50670001111', 'id' => 'wamid.H1', 'timestamp' => (string) $viejo, 'type' => 'text', 'text' => ['body' => '¿Cuánto cuesta?'], 'history_context' => ['status' => 'READ']],
+            ['from' => '50688880000', 'to' => '50670001111', 'id' => 'wamid.H2', 'timestamp' => (string) ($viejo + 60), 'type' => 'text', 'text' => ['body' => 'Son 5000'], 'history_context' => ['status' => 'READ']],
+        ]]]]]], 'history', str_repeat('ab', 16));
+        $this->assertSame(['in', 'recibido'], [Mensaje::where('wamid', 'wamid.H1')->value('direccion'), Mensaje::where('wamid', 'wamid.H1')->value('estado')]);
+        $this->assertSame(['out', 'leido'], [Mensaje::where('wamid', 'wamid.H2')->value('direccion'), Mensaje::where('wamid', 'wamid.H2')->value('estado')]);
+        $this->assertSame(55, Cuenta::actual()->historial_progreso);
+        $this->assertSame(0, $k->refresh()->no_leidos);
+        // En la conversación salen en orden de fecha, no de llegada.
+        $j = $this->actingAs($this->admin)->getJson(route('whatsapp.api.conversacion', $k))->json('mensajes');
+        $this->assertSame(['¿Cuánto cuesta?', 'Son 5000', 'Hola Rosa, ya está su CV'], array_column($j, 'texto'));
+        $this->assertSame('celular', $j[2]['origen']);
+
+        $this->webhook(['metadata' => $meta, 'history' => [['errors' => [['code' => 2593109, 'title' => 'History sync is turned off']]]]], 'history', str_repeat('ab', 16));
+        $this->assertStringContainsString('no compartir', Cuenta::actual()->historial_estado);
+    }
+
     public function test_numeros_y_busqueda_de_cliente(): void
     {
         $this->assertSame('50687654321', Mensajeria::waId('+506', '8765-4321'));

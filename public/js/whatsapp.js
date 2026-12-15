@@ -132,6 +132,7 @@
     function burbuja(m) {
         const b = h('div', { class: 'wab-msg ' + (m.yo ? 'yo' : 'ellos') + (m.estado === 'cancelado' ? ' cancelado' : ''), 'data-id': m.id });
         if (m.plantilla) b.append(h('span', { class: 'wab-msg-pl' }, 'Plantilla · ' + m.plantilla));
+        if (m.origen === 'celular') b.append(h('span', { class: 'wab-msg-pl' }, '📱 Enviado desde el celular'));
         if (m.responde_a) {
             const orig = caja.querySelector(`[data-wamid="${CSS.escape(m.responde_a)}"] .wab-msg-txt`);
             b.append(h('span', { class: 'wab-msg-cita' }, orig ? orig.textContent.slice(0, 120) : 'Respuesta a un mensaje'));
@@ -158,12 +159,17 @@
     }
     let ultimoDia = '';
     function agregar(m) {
-        if (vistos.has(m.id)) { const viejo = vistos.get(m.id); const nuevo = burbuja(m); viejo.replaceWith(nuevo); vistos.set(m.id, nuevo); return; }
+        if (vistos.has(m.id)) { const viejo = vistos.get(m.id); const nuevo = burbuja(m); nuevo.dataset.t = viejo.dataset.t; viejo.replaceWith(nuevo); vistos.set(m.id, nuevo); return; }
+        ultimoId = Math.max(ultimoId, m.id);
+        const b = burbuja(m);
+        b.dataset.t = new Date(m.hora).getTime();
+        vistos.set(m.id, b);
+        // El historial del celular puede llegar después con fechas viejas: se ubica en su lugar.
+        const posterior = [...caja.querySelectorAll('.wab-msg')].find(x => +x.dataset.t > +b.dataset.t);
+        if (posterior) { posterior.before(b); return; }
         const d = dia(m.hora);
         if (d !== ultimoDia) { caja.append(h('div', { class: 'wab-dia' }, h('span', {}, d))); ultimoDia = d; }
-        const b = burbuja(m);
-        caja.append(b); vistos.set(m.id, b);
-        ultimoId = Math.max(ultimoId, m.id);
+        caja.append(b);
     }
     function cabecera(c) {
         actual = c;
