@@ -131,6 +131,9 @@
             </div>
             <div class="cli-lote-acc">
                 <button type="button" class="btn btn-sec" data-lote="exportar"><x-icono name="file-spreadsheet" class="size-4"/>Exportar Excel</button>
+                @if($esAdmin && \App\Models\WhatsApp\Cuenta::actual()->conectada())
+                    <button type="button" class="btn btn-sec" data-lote="whatsapp" data-url="{{ route('whatsapp.plantillas') }}"><x-icono name="message-circle" class="size-4"/>Enviar plantilla WhatsApp</button>
+                @endif
                 @if($puedeEditar)
                     <button type="submit" name="accion" value="activar" class="btn btn-sec"><x-icono name="circle-check" class="size-4"/>Activar</button>
                     <button type="submit" name="accion" value="mantenimiento" class="btn btn-sec"><x-icono name="wrench" class="size-4"/>Mantenimiento</button>
@@ -304,6 +307,12 @@
     });
     form.querySelectorAll('[data-lote]').forEach(b => b.addEventListener('click', () => {
         const accion = b.dataset.lote;
+        if (accion === 'whatsapp') {
+            const elegidos = sels.filter(s => s.checked).map(s => s.value);
+            if (todosResultados || elegidos.length > 100) { jzAlerta({ icon: 'info', title: 'Elija hasta 100 clientes de esta página para enviar por WhatsApp.' }); return; }
+            location.href = b.dataset.url + '?clientes=' + elegidos.join(',');
+            return;
+        }
         if (accion === 'exportar') {
             const p = new URLSearchParams();
             form.querySelectorAll('[data-filtro]').forEach(i => p.set(i.name, i.value));

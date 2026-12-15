@@ -224,6 +224,72 @@ class Mensajeria
         return $this->enviarArchivo($k, $archivo, $leyenda ?? 'Hola '.$c->primer_nombre.', aquí está su currículum.', $u, $cuando);
     }
 
+    /**
+     * Una plantilla a varios destinatarios (envío regular, no masivo: hasta 100 por vez).
+     * Los primeros 10 salen de una vez; los demás quedan en cola con unos segundos entre cada uno
+     * y los envía el programador de tareas. Con «CV de cada cliente», el PDF se genera al enviar.
+     *
+     * @param  iterable<Contacto>  $contactos
+     */
+    public function enviarPlantillaVarios(Plantilla $p, iterable $contactos, array $escritos, User $u, ?\DateTimeInterface $cuando = null, ?UploadedFile $archivo = null, ?array $cv = null): array
+    {
+        if (!$p->aprobada()) {
+            throw new RuntimeException('La plantilla «'.$p->nombre.'» todavía no está aprobada por Meta.');
+        }
+        $conArchivo = in_array($p->encabezado, ['DOCUMENT', 'IMAGE'], true);
+        if ($conArchivo && !$archivo && !($cv && $p->encabezado === 'DOCUMENT')) {
+            throw new RuntimeException('Esta plantilla lleva un archivo en el encabezado: adjunte uno o elija «el CV de cada cliente».');
+        }
+        $base = $archivo && $conArchivo ? $this->guardarArchivo($archivo) : null;
+        $r = ['enviados' => 0, 'programados' => 0, 'fallidos' => [], 'saltados' => []];
+        $inicio = $cuando && $cuando > now()->addSeconds(30) ? \Illuminate\Support\Carbon::instance($cuando) : null;
+        $i = 0;
+        try {
+            foreach ($contactos as $k) {
+                $k->loadMissing('cliente');
+                $nombre = $k->nombre();
+                if ($k->no_contactar) {
+                    $r['saltados'][] = [$nombre, 'Pidió no recibir mensajes (BAJA).'];
+                    continue;
+                }
+                if ($cv && !$base && !$k->cliente) {
+                    $r['saltados'][] = [$nombre, 'No es un cliente registrado: no hay CV que adjuntar.'];
+                    continue;
+                }
+                try {
+                    $valores = $this->valores($p, $k->cliente, $escritos);
+                } catch (RuntimeException $e) {
+                    $r['saltados'][] = [$nombre, $e->getMessage().' (no se encontró en su ficha)'];
+                    continue;
+                }
+                $datos = ['valores' => $valores] + ($cv && !$base ? ['cv' => $cv] : []);
+                $copia = [];
+                if ($base) {
+                    $ruta = 'whatsapp/'.now()->format('Y/m').'/'.Str::random(32);
+                    Storage::disk('local')->copy($base['archivo'], $ruta);
+                    $copia = ['archivo' => $ruta] + $base;
+                }
+                // Los primeros 10 salen ya; el resto, en cola cada 3 segundos (o desde la hora elegida).
+                $cuandoEste = $inicio ? $inicio->copy()->addSeconds($i * 3) : ($i < 10 ? null : now()->addSeconds(40 + ($i - 10) * 3));
+                $m = $this->nuevo($k, $u, ['tipo' => 'template', 'plantilla_id' => $p->id, 'cuerpo' => self::texto($p, $valores), 'datos' => $datos] + $copia, $cuandoEste);
+                $i++;
+                if ($m->estado === 'programado') {
+                    $r['programados']++;
+                    continue;
+                }
+                $m = $this->despachar($m);
+                $m->estado === 'fallido' ? $r['fallidos'][] = [$nombre, $m->error] : $r['enviados']++;
+            }
+        } finally {
+            if ($base) {
+                Storage::disk('local')->delete($base['archivo']);
+            }
+        }
+        \App\Models\Actividad::registrar('whatsapp_plantilla_envio', $p->nombre.': '.$r['enviados'].' enviados, '.$r['programados'].' en cola');
+
+        return $r;
+    }
+
     // ───────────── Enviar a Meta
 
     public function despachar(Mensaje $m): Mensaje
@@ -244,6 +310,7 @@ class Mensajeria
             if ($m->tipo === 'template' && !$k->ventanaAbierta()) {
                 $this->revisarLimiteDiario($cuenta);
             }
+            $this->prepararCv($m);
             $cuerpo = ['messaging_product' => 'whatsapp', 'recipient_type' => 'individual', 'to' => $k->wa_id] + $this->contenido($m);
             if (!empty($m->datos['responde_a'])) {
                 $cuerpo['context'] = ['message_id' => $m->datos['responde_a']];
@@ -252,11 +319,26 @@ class Mensajeria
             $m->update(['wamid' => $r['messages'][0]['id'] ?? null, 'estado' => 'enviado', 'enviado_en' => now(), 'error' => null, 'programado_para' => null]);
             $k->update(['ultimo_mensaje_en' => now()]);
         } catch (RuntimeException $e) {
+            $m->wamid = $m->getOriginal('wamid');
             $m->update(['estado' => 'fallido', 'error' => mb_substr($e->getMessage(), 0, 500)]);
             $k->update(['ultimo_mensaje_en' => now()]);
         }
 
         return $m->refresh();
+    }
+
+    /** «CV de cada cliente»: el PDF se genera justo antes de enviar. */
+    private function prepararCv(Mensaje $m): void
+    {
+        $op = $m->datos['cv'] ?? null;
+        if (!$op || $m->archivo) {
+            return;
+        }
+        $c = $m->contacto->cliente ?? throw new RuntimeException('El contacto ya no está vinculado a un cliente.');
+        $u = $m->usuario ?? User::where('rol', 'admin')->first();
+        $diseno = array_key_exists($op['diseno'] ?? '', CvDatos::DISENOS) ? $op['diseno'] : 'pro';
+        $pdf = app(PostulacionPdf::class)->generar($c, $u, ['diseno' => $diseno, 'paleta' => null, 'foto' => $diseno !== 'ats', 'idioma' => ($op['idioma'] ?? 'es') === 'en' ? 'en' : 'es']);
+        $m->update($this->guardarArchivo($pdf, 'CV_'.Str::slug($c->nombreCompleto(), '_').'.pdf', 'application/pdf'));
     }
 
     private function revisarLimiteDiario(Cuenta $c): void

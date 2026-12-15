@@ -25,6 +25,8 @@ Route::prefix('whatsapp')->name('whatsapp.')->middleware('rol:admin')->group(fun
     Route::post('plantillas', [P::class, 'store'])->name('plantillas.store');
     Route::post('plantillas/sincronizar', [P::class, 'sincronizar'])->name('plantillas.sincronizar');
     Route::post('plantillas/{plantilla}/variables', [P::class, 'variables'])->name('plantillas.variables');
+    Route::post('plantillas/{plantilla}/enviar', [P::class, 'enviar'])->name('plantillas.enviar')->middleware('throttle:20,1,micv-wa-pl-');
+    Route::get('api/clientes', [P::class, 'clientes'])->name('api.clientes')->middleware('throttle:240,1,micv-wa-');
     Route::delete('plantillas/{plantilla}', [P::class, 'destroy'])->name('plantillas.destroy');
 
     Route::get('conexion', [C::class, 'index'])->name('conexion');
@@ -33,6 +35,7 @@ Route::prefix('whatsapp')->name('whatsapp.')->middleware('rol:admin')->group(fun
     Route::post('conexion/manual', [C::class, 'manual'])->name('conexion.manual');
     Route::post('conexion/refrescar', [C::class, 'refrescar'])->name('conexion.refrescar');
     Route::post('conexion/webhook', [C::class, 'webhook'])->name('conexion.webhook');
+    Route::post('conexion/sincronizar', [C::class, 'sincronizar'])->name('conexion.sincronizar');
     Route::post('conexion/probar', [C::class, 'probar'])->name('conexion.probar')->middleware('throttle:10,1');
     Route::post('conexion/limite', [C::class, 'limite'])->name('conexion.limite');
     Route::post('conexion/desconectar', [C::class, 'desconectar'])->name('conexion.desconectar');

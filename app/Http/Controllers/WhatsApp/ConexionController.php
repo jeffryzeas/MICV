@@ -60,9 +60,12 @@ class ConexionController extends Controller
     /** Lo llama la ventana de Meta al terminar «Vincular con Meta». */
     public function completar(Request $r, Conexion $x)
     {
-        $d = $r->validate(['code' => 'required|string|max:1000', 'waba_id' => 'required|regex:/^\d{5,25}$/', 'phone_number_id' => 'required|regex:/^\d{5,25}$/', 'business_id' => 'nullable|regex:/^\d{5,25}$/']);
+        $d = $r->validate([
+            'code' => 'required|string|max:1000', 'waba_id' => 'required|regex:/^\d{5,25}$/', 'business_id' => 'nullable|regex:/^\d{5,25}$/',
+            'coexistencia' => 'boolean', 'phone_number_id' => 'nullable|required_unless:coexistencia,true,1|regex:/^\d{5,25}$/',
+        ]);
         try {
-            $x->completarRegistro($d['code'], $d['waba_id'], $d['phone_number_id'], $d['business_id'] ?? null);
+            $x->completarRegistro($d['code'], $d['waba_id'], $d['phone_number_id'] ?? null, $d['business_id'] ?? null, $r->boolean('coexistencia'));
         } catch (RuntimeException $e) {
             Cuenta::actual()->update(['ultimo_error' => $e->getMessage()]);
 
@@ -92,6 +95,17 @@ class ConexionController extends Controller
     public function refrescar(Conexion $x)
     {
         return $this->intentar(fn () => $x->refrescar(), 'Datos actualizados desde Meta.');
+    }
+
+    public function sincronizar(Conexion $x)
+    {
+        $c = Cuenta::actual();
+        if (!$c->puedeSincronizar()) {
+            return back()->with('error', 'Meta solo permite traer los contactos y el historial una vez, en las 24 horas siguientes a vincular.');
+        }
+        $hecho = $x->sincronizarCelular();
+
+        return back()->with($hecho ? 'mensaje' : 'error', $hecho ? 'Pedido enviado: los contactos y chats del celular van llegando en unos minutos.' : (Cuenta::actual()->ultimo_error ?: 'No se pudo pedir la sincronización.'));
     }
 
     public function webhook(Conexion $x)

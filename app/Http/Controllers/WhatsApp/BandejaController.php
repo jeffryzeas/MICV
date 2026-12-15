@@ -84,7 +84,8 @@ class BandejaController extends Controller
             $q->where('id', '>', $r->integer('despues'));
             $mensajes = $q->orderBy('id')->limit(200)->get();
         } else {
-            $mensajes = $q->orderByDesc('id')->limit(150)->get()->reverse()->values();
+            // Por fecha real (el historial del celular llega después, con fechas viejas).
+            $mensajes = $q->orderByRaw('COALESCE(enviado_en, created_at) DESC')->orderByDesc('id')->limit(200)->get()->reverse()->values();
         }
         // Estados que cambiaron (entregado, leído) de los últimos enviados.
         $estados = $contacto->mensajes()->where('direccion', 'out')->where('updated_at', '>=', now()->subMinutes(10))->pluck('estado', 'id');
@@ -244,6 +245,7 @@ class BandejaController extends Controller
             'mime' => $mime,
             'wamid' => $m->wamid,
             'responde_a' => $m->datos['responde_a'] ?? null,
+            'origen' => !empty($m->datos['desde_celular']) ? 'celular' : (!empty($m->datos['historial']) ? 'historial' : null),
         ];
     }
 
