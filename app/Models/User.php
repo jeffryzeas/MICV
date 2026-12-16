@@ -156,7 +156,19 @@ class User extends Authenticatable
 
     public function verificado(): bool
     {
-        return $this->email_verified_at !== null || $this->telegram_verificado_en !== null;
+        return $this->email_verified_at !== null || $this->telegram_verificado_en !== null || $this->whatsapp_verificado_en !== null;
+    }
+
+    /** Verificó su cuenta con un número (Telegram o WhatsApp) pero todavía no su correo. */
+    public function telefonoSinCorreo(): bool
+    {
+        return $this->email_verified_at === null && ($this->telegram_verificado_en !== null || $this->whatsapp_verificado_en !== null);
+    }
+
+    /** «Telegram» o «WhatsApp»: el medio con que verificó su número. */
+    public function medioVerificado(): ?string
+    {
+        return $this->whatsapp_verificado_en ? 'WhatsApp' : ($this->telegram_verificado_en ? 'Telegram' : null);
     }
 
     public function rolLegible(): string

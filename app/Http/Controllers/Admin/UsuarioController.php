@@ -51,7 +51,7 @@ class UsuarioController extends Controller
             ->when($estado !== '', fn ($query) => $query->where('activo', $estado === 'activo'))
             ->when($verificacion !== '', fn ($query) => $query
                 ->where('rol', 'cliente')
-                ->where(fn($w)=>$verificacion==='verificado'?$w->whereNotNull('email_verified_at')->orWhereNotNull('telegram_verificado_en'):$w->whereNull('email_verified_at')->whereNull('telegram_verificado_en')))
+                ->where(fn($w)=>$verificacion==='verificado'?$w->whereNotNull('email_verified_at')->orWhereNotNull('telegram_verificado_en')->orWhereNotNull('whatsapp_verificado_en'):$w->whereNull('email_verified_at')->whereNull('telegram_verificado_en')->whereNull('whatsapp_verificado_en')))
             ->orderByRaw("CASE WHEN rol = 'admin' THEN 0 WHEN rol = 'cyber' THEN 1 ELSE 2 END")
             ->orderBy('name')
             ->orderBy('id')

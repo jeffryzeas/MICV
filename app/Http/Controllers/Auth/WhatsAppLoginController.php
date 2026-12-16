@@ -13,13 +13,11 @@ use RuntimeException;
 /** Iniciar sesión con un código que llega por WhatsApp (sin contraseña). */
 class WhatsAppLoginController extends Controller
 {
-    public const PAISES = ['+506' => '🇨🇷 +506', '+505' => '🇳🇮 +505', '+504' => '🇭🇳 +504', '+503' => '🇸🇻 +503', '+502' => '🇬🇹 +502', '+507' => '🇵🇦 +507', '+1' => '🇺🇸 +1', '+34' => '🇪🇸 +34', '+52' => '🇲🇽 +52'];
-
     public function mostrar()
     {
         abort_unless(Acceso::disponible(), 404);
 
-        return view('auth.whatsapp', ['paises' => self::PAISES]);
+        return view('auth.whatsapp', ['paises' => \App\Support\Pais::telefonos()]);
     }
 
     public function enviar(Request $r, Acceso $acceso)

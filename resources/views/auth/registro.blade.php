@@ -19,10 +19,37 @@
             
             <p class="text-[11px] text-gray-400 mt-1">Con esto adaptamos sus documentos, el seguro social, el código de teléfono y el CV. Si su país no está, elija "Otro país".</p>
         </div>
+        @php
+            $medios = ['correo' => ['mail', 'Correo electrónico']];
+            if ($telegramDisponible ?? false) $medios['telegram'] = ['send', 'Telegram'];
+            if ($whatsappDisponible ?? false) $medios['whatsapp'] = ['message-circle', 'WhatsApp'];
+            $canalViejo = array_key_exists(old('canal'), $medios) ? old('canal') : 'correo';
+            $codPais = collect(\App\Support\Pais::todos())->map(fn ($x) => $x['telefono'] ?? '')->filter();
+            $telViejo = old('telefono_codigo', $codPais[old('pais', 'NI')] ?? '+505');
+        @endphp
         <fieldset class="border-t border-gray-200 pt-4">
-            <legend class="text-xs font-semibold uppercase text-gray-500 mb-2">Recibir código por</legend>
-            <div class="flex flex-wrap gap-4 text-sm"><label class="flex items-center gap-2"><input type="radio" name="canal" value="correo" @checked(old('canal','correo')==='correo')>Correo electrónico</label>@if($telegramDisponible ?? false)<label class="flex items-center gap-2"><input type="radio" name="canal" value="telegram" @checked(old('canal')==='telegram')>Telegram</label>@endif</div>
-            <div id="registro-telegram" class="mt-4" @if(old('canal')!=='telegram') hidden @endif><label class="block text-xs font-semibold uppercase text-gray-500 mb-1" for="registro-numero">Número de Telegram</label><input class="campo" type="tel" id="registro-numero" name="telefono_telegram" value="{{ old('telefono_telegram') }}" placeholder="+50688887777" pattern="\+[1-9][0-9]{7,14}"><p class="text-xs text-gray-500 mt-1">Incluya + y código de país. El número debe permitir localizar su cuenta de Telegram. Confirmar este número no verifica el correo.</p></div>
+            <legend class="text-xs font-semibold uppercase text-gray-500 mb-2">Recibir el código por</legend>
+            <div class="grid gap-2 {{ count($medios) === 3 ? 'grid-cols-3' : (count($medios) === 2 ? 'grid-cols-2' : 'grid-cols-1') }}">
+                @foreach($medios as $k => [$icono, $texto])
+                    <label class="flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-gray-200 px-2 py-2.5 text-center text-xs font-semibold text-gray-600 transition has-[:checked]:border-[#0B3C74] has-[:checked]:bg-[#0B3C74]/5 has-[:checked]:text-[#0B3C74]">
+                        <input type="radio" name="canal" value="{{ $k }}" class="sr-only" @checked($canalViejo === $k)>
+                        <x-icono :name="$icono" class="size-5 {{ $k === 'whatsapp' ? 'text-emerald-600' : '' }}"/>{{ $texto }}
+                    </label>
+                @endforeach
+            </div>
+            @error('canal')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+            <div id="registro-telefono" class="mt-4" @if($canalViejo === 'correo') hidden @endif>
+                <label class="block text-xs font-semibold uppercase text-gray-500 mb-1" for="registro-numero" id="registro-tel-etq">Número de {{ $canalViejo === 'whatsapp' ? 'WhatsApp' : 'Telegram' }}</label>
+                <div class="flex gap-2">
+                    <select name="telefono_codigo" id="registro-codigo" class="campo !w-32 shrink-0" aria-label="Código de país">
+                        @foreach(\App\Support\Pais::telefonos() as $c => $t)<option value="{{ $c }}" @selected($telViejo === $c)>{{ $t }}</option>@endforeach
+                    </select>
+                    <input class="campo flex-1" type="tel" id="registro-numero" name="telefono_numero" value="{{ old('telefono_numero') }}" inputmode="tel" autocomplete="tel-national" placeholder="8888 7777" maxlength="20">
+                </div>
+                @error('telefono_telegram')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                @error('telefono_whatsapp')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                <p class="text-xs text-gray-500 mt-1" id="registro-tel-ayuda">{{ $canalViejo === 'whatsapp' ? 'Le llega un mensaje de WhatsApp con el código y el botón «Copiar código».' : 'El número debe permitir localizar su cuenta de Telegram.' }} Confirmar este número no verifica el correo.</p>
+            </div>
         </fieldset>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div><label class="block text-xs font-semibold uppercase text-gray-500 mb-1">Primer nombre</label>
@@ -55,8 +82,15 @@
     <p class="text-center text-sm text-gray-500 mt-5">¿Ya tiene cuenta? <a href="{{ route('login') }}" class="font-semibold text-[#0B3C74] underline">Inicie sesión</a></p>
 <script>
 (function () {
-    const canal=document.querySelectorAll('[name=canal]'), caja=document.getElementById('registro-telegram'), numero=document.getElementById('registro-numero');
-    function medio(){const tg=document.querySelector('[name=canal]:checked')?.value==='telegram';caja.hidden=!tg;numero.disabled=!tg;numero.required=tg;}canal.forEach(c=>c.addEventListener('change',medio));medio();
+    const canal=document.querySelectorAll('[name=canal]'), caja=document.getElementById('registro-telefono'), numero=document.getElementById('registro-numero'), codigo=document.getElementById('registro-codigo');
+    const ayudas={whatsapp:'Le llega un mensaje de WhatsApp con el código y el botón «Copiar código».',telegram:'El número debe permitir localizar su cuenta de Telegram.'};
+    function medio(){const v=document.querySelector('[name=canal]:checked')?.value||'correo', tel=v!=='correo';caja.hidden=!tel;numero.disabled=!tel;codigo.disabled=!tel;numero.required=tel;
+        if(tel){document.getElementById('registro-tel-etq').textContent='Número de '+(v==='whatsapp'?'WhatsApp':'Telegram');document.getElementById('registro-tel-ayuda').textContent=ayudas[v]+' Confirmar este número no verifica el correo.';}}
+    canal.forEach(c=>c.addEventListener('change',medio));medio();
+    // El código de teléfono sigue al país del documento, hasta que la persona lo cambie a mano.
+    const codPais={!! json_encode($codPais) !!}; let codigoTocado={{ old('telefono_codigo') ? 'true' : 'false' }};
+    codigo.addEventListener('change',()=>{codigoTocado=true;});
+    document.getElementById('regPais').addEventListener('change',e=>{const c=codPais[e.target.value];if(!codigoTocado&&c&&[...codigo.options].some(o=>o.value===c))codigo.value=c;});
     const p1 = document.getElementById('regPass'), p2 = document.getElementById('regPass2');
     const barra = document.getElementById('regFuerza'), txt = document.getElementById('regFuerzaTxt'), igual = document.getElementById('regIgual');
     function fuerza() {

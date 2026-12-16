@@ -51,7 +51,7 @@
                 <form method="POST" action="{{ route('perfil.whatsapp.enviar') }}" class="space-y-2">@csrf
                     <label for="perfil-wa" class="block text-xs font-semibold uppercase text-azul-800">{{ $user->whatsapp_verificado_en ? 'Cambiar el número' : 'Su número de WhatsApp' }}</label>
                     <div class="flex gap-2">
-                        <select name="codigo_pais" class="campo !w-28" aria-label="Código de país">@foreach($waPaises as $k => $t)<option value="{{ $k }}" @selected(old('codigo_pais', '+506') === $k)>{{ $t }}</option>@endforeach</select>
+                        <select name="codigo_pais" class="campo !w-28" aria-label="Código de país">@foreach($waPaises as $k => $t)<option value="{{ $k }}" @selected(old('codigo_pais', $user->cliente?->telefono_codigo_pais ?: '+506') === $k)>{{ $t }}</option>@endforeach</select>
                         <input id="perfil-wa" name="numero" value="{{ old('numero') }}" inputmode="tel" required class="campo flex-1" placeholder="8888 8888">
                     </div>
                     @error('wa_numero')<p class="text-sm text-red-600">{{ $message }}</p>@enderror

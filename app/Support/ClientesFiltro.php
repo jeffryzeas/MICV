@@ -115,8 +115,8 @@ class ClientesFiltro
         match ($f['cuenta']) {
             'con' => $q->whereNotNull('user_id'),
             'sin' => $q->whereNull('user_id'),
-            'verificada' => $q->whereHas('usuario', fn ($u) => $u->where(fn ($x) => $x->whereNotNull('email_verified_at')->orWhereNotNull('telegram_verificado_en'))),
-            'pendiente' => $q->whereHas('usuario', fn ($u) => $u->whereNull('email_verified_at')->whereNull('telegram_verificado_en')),
+            'verificada' => $q->whereHas('usuario', fn ($u) => $u->where(fn ($x) => $x->whereNotNull('email_verified_at')->orWhereNotNull('telegram_verificado_en')->orWhereNotNull('whatsapp_verificado_en'))),
+            'pendiente' => $q->whereHas('usuario', fn ($u) => $u->whereNull('email_verified_at')->whereNull('telegram_verificado_en')->whereNull('whatsapp_verificado_en')),
             'desactivada' => $q->whereHas('usuario', fn ($u) => $u->where('activo', false)),
             'nunca' => $q->whereHas('usuario', fn ($u) => $u->whereNull('ultimo_acceso')),
             default => null,

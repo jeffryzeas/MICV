@@ -57,12 +57,45 @@ class Acceso
         return $ultimo ? max(0, self::ESPERA - (int) $ultimo->created_at->diffInSeconds(now())) : 0;
     }
 
-    /** Genera un código nuevo y lo manda por WhatsApp al número indicado. */
-    public function enviarCodigo(User $u, string $waId, string $tipo): void
+    /** ¿Se pueden mandar códigos por WhatsApp? (vinculado y plantilla de código aprobada). Para verificar registros. */
+    public static function puedeEnviarCodigos(): bool
+    {
+        try {
+            if (!Schema::hasTable('whatsapp_cuenta')) {
+                return false;
+            }
+            $c = Cuenta::query()->first();
+
+            return (bool) ($c && $c->conectada() && Plantilla::delSistema('codigo'));
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /** Manda un código ya generado con la plantilla de autenticación («Copiar código»). */
+    public function mandar(string $waId, string $codigo): void
     {
         $p = Plantilla::delSistema('codigo') ?? throw new RuntimeException('La plantilla de código de WhatsApp todavía no está aprobada por Meta.');
         $cuenta = Cuenta::actual();
         if (!$cuenta->conectada()) {
+            throw new RuntimeException('WhatsApp no está vinculado.');
+        }
+        $this->api->post($cuenta->phone_number_id.'/messages', [
+            'messaging_product' => 'whatsapp', 'recipient_type' => 'individual', 'to' => $waId, 'type' => 'template',
+            'template' => ['name' => $p->nombre, 'language' => ['code' => $p->idioma], 'components' => [
+                ['type' => 'body', 'parameters' => [['type' => 'text', 'text' => $codigo]]],
+                ['type' => 'button', 'sub_type' => 'url', 'index' => '0', 'parameters' => [['type' => 'text', 'text' => $codigo]]],
+            ]],
+        ]);
+    }
+
+    /** Genera un código nuevo y lo manda por WhatsApp al número indicado. */
+    public function enviarCodigo(User $u, string $waId, string $tipo): void
+    {
+        if (!Plantilla::delSistema('codigo')) {
+            throw new RuntimeException('La plantilla de código de WhatsApp todavía no está aprobada por Meta.');
+        }
+        if (!Cuenta::actual()->conectada()) {
             throw new RuntimeException('WhatsApp no está vinculado.');
         }
         if ($falta = self::espera($u, $tipo)) {
@@ -72,13 +105,7 @@ class Acceso
         CodigoVerificacion::where('user_id', $u->id)->where('tipo', $tipo)->whereNull('usado_en')->delete();
         $registro = CodigoVerificacion::create(['user_id' => $u->id, 'tipo' => $tipo, 'codigo' => Hash::make($codigo), 'expira_en' => now()->addMinutes(self::MINUTOS)]);
         try {
-            $this->api->post($cuenta->phone_number_id.'/messages', [
-                'messaging_product' => 'whatsapp', 'recipient_type' => 'individual', 'to' => $waId, 'type' => 'template',
-                'template' => ['name' => $p->nombre, 'language' => ['code' => $p->idioma], 'components' => [
-                    ['type' => 'body', 'parameters' => [['type' => 'text', 'text' => $codigo]]],
-                    ['type' => 'button', 'sub_type' => 'url', 'index' => '0', 'parameters' => [['type' => 'text', 'text' => $codigo]]],
-                ]],
-            ]);
+            $this->mandar($waId, $codigo);
         } catch (RuntimeException $e) {
             $registro->delete();
             throw $e;
