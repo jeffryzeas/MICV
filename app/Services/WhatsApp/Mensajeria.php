@@ -166,7 +166,7 @@ class Mensajeria
 
     public const SOLO_PRUEBA = '«hello_world» es una plantilla de ejemplo de Meta: solo sale desde los números de prueba. Cree su propia plantilla en Plantillas y espere a que Meta la apruebe.';
 
-    public function enviarPlantilla(Contacto $k, Plantilla $p, array $escritos, User $u, ?\DateTimeInterface $cuando = null, ?array $archivo = null): Mensaje
+    public function enviarPlantilla(Contacto $k, Plantilla $p, array $escritos, User $u, ?\DateTimeInterface $cuando = null, ?array $archivo = null, array $botones = []): Mensaje
     {
         if (!$p->aprobada()) {
             throw new RuntimeException('La plantilla «'.$p->nombre.'» todavía no está aprobada por Meta.');
@@ -178,7 +178,8 @@ class Mensajeria
             throw new RuntimeException('Esta plantilla lleva un archivo en el encabezado: adjunte uno o envíe el CV.');
         }
         $valores = $this->valores($p, $k->cliente, $escritos);
-        $m = $this->nuevo($k, $u, ['tipo' => 'template', 'plantilla_id' => $p->id, 'cuerpo' => self::texto($p, $valores), 'datos' => ['valores' => $valores]] + ($archivo ?? []), $cuando);
+        $datos = ['valores' => $valores] + ($botones ? ['botones' => array_values($botones)] : []);
+        $m = $this->nuevo($k, $u, ['tipo' => 'template', 'plantilla_id' => $p->id, 'cuerpo' => self::texto($p, $valores), 'datos' => $datos] + ($archivo ?? []), $cuando);
 
         return $m->estado === 'pendiente' ? $this->despachar($m) : $m;
     }
@@ -243,6 +244,9 @@ class Mensajeria
         }
         if ($p->deEjemplo()) {
             throw new RuntimeException(self::SOLO_PRUEBA);
+        }
+        if ($p->esDelSistema()) {
+            throw new RuntimeException('Esa plantilla la usa el sistema solo (códigos y avisos de CV/tarjeta).');
         }
         $conArchivo = in_array($p->encabezado, ['DOCUMENT', 'IMAGE'], true);
         if ($conArchivo && !$archivo && !($cv && $p->encabezado === 'DOCUMENT')) {
@@ -382,6 +386,10 @@ class Mensajeria
         $valores = $m->datos['valores'] ?? [];
         if ($valores) {
             $componentes[] = ['type' => 'body', 'parameters' => array_values(array_map(fn ($v) => ['type' => 'text', 'text' => $v], $valores))];
+        }
+        // Botones de respuesta rápida: lo que vuelve cuando el cliente toca cada uno.
+        foreach ($m->datos['botones'] ?? [] as $i => $payload) {
+            $componentes[] = ['type' => 'button', 'sub_type' => 'quick_reply', 'index' => (string) $i, 'parameters' => [['type' => 'payload', 'payload' => (string) $payload]]];
         }
 
         return array_filter(['name' => $p->nombre, 'language' => ['code' => $p->idioma], 'components' => $componentes ?: null]);

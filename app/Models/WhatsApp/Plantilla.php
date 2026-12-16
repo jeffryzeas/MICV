@@ -19,6 +19,20 @@ class Plantilla extends Model
         return ['botones' => 'array', 'variables' => 'array'];
     }
 
+    /** Plantillas que el sistema crea y usa solo. */
+    public const SISTEMA = ['codigo' => 'micv_codigo_acceso', 'aviso' => 'micv_documento_listo'];
+
+    /** La plantilla del sistema aprobada, si ya está lista. */
+    public static function delSistema(string $cual): ?self
+    {
+        return static::where('nombre', self::SISTEMA[$cual])->where('estado', 'APPROVED')->orderByRaw("CASE WHEN idioma = 'es' THEN 0 ELSE 1 END")->first();
+    }
+
+    public function esDelSistema(): bool
+    {
+        return in_array($this->nombre, self::SISTEMA, true);
+    }
+
     public function aprobada(): bool
     {
         return $this->estado === 'APPROVED';
@@ -33,7 +47,7 @@ class Plantilla extends Model
     /** Se puede mandar a clientes desde el número real. */
     public function enviable(): bool
     {
-        return $this->aprobada() && !$this->deEjemplo();
+        return $this->aprobada() && !$this->deEjemplo() && !$this->esDelSistema();
     }
 
     /** Cantidad de variables {{1}}, {{2}}… del cuerpo. */

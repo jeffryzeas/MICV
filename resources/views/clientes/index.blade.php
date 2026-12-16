@@ -131,7 +131,8 @@
             </div>
             <div class="cli-lote-acc">
                 <button type="button" class="btn btn-sec" data-lote="exportar"><x-icono name="file-spreadsheet" class="size-4"/>Exportar Excel</button>
-                @if($esAdmin && \App\Models\WhatsApp\Cuenta::actual()->conectada())
+                @php $waNegocio = $esAdmin && \App\Models\WhatsApp\Cuenta::actual()->conectada(); @endphp
+                @if($waNegocio)
                     <button type="button" class="btn btn-sec" data-lote="whatsapp" data-url="{{ route('whatsapp.plantillas') }}"><x-icono name="message-circle" class="size-4"/>Enviar plantilla WhatsApp</button>
                 @endif
                 @if($puedeEditar)
@@ -206,7 +207,11 @@
                     </td>
                     <td class="cli-col-contacto">
                         @if($tel)
-                            <a class="cli-wa" href="https://wa.me/{{ ltrim($codTel, '+') }}{{ $tel }}" target="_blank" rel="noopener" title="Escribir por WhatsApp"><x-icono name="message-circle" class="size-3.5"/>{{ $c->telefono }}</a>
+                            @if($waNegocio ?? false)
+                                <a class="cli-wa" href="{{ route('whatsapp.index', ['cliente' => $c->id]) }}" title="Abrir el chat en WhatsApp del negocio"><x-icono name="message-circle" class="size-3.5"/>{{ $c->telefono }}</a>
+                            @else
+                                <a class="cli-wa" href="https://wa.me/{{ ltrim($codTel, '+') }}{{ $tel }}" target="_blank" rel="noopener" title="Escribir por WhatsApp"><x-icono name="message-circle" class="size-3.5"/>{{ $c->telefono }}</a>
+                            @endif
                         @endif
                         @if($c->correo)<span class="cli-sub truncate max-w-[14rem]" title="{{ $c->correo }}">{{ $c->correo }}</span>@endif
                         @if(!$tel && !$c->correo)<span class="text-gray-400">—</span>@endif

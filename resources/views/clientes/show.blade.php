@@ -6,6 +6,7 @@
     $faltan = collect($pendientes)->reject(fn ($p) => $p[1]);
     $tel = preg_replace('/\D/', '', (string) $cliente->telefono);
     $codTel = ltrim($cliente->datosPais()['telefono'] ?? '', '+');
+    $waNegocio = $yo->esAdmin() && \App\Models\WhatsApp\Cuenta::actual()->conectada();
     $pn = $cliente->paisNacimiento();
     $puedeEditar = $yo->tienePermiso('clientes.editar');
     $editar = fn ($ancla) => $puedeEditar ? route('clientes.edit', $cliente).'#'.$ancla : null;
@@ -54,7 +55,7 @@
             </p>
             <div class="ficha-contacto">
                 @if($tel)
-                    @if($yo->esAdmin() && \App\Models\WhatsApp\Cuenta::actual()->conectada())
+                    @if($waNegocio)
                         <a href="{{ route('whatsapp.index', ['cliente' => $cliente->id]) }}" class="ficha-chip verde" title="Escribir desde el WhatsApp del negocio"><x-icono name="message-circle" class="size-4"/>WhatsApp</a>
                     @else
                         <a href="https://wa.me/{{ $codTel }}{{ $tel }}" target="_blank" rel="noopener" class="ficha-chip verde"><x-icono name="message-circle" class="size-4"/>WhatsApp</a>
@@ -75,11 +76,15 @@
         <div class="ficha-acciones">
             @if($puedeEditar)<a href="{{ route('clientes.edit', $cliente) }}" class="btn btn-pri"><x-icono name="pencil" class="size-4"/>Editar</a>@endif
             <a href="#generar-cv" class="btn btn-sec"><x-icono name="file-text" class="size-4"/>Generar CV</a>
-            @if($tel && $yo->esAdmin() && \App\Models\WhatsApp\Cuenta::actual()->conectada())<a href="{{ route('whatsapp.index', ['cliente' => $cliente->id, 'accion' => 'cv']) }}" class="btn btn-sec"><x-icono name="send" class="size-4"/>CV por WhatsApp</a>@endif
+            @if($tel && $waNegocio)<button type="button" class="btn btn-sec" data-wa-enviar="cv" data-cliente="{{ $cliente->id }}" data-nombre="{{ $cliente->nombreCompleto() }}" data-telefono="{{ $cliente->telefono }}"><x-icono name="send" class="size-4"/>CV por WhatsApp</button>@endif
             <details class="cli-menu">
                 <summary class="btn btn-sec !grid !size-auto !px-3" aria-label="Más acciones"><x-icono name="ellipsis-vertical" class="size-4"/></summary>
                 <div class="cli-menu-lista" role="menu">
                     <a role="menuitem" href="{{ route('tarjetas.editar', $cliente) }}"><x-icono name="contact" class="size-4"/>Tarjeta de presentación</a>
+                    @if($tel && $waNegocio)
+                        <button type="button" role="menuitem" data-wa-enviar="tarjeta" data-cliente="{{ $cliente->id }}" data-nombre="{{ $cliente->nombreCompleto() }}" data-telefono="{{ $cliente->telefono }}"><x-icono name="send" class="size-4"/>Tarjeta por WhatsApp</button>
+                        <a role="menuitem" href="{{ route('whatsapp.index', ['cliente' => $cliente->id]) }}"><x-icono name="message-circle" class="size-4"/>Chat de WhatsApp</a>
+                    @endif
                     <a role="menuitem" href="{{ route('fotos.index', ['cliente' => $cliente->id]) }}"><x-icono name="camera" class="size-4"/>Fotos carné</a>
                     @if($yo->tienePermiso('pos.vender'))<a role="menuitem" href="{{ route('pos.vender', ['cliente' => $cliente->id]) }}"><x-icono name="banknote" class="size-4"/>Cobrar</a>@endif
                     @if($yo->esAdmin() || ($yo->esEncargado() && ($yo->tienePermiso('clientes.acceso') || $yo->tienePermiso('clientes.permisos'))))<a role="menuitem" href="{{ route('clientes.acceso', $cliente) }}"><x-icono name="shield-check" class="size-4"/>Acceso y permisos del portal</a>@endif
@@ -271,4 +276,5 @@ document.querySelectorAll('form[data-confirmar]').forEach(f => f.addEventListene
 document.addEventListener('click', e => document.querySelectorAll('.cli-menu[open]').forEach(d => !d.contains(e.target) && d.removeAttribute('open')));
 </script>
 @endpush
+@if($tel && $waNegocio)@include('whatsapp._enviar-documento')@endif
 </x-layout>

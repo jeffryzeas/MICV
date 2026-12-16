@@ -139,6 +139,11 @@ Route::middleware("guest")->group(function () {
         ->name("recuperar.restablecer")
         ->middleware("throttle:codigo");
     Route::get("/", [LoginController::class, "mostrar"])->name("login");
+    // Entrar con un código por WhatsApp (número verificado en Mi perfil)
+    Route::get("login/whatsapp", [\App\Http\Controllers\Auth\WhatsAppLoginController::class, "mostrar"])->name("login.whatsapp");
+    Route::post("login/whatsapp", [\App\Http\Controllers\Auth\WhatsAppLoginController::class, "enviar"])->name("login.whatsapp.enviar")->middleware("throttle:envio-codigo");
+    Route::get("login/whatsapp/codigo", [\App\Http\Controllers\Auth\WhatsAppLoginController::class, "codigo"])->name("login.whatsapp.codigo");
+    Route::post("login/whatsapp/codigo", [\App\Http\Controllers\Auth\WhatsAppLoginController::class, "entrar"])->name("login.whatsapp.entrar")->middleware("throttle:codigo");
     Route::post("login", [LoginController::class, "iniciar"])
         ->name("login.iniciar")
         ->middleware("throttle:login");
@@ -448,6 +453,9 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
             PerfilController::class,
             "password",
         ])->name("perfil.password");
+        Route::post("perfil/whatsapp", [PerfilController::class, "whatsappEnviar"])->name("perfil.whatsapp.enviar")->middleware("throttle:envio-codigo");
+        Route::post("perfil/whatsapp/verificar", [PerfilController::class, "whatsappVerificar"])->name("perfil.whatsapp.verificar")->middleware("throttle:codigo");
+        Route::delete("perfil/whatsapp", [PerfilController::class, "whatsappQuitar"])->name("perfil.whatsapp.quitar");
 
         Route::middleware("rol:admin,cyber")->group(function () {
             Route::get("tarjetas", [TarjetaController::class, "index"])->name(

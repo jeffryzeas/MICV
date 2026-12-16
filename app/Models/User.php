@@ -44,7 +44,7 @@ class User extends Authenticatable
         "terminos_aceptados_en",
     ];
 
-    protected $hidden = ["telegram_telefono","telegram_telefono_hash","telegram_verificado_id","password", "remember_token"];
+    protected $hidden = ["whatsapp_telefono","whatsapp_hash","telegram_telefono","telegram_telefono_hash","telegram_verificado_id","password", "remember_token"];
 
     protected function casts(): array
     {
@@ -52,7 +52,7 @@ class User extends Authenticatable
             "permisos" => "array",
             "edicion_cliente" => "array",
             "email_verified_at" => "datetime",
-            "telegram_telefono"=>"encrypted",
+            "telegram_telefono"=>"encrypted","whatsapp_telefono"=>"encrypted","whatsapp_verificado_en"=>"datetime",
             "telegram_verificado_en"=>"datetime",
             "ultimo_acceso" => "datetime",
             "terminos_aceptados_en" => "datetime",

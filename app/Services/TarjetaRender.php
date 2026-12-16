@@ -64,6 +64,22 @@ class TarjetaRender
         ])->render();
     }
 
+    /**
+     * La tarjeta lista para guardar o enviar.
+     * @return array{0: string, 1: string, 2: string} [contenido, tipo, nombre]
+     */
+    public static function archivo(Tarjeta $t, string $formato): array
+    {
+        $base = 'Tarjeta_'.\Illuminate\Support\Str::slug($t->d('nombre') ?: 'presentacion', '_');
+
+        return match ($formato) {
+            'png' => [CvPdf::png(self::html($t, 'png'), '.tj', 4), 'image/png', $base.'.png'],
+            'pdf' => [CvPdf::pdfTamano(self::html($t, 'pdf'), self::ANCHO_MM, self::ALTO_MM), 'application/pdf', $base.'.pdf'],
+            'hoja' => [CvPdf::pdfTamano(self::html($t, 'hoja'), 215.9, 279.4), 'application/pdf', $base.'_hoja_10.pdf'],
+            default => throw new \InvalidArgumentException('Formato de tarjeta desconocido.'),
+        };
+    }
+
     public static function iconoWhatsapp(): string
     {
         $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#25D366"/>'

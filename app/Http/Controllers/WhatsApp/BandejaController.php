@@ -5,6 +5,8 @@ namespace App\Http\Controllers\WhatsApp;
 use App\Http\Controllers\Controller;
 use App\Models\Cliente;
 use App\Models\WhatsApp\Contacto;
+use App\Models\WhatsApp\Entrega;
+use App\Models\WhatsApp\Respuesta;
 use App\Models\WhatsApp\Cuenta;
 use App\Models\WhatsApp\Mensaje;
 use App\Models\WhatsApp\Plantilla;
@@ -38,8 +40,12 @@ class BandejaController extends Controller
         return view('whatsapp.bandeja', [
             'cuenta' => $cuenta,
             'abrir' => $abrir,
-            'accion' => $r->query('accion') === 'cv' ? 'cv' : null,
-            'plantillas' => Plantilla::where('estado', 'APPROVED')->where('nombre', '!=', 'hello_world')->orderBy('nombre')->get(),
+            'accion' => in_array($r->query('accion'), ['cv', 'tarjeta'], true) ? $r->query('accion') : null,
+            'aviso' => (bool) Plantilla::delSistema('aviso'),
+            'etapas' => Contacto::ETAPAS,
+            'etiquetas' => self::etiquetasUsadas(),
+            'respuestas' => Respuesta::orderBy('atajo')->get(['id', 'atajo', 'texto']),
+            'plantillas' => Plantilla::where('estado', 'APPROVED')->whereNotIn('nombre', ['hello_world', ...array_values(Plantilla::SISTEMA)])->orderBy('nombre')->get(),
             'disenos' => CvDatos::DISENOS,
             'variables' => Mensajeria::VARIABLES,
         ]);
@@ -48,7 +54,13 @@ class BandejaController extends Controller
     public function contactos(Request $r)
     {
         $q = trim((string) $r->query('q'));
+        $filtro = (string) $r->query('filtro', 'todos');
         $lista = Contacto::with('cliente:id,primer_nombre,segundo_nombre,primer_apellido,segundo_apellido,foto')
+            ->when($filtro === 'archivados', fn ($w) => $w->where('archivado', true), fn ($w) => $w->where('archivado', false))
+            ->when($filtro === 'no_leidos', fn ($w) => $w->where('no_leidos', '>', 0))
+            ->when($filtro === 'esperando', fn ($w) => $w->whereHas('entregas', fn ($e) => $e->where('estado', 'esperando')))
+            ->when(isset(Contacto::ETAPAS[$r->query('etapa')]), fn ($w) => $w->where('etapa', $r->query('etapa')))
+            ->when($r->filled('etiqueta'), fn ($w) => $w->whereJsonContains('etiquetas', (string) $r->query('etiqueta')))
             ->when($q !== '', function ($w) use ($q) {
                 $digitos = preg_replace('/\D/', '', $q);
                 $w->where(function ($x) use ($q, $digitos) {
@@ -59,7 +71,7 @@ class BandejaController extends Controller
                     }
                 });
             })
-            ->orderByDesc('ultimo_mensaje_en')->orderByDesc('id')->limit(200)->get();
+            ->orderByDesc('fijado')->orderByDesc('ultimo_mensaje_en')->orderByDesc('id')->limit(200)->get();
         $ultimos = Mensaje::whereIn('id', Mensaje::selectRaw('MAX(id)')->whereIn('contacto_id', $lista->pluck('id'))->groupBy('contacto_id'))->get()->keyBy('contacto_id');
 
         return response()->json($lista->map(fn (Contacto $k) => $this->contacto($k) + ['ultimo' => isset($ultimos[$k->id]) ? $this->resumen($ultimos[$k->id]) : null]));
@@ -79,7 +91,7 @@ class BandejaController extends Controller
 
     public function conversacion(Request $r, Contacto $contacto, Mensajeria $wa)
     {
-        $q = $contacto->mensajes()->with('plantilla:id,nombre', 'usuario:id,name');
+        $q = $contacto->mensajes()->with('plantilla:id,nombre,botones', 'usuario:id,name');
         if ($r->filled('despues')) {
             $q->where('id', '>', $r->integer('despues'));
             $mensajes = $q->orderBy('id')->limit(200)->get();
@@ -93,7 +105,12 @@ class BandejaController extends Controller
             $wa->marcarLeido($contacto);
         }
 
-        return response()->json(['contacto' => $this->contacto($contacto->refresh()), 'mensajes' => $mensajes->map(fn ($m) => $this->mensaje($m)), 'estados' => $estados]);
+        $json = ['contacto' => $this->contacto($contacto->refresh()), 'mensajes' => $mensajes->map(fn ($m) => $this->mensaje($m)), 'estados' => $estados];
+        if (!$r->filled('despues') || $r->boolean('ficha')) {
+            $json['ficha'] = $this->ficha($contacto);
+        }
+
+        return response()->json($json);
     }
 
     public function enviar(Request $r, Contacto $contacto, Mensajeria $wa)
@@ -126,7 +143,7 @@ class BandejaController extends Controller
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        return response()->json(['mensaje' => $this->mensaje($m->load('plantilla:id,nombre', 'usuario:id,name')), 'contacto' => $this->contacto($contacto->refresh())],
+        return response()->json(['mensaje' => $this->mensaje($m->load('plantilla:id,nombre,botones', 'usuario:id,name')), 'contacto' => $this->contacto($contacto->refresh())],
             $m->estado === 'fallido' ? 422 : 200);
     }
 
@@ -155,7 +172,7 @@ class BandejaController extends Controller
 
     private function responder(Mensaje $m)
     {
-        return request()->expectsJson() ? response()->json(['mensaje' => $this->mensaje($m->load('plantilla:id,nombre', 'usuario:id,name'))]) : back()->with('mensaje', 'Listo.');
+        return request()->expectsJson() ? response()->json(['mensaje' => $this->mensaje($m->load('plantilla:id,nombre,botones', 'usuario:id,name'))]) : back()->with('mensaje', 'Listo.');
     }
 
     /** Archivo de un mensaje (el que llegó se baja de Meta la primera vez y se guarda). */
@@ -195,7 +212,7 @@ class BandejaController extends Controller
 
     // ───────────── Formato JSON
 
-    private function contacto(Contacto $k): array
+    public function contacto(Contacto $k): array
     {
         $c = $k->cliente;
 
@@ -211,7 +228,40 @@ class BandejaController extends Controller
             'no_leidos' => $k->no_leidos,
             'no_contactar' => $k->no_contactar,
             'cuando' => $k->ultimo_mensaje_en?->toIso8601String(),
+            'etapa' => $k->etapa ?: 'nuevo',
+            'etiquetas' => array_values($k->etiquetas ?? []),
+            'fijado' => $k->fijado,
+            'archivado' => $k->archivado,
         ];
+    }
+
+    /** Panel del contacto (CRM): datos del cliente, notas y lo que se le ha enviado. */
+    public function ficha(Contacto $k): array
+    {
+        $c = $k->cliente;
+
+        return [
+            'notas' => (string) $k->notas,
+            'cliente' => $c ? [
+                'id' => $c->id, 'nombre' => $c->nombreCompleto(), 'profesion' => $c->profesion, 'correo' => $c->correo,
+                'telefono' => trim(($c->telefono_codigo_pais ?: '').' '.$c->telefono),
+                'ficha' => route('clientes.show', $c), 'tarjeta' => route('tarjetas.editar', $c),
+                'cv' => route('cv.vista', $c), 'editar' => route('clientes.edit', $c),
+            ] : null,
+            'entregas' => $k->entregas()->latest('id')->limit(10)->get()->map(fn (Entrega $e) => [
+                'id' => $e->id, 'tipo' => $e->tipo, 'nombre' => $e->tipo === 'cv' ? 'Currículum' : 'Tarjeta',
+                'estado' => $e->estado, 'estado_texto' => Entrega::ESTADOS[$e->estado] ?? $e->estado, 'error' => $e->error,
+                'cuando' => $e->created_at->toIso8601String(), 'respondido' => $e->respondido_en?->toIso8601String(),
+            ])->values(),
+            'desde' => $k->created_at?->toIso8601String(),
+            'total' => $k->mensajes()->count(),
+        ];
+    }
+
+    /** Etiquetas que ya se usan (para sugerirlas). */
+    public static function etiquetasUsadas(): array
+    {
+        return Contacto::whereNotNull('etiquetas')->pluck('etiquetas')->flatten()->filter()->countBy()->sortDesc()->keys()->take(40)->values()->all();
     }
 
     private function resumen(Mensaje $m): array
@@ -246,6 +296,8 @@ class BandejaController extends Controller
             'wamid' => $m->wamid,
             'responde_a' => $m->datos['responde_a'] ?? null,
             'origen' => !empty($m->datos['desde_celular']) ? 'celular' : (!empty($m->datos['historial']) ? 'historial' : null),
+            'botones' => $m->tipo === 'template' && $m->plantilla ? collect($m->plantilla->botones ?? [])->pluck('text')->filter()->values() : null,
+            'boton' => in_array($m->tipo, ['button', 'interactive'], true),
         ];
     }
 

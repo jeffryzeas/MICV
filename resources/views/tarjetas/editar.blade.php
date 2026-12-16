@@ -26,6 +26,8 @@
                     <button type="button" onclick="jzTarjeta('png')" class="inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-azul-800 text-sm font-semibold py-2.5 rounded-lg"><x-icono name="image" class="size-4" /> Imagen PNG</button>
                     <button type="button" onclick="jzTarjeta('hoja')" class="inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-azul-800 text-sm font-semibold py-2.5 rounded-lg"><x-icono name="printer" class="size-4" /> Hoja de 10</button>
                     <button type="button" onclick="jzTarjeta('pdf')" class="inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-azul-800 text-sm font-semibold py-2.5 rounded-lg"><x-icono name="file-down" class="size-4" /> PDF (1)</button>
+                    @php $waTj = auth()->user()->esAdmin() && $cliente->telefono && \App\Models\WhatsApp\Cuenta::actual()->conectada(); @endphp
+                    @if($waTj)<button type="button" data-wa-enviar="tarjeta" data-cliente="{{ $cliente->id }}" data-nombre="{{ $cliente->nombreCompleto() }}" data-telefono="{{ $cliente->telefono }}" data-antes="jzTarjetaGuardarYa" class="col-span-2 inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold py-2.5 rounded-lg"><x-icono name="send" class="size-4"/>Enviar al WhatsApp del cliente</button>@endif
                     <button type="button" onclick="jzTarjeta('telegram')" class="col-span-2 inline-flex items-center justify-center gap-2 bg-azul-800 text-white text-sm font-semibold py-2.5 rounded-lg"><x-icono name="send" class="size-4"/>Enviar tarjeta por Telegram</button>
                     <button type="button" onclick="jzTarjeta('correo')" @disabled(!$correoDestino) class="col-span-2 inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-azul-800 text-sm font-semibold py-2.5 rounded-lg disabled:opacity-40"><x-icono name="send" class="size-4" /> {{ $esUsuario ? 'Enviar a mi correo' : 'Enviar al correo del cliente' }}</button>
                     <p class="col-span-2 text-[11px] text-gray-400 leading-snug">Para imprimir: cartulina tamaño carta, a <b>tamaño real (100 %)</b>, sin "ajustar a la página". Corte por las líneas.</p>
@@ -191,6 +193,7 @@
         }
         function bajar(blob, nombre) { const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
 
+        window.jzTarjetaGuardarYa = () => pedir(rutas.guardar, true);
         window.jzTarjeta = async function (accion) {
             const textos = { telegram: 'Guardando la tarjeta para preparar el envío…', guardar: 'Guardando…', png: 'Creando la imagen en alta calidad…', pdf: 'Creando el PDF…', hoja: 'Armando la hoja con 10 tarjetas…', whatsapp: 'Preparando la imagen…', correo: 'Enviando su tarjeta…' };
             window.jzMostrarCargando && jzMostrarCargando(textos[accion]);
@@ -246,4 +249,5 @@
     })();
     </script>
     @endpush
+    @if($waTj ?? false)@include('whatsapp._enviar-documento')@endif
 </x-layout>

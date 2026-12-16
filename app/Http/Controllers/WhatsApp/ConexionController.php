@@ -108,6 +108,14 @@ class ConexionController extends Controller
         return back()->with($hecho ? 'mensaje' : 'error', $hecho ? 'Pedido enviado: los contactos y chats del celular van llegando en unos minutos.' : (Cuenta::actual()->ultimo_error ?: 'No se pudo pedir la sincronización.'));
     }
 
+    /** Activa o apaga «Entrar con un código por WhatsApp» para todos los usuarios. */
+    public function acceso(Request $r)
+    {
+        Cuenta::actual()->update(['login_whatsapp' => $r->boolean('activo')]);
+
+        return back()->with('mensaje', $r->boolean('activo') ? 'Los usuarios con número verificado pueden entrar con un código por WhatsApp.' : 'Se apagó la entrada con código por WhatsApp.');
+    }
+
     public function webhook(Conexion $x)
     {
         return $this->intentar(fn () => $x->configurarWebhook(), 'Meta ya envía los mensajes de los clientes a este sistema.');

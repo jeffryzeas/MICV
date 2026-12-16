@@ -87,7 +87,7 @@ class Webhook
         if (isset($m['context']['id'])) {
             $datos['responde_a'] = $m['context']['id'];
         }
-        Mensaje::create([
+        $nuevo = Mensaje::create([
             'contacto_id' => $k->id, 'direccion' => 'in', 'tipo' => $tipo, 'cuerpo' => $cuerpo, 'datos' => $datos ?: null,
             'wamid' => $wamid, 'estado' => 'recibido', 'enviado_en' => $cuando,
         ]);
@@ -106,7 +106,20 @@ class Webhook
         } elseif (in_array($plano, self::ALTA, true)) {
             $k->no_contactar = false;
         }
+        if ($k->archivado) {
+            $k->archivado = false; // vuelve a la bandeja cuando el cliente escribe
+        }
         $k->save();
+        // ¿Respondió «Sí» a un aviso de CV o tarjeta? El documento se genera después de contestarle a Meta.
+        if (str_starts_with((string) ($datos['payload'] ?? ''), 'micv:')
+            || (in_array($tipo, ['text', 'button', 'interactive'], true) && $k->entregas()->where('estado', 'esperando')->exists())) {
+            $id = $nuevo->id;
+            app()->terminating(function () use ($id) {
+                if ($m = Mensaje::with('contacto')->find($id)) {
+                    app(Entregas::class)->alRecibir($m);
+                }
+            });
+        }
     }
 
     /** @return array{0:?string, 1:array} */
@@ -117,8 +130,9 @@ class Webhook
             'image', 'video', 'audio', 'document', 'sticker' => [$m[$tipo]['caption'] ?? null, array_filter([
                 'media_id' => $m[$tipo]['id'] ?? null, 'mime' => $m[$tipo]['mime_type'] ?? null, 'nombre' => $m[$tipo]['filename'] ?? null, 'voz' => $m[$tipo]['voice'] ?? null,
             ])],
-            'button' => [$m['button']['text'] ?? '', []],
-            'interactive' => [$m['interactive']['button_reply']['title'] ?? $m['interactive']['list_reply']['title'] ?? '', []],
+            'button' => [$m['button']['text'] ?? '', array_filter(['payload' => $m['button']['payload'] ?? null])],
+            'interactive' => [$m['interactive']['button_reply']['title'] ?? $m['interactive']['list_reply']['title'] ?? '',
+                array_filter(['payload' => $m['interactive']['button_reply']['id'] ?? $m['interactive']['list_reply']['id'] ?? null])],
             'location' => [trim(($m['location']['name'] ?? 'Ubicación').' '.($m['location']['address'] ?? '')), ['lat' => $m['location']['latitude'] ?? null, 'lng' => $m['location']['longitude'] ?? null]],
             'contacts' => ['Contacto: '.($m['contacts'][0]['name']['formatted_name'] ?? ''), []],
             'reaction' => ['Reaccionó '.($m['reaction']['emoji'] ?? ''), ['a' => $m['reaction']['message_id'] ?? null]],
