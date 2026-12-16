@@ -24,6 +24,18 @@ class Plantilla extends Model
         return $this->estado === 'APPROVED';
     }
 
+    /** Plantillas de ejemplo de Meta: solo salen desde los números de prueba, nunca desde un número real. */
+    public function deEjemplo(): bool
+    {
+        return $this->nombre === 'hello_world';
+    }
+
+    /** Se puede mandar a clientes desde el número real. */
+    public function enviable(): bool
+    {
+        return $this->aprobada() && !$this->deEjemplo();
+    }
+
     /** Cantidad de variables {{1}}, {{2}}… del cuerpo. */
     public function cantidadVariables(): int
     {

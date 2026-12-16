@@ -4,6 +4,7 @@ namespace App\Services\WhatsApp;
 
 use App\Models\Actividad;
 use App\Models\WhatsApp\Cuenta;
+use App\Models\WhatsApp\Plantilla;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
@@ -202,16 +203,27 @@ class Conexion
         ], $this->api->tokenApp());
     }
 
-    /** Mensaje de prueba con la plantilla «hello_world» que Meta crea en toda cuenta nueva. */
+    /**
+     * Mensaje de prueba. Usa una plantilla propia aprobada que no pida datos ni archivo;
+     * «hello_world» (la de ejemplo de Meta) solo sirve con los números de prueba.
+     */
     public function probar(string $waId): string
     {
+        $p = Plantilla::where('estado', 'APPROVED')->where('nombre', '!=', 'hello_world')
+            ->where(fn ($q) => $q->whereNull('encabezado')->orWhereIn('encabezado', ['TEXT', 'NONE', '']))
+            ->orderBy('nombre')->get()->first(fn (Plantilla $p) => $p->cantidadVariables() === 0
+                && !preg_match('/\{\{/', (string) $p->encabezado_texto));
         $r = $this->api->post($this->cuenta()->phone_number_id.'/messages', [
             'messaging_product' => 'whatsapp', 'to' => $waId, 'type' => 'template',
-            'template' => ['name' => 'hello_world', 'language' => ['code' => 'en_US']],
+            'template' => ['name' => $p?->nombre ?? 'hello_world', 'language' => ['code' => $p?->idioma ?? 'en_US']],
         ]);
+        $this->ultimaPrueba = $p?->nombre ?? 'hello_world';
 
         return (string) ($r['messages'][0]['id'] ?? '');
     }
+
+    /** Nombre de la plantilla que usó la última prueba. */
+    public ?string $ultimaPrueba = null;
 
     public function desconectar(): void
     {

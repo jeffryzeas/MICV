@@ -67,7 +67,7 @@
                 @include('whatsapp._webhook')
             </x-ui.panel>
 
-            <x-ui.panel title="Probar el envío" icon="send" description="Manda la plantilla «hello_world» que Meta crea en toda cuenta.">
+            <x-ui.panel title="Probar el envío" icon="send" description="Manda una plantilla suya aprobada que no pida datos (sin una, usa «hello_world», que solo sale desde números de prueba de Meta).">
                 <form method="POST" action="{{ route('whatsapp.conexion.probar') }}" class="flex flex-wrap items-end gap-2">@csrf
                     <label class="grid gap-1 text-sm"><span class="font-semibold text-gray-700">Código</span><input name="codigo" value="+506" class="campo w-24"></label>
                     <label class="grid flex-1 gap-1 text-sm"><span class="font-semibold text-gray-700">Su número personal</span><input name="numero" inputmode="tel" required class="campo" placeholder="8888 8888"></label>

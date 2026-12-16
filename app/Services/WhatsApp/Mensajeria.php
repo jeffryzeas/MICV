@@ -164,10 +164,15 @@ class Mensajeria
         return $m->estado === 'pendiente' ? $this->despachar($m) : $m;
     }
 
+    public const SOLO_PRUEBA = '«hello_world» es una plantilla de ejemplo de Meta: solo sale desde los números de prueba. Cree su propia plantilla en Plantillas y espere a que Meta la apruebe.';
+
     public function enviarPlantilla(Contacto $k, Plantilla $p, array $escritos, User $u, ?\DateTimeInterface $cuando = null, ?array $archivo = null): Mensaje
     {
         if (!$p->aprobada()) {
             throw new RuntimeException('La plantilla «'.$p->nombre.'» todavía no está aprobada por Meta.');
+        }
+        if ($p->deEjemplo()) {
+            throw new RuntimeException(self::SOLO_PRUEBA);
         }
         if (in_array($p->encabezado, ['DOCUMENT', 'IMAGE'], true) && !$archivo) {
             throw new RuntimeException('Esta plantilla lleva un archivo en el encabezado: adjunte uno o envíe el CV.');
@@ -235,6 +240,9 @@ class Mensajeria
     {
         if (!$p->aprobada()) {
             throw new RuntimeException('La plantilla «'.$p->nombre.'» todavía no está aprobada por Meta.');
+        }
+        if ($p->deEjemplo()) {
+            throw new RuntimeException(self::SOLO_PRUEBA);
         }
         $conArchivo = in_array($p->encabezado, ['DOCUMENT', 'IMAGE'], true);
         if ($conArchivo && !$archivo && !($cv && $p->encabezado === 'DOCUMENT')) {

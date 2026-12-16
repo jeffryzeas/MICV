@@ -39,7 +39,7 @@ class BandejaController extends Controller
             'cuenta' => $cuenta,
             'abrir' => $abrir,
             'accion' => $r->query('accion') === 'cv' ? 'cv' : null,
-            'plantillas' => Plantilla::where('estado', 'APPROVED')->orderBy('nombre')->get(),
+            'plantillas' => Plantilla::where('estado', 'APPROVED')->where('nombre', '!=', 'hello_world')->orderBy('nombre')->get(),
             'disenos' => CvDatos::DISENOS,
             'variables' => Mensajeria::VARIABLES,
         ]);

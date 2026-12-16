@@ -17,6 +17,7 @@ class Api
 
     /** Errores frecuentes de Meta → qué hacer. */
     public const ERRORES = [
+        131058 => 'La plantilla «hello_world» es de ejemplo y Meta solo la deja salir desde los números de prueba. Cree su propia plantilla y espere la aprobación.',
         131047 => 'Pasaron más de 24 horas desde el último mensaje del cliente: solo se le puede escribir con una plantilla aprobada.',
         131026 => 'No se pudo entregar: el número no tiene WhatsApp, no aceptó las condiciones nuevas o bloqueó al negocio.',
         131030 => 'Ese número no está en la lista de números de prueba de Meta (agréguelo en el panel de Meta o use su número real).',
