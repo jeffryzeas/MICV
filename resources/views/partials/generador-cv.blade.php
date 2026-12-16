@@ -4,8 +4,12 @@
     if ($opSolicitud) $cv = array_replace($cv, ['diseno_defecto'=>$opSolicitud['diseno'], 'pro_paleta'=>$opSolicitud['paleta']]);
     $esUsuario = auth()->user()?->esCliente();
     $correoDestino = $esUsuario ? auth()->user()->email : $cliente->correo;
+    $puedeTelefono = auth()->user()?->esAdmin() || $esUsuario;
+    $waListo = $puedeTelefono && \Illuminate\Support\Facades\Schema::hasTable('whatsapp_cuenta') && \App\Models\WhatsApp\Cuenta::actual()->conectada();
+    $destinoWa = $waListo ? \App\Support\DestinosCv::bonito(\App\Support\DestinosCv::whatsapp(auth()->user(), $cliente)) : null;
+    $destinoTg = $puedeTelefono ? \App\Support\DestinosCv::bonito(\App\Support\DestinosCv::telegram(auth()->user(), $cliente)) : null;
 @endphp
-<div id="generar-cv" class="bg-white rounded-xl shadow p-4 sm:p-6 mb-5" data-vista="{{ route('cv.vista', $cliente) }}" data-pdf="{{ route('cv.pdf', $cliente) }}" data-word="{{ route('cv.word', $cliente) }}" data-enviar="{{ route('cv.enviar', $cliente) }}">
+<div id="generar-cv" class="bg-white rounded-xl shadow p-4 sm:p-6 mb-5" data-vista="{{ route('cv.vista', $cliente) }}" data-pdf="{{ route('cv.pdf', $cliente) }}" data-word="{{ route('cv.word', $cliente) }}" data-enviar="{{ route('cv.enviar', $cliente) }}" data-whatsapp="{{ route('cv.whatsapp', $cliente) }}" data-telegram="{{ route('cv.telegram', $cliente) }}">
     <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"><x-icono name="file-text" class="size-[18px] text-oro-500" /> Currículum en PDF</h2>
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div class="space-y-4">
@@ -49,15 +53,20 @@
                 <button type="button" onclick="jzCv('word')" class="inline-flex items-center justify-center gap-1.5 bg-[#2B579A] hover:bg-[#1e3f73] text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition-colors">
                     <x-icono name="file-type" class="size-4" /> Descargar en Word (.docx)
                 </button>
-                <div class="grid grid-cols-2 gap-2">
-                    <button type="button" onclick="jzCv('correo')" @disabled(!$correoDestino) title="{{ $correoDestino ? 'Se envía a ' . $correoDestino : 'No hay correo registrado' }}" class="inline-flex items-center justify-center gap-1.5 bg-gray-100 hover:bg-gray-200 text-azul-800 text-sm font-semibold px-3 py-2.5 rounded-lg disabled:opacity-40">
-                        <x-icono name="send" class="size-4" /> {{ $esUsuario ? 'A mi correo' : 'Al correo' }}
+                <p class="text-[11px] font-semibold uppercase text-gray-500 pt-1">{{ $esUsuario ? 'Enviármelo a' : 'Enviarlo a' }}</p>
+                <div class="grid {{ $puedeTelefono ? ($waListo ? 'grid-cols-3' : 'grid-cols-2') : 'grid-cols-1' }} gap-2">
+                    <button type="button" onclick="jzCv('correo')" @disabled(!$correoDestino) title="{{ $correoDestino ? 'Se envía a ' . $correoDestino : 'No hay correo registrado' }}" class="inline-flex flex-col items-center justify-center gap-1 bg-gray-100 hover:bg-gray-200 text-azul-800 text-xs font-semibold px-2 py-2.5 rounded-lg disabled:opacity-40">
+                        <x-icono name="mail" class="size-5" /> Correo
                     </button>
-                @if(auth()->user()?->esAdmin() || auth()->user()?->esCliente())
-                <button type="button" onclick="jzCv('telegram')" class="inline-flex items-center justify-center gap-1.5 bg-gray-100 hover:bg-gray-200 text-azul-800 text-sm font-semibold px-3 py-2.5 rounded-lg"><x-icono name="send" class="size-4"/>A Telegram</button>
+                @if($puedeTelefono)
+                    <button type="button" onclick="jzCv('telegram')" @disabled(!$destinoTg) title="{{ $destinoTg ? 'Se envía a '.$destinoTg : 'No hay número registrado' }}" class="inline-flex flex-col items-center justify-center gap-1 bg-gray-100 hover:bg-sky-50 text-sky-700 text-xs font-semibold px-2 py-2.5 rounded-lg disabled:opacity-40"><x-icono name="send" class="size-5"/>Telegram</button>
+                    @if($waListo)
+                    <button type="button" onclick="jzCv('whatsapp')" @disabled(!$destinoWa) title="{{ $destinoWa ? 'Se envía a '.$destinoWa : 'No hay número registrado' }}" class="inline-flex flex-col items-center justify-center gap-1 bg-gray-100 hover:bg-emerald-50 text-emerald-700 text-xs font-semibold px-2 py-2.5 rounded-lg disabled:opacity-40"><x-icono name="message-circle" class="size-5"/>WhatsApp</button>
+                    @endif
                 @endif
                 </div>
                 @unless($correoDestino)<p class="text-[11px] text-gray-400">Para enviarlo por correo, agregue el correo de la persona en sus datos.</p>@endunless
+                @if($puedeTelefono && !$destinoTg)<p class="text-[11px] text-gray-400">Para Telegram o WhatsApp, agregue el número de teléfono en {{ $esUsuario ? 'Mis datos' : 'sus datos' }}.</p>@endif
             </div>
         </div>
         <div class="lg:col-span-2">
@@ -95,15 +104,16 @@
 
     // Al exportar se pregunta (igual que la foto) el idioma del CV.
     window.jzCv = function (accion) {
-        const titulos = { telegram:'Enviar el CV por Telegram', descargar: 'Descargar el CV', word: 'CV en Word (editable)', ver: 'Ver el CV', correo: @json($esUsuario ? 'Enviar el CV a mi correo' : 'Enviar el CV por correo') };
-        const botones = { telegram:'Indicar número de destino', descargar: 'Descargar', word: 'Descargar Word', ver: 'Ver PDF', correo: 'Enviar' };
+        const titulos = { whatsapp: 'Enviar el CV por WhatsApp', telegram:'Enviar el CV por Telegram', descargar: 'Descargar el CV', word: 'CV en Word (editable)', ver: 'Ver el CV', correo: @json($esUsuario ? 'Enviar el CV a mi correo' : 'Enviar el CV por correo') };
+        const botones = { whatsapp: 'Enviar', telegram: 'Enviar', descargar: 'Descargar', word: 'Descargar Word', ver: 'Ver PDF', correo: 'Enviar' };
         const idiomaActual = sel('idioma', 'es');
         const opcion = (n, v, txt, on) => '<label class="jz-op"><input type="radio" name="' + n + '" value="' + v + '"' + (on ? ' checked' : '') + '><span>' + txt + '</span></label>';
         let html = '<div class="text-left space-y-3">';
         if (tieneFoto && sel('diseno','pro')!=='ats') html += '<div><p class="jz-op-t">¿Lleva foto?</p><div class="jz-ops">' + opcion('sw_foto', '1', 'Con foto', true) + opcion('sw_foto', '0', 'Sin foto', false) + '</div></div>';
         html += '<div><p class="jz-op-t">Idioma</p><div class="jz-ops">' + opcion('sw_idioma', 'es', 'Español', idiomaActual === 'es') + opcion('sw_idioma', 'en', 'Inglés', idiomaActual === 'en') + '</div></div>';
         if (accion === 'word') html += '<p class="text-xs text-gray-500">Sale en un diseño sencillo para que pueda cambiar cualquier texto en Word.</p>';
-        if (accion === 'correo') html += '<p class="text-xs text-gray-500">Se enviará a <b>' + @json($correoDestino ?? '') + '</b>.</p>';
+        const destinos = { correo: @json($correoDestino ?? ''), telegram: @json($destinoTg ?? ''), whatsapp: @json($destinoWa ?? '') };
+        if (destinos[accion]) html += '<p class="text-xs text-gray-500">Se enviará a <b>' + destinos[accion] + '</b>' + (accion === 'correo' ? '' : ' (el número registrado)') + '.</p>';
         html += '</div>';
         Swal.fire({
             title: titulos[accion], html: html, showCancelButton: true, confirmButtonText: botones[accion], cancelButtonText: 'Cancelar',
@@ -112,15 +122,15 @@
         }).then(async function (r) {
             if (!r.isConfirmed) return;
             const o = opciones(r.value.foto, r.value.idioma);
-            if (accion === 'telegram') { window.location = @json(route('admin.telegram-cv.crear')) + qs(Object.assign(o, {cliente_id: @json($cliente->id)})); return; }
             if (accion === 'descargar') { window.location = caja.dataset.pdf + qs(Object.assign(o, { descargar: 1 })); return; }
             if (accion === 'word') { window.location = caja.dataset.word + qs({ diseno: o.diseno, foto: o.foto, idioma: o.idioma, paleta: o.paleta }); return; }
             if (accion === 'ver') { window.open(caja.dataset.pdf + qs(o), '_blank'); return; }
-            Swal.fire({ title: 'Enviando su CV…', text: 'Estamos preparando el PDF y enviándolo.', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            Swal.fire({ title: 'Enviando el CV…', text: 'Estamos preparando el PDF y enviándolo.', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
             try {
-                const resp = await fetch(caja.dataset.enviar, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }, body: JSON.stringify(o) });
-                const d = await resp.json().catch(() => ({ ok: false, mensaje: resp.status === 429 ? 'Ya envió varios correos. Espere unos minutos.' : 'No se pudo enviar.' }));
-                Swal.fire({ icon: d.ok ? 'success' : 'error', title: d.ok ? '¡Enviado!' : 'No se pudo enviar', text: d.mensaje || (resp.status === 429 ? 'Ya envió varios correos. Espere unos minutos.' : ''), confirmButtonColor: '#0B3C74' });
+                const url = { correo: caja.dataset.enviar, telegram: caja.dataset.telegram, whatsapp: caja.dataset.whatsapp }[accion];
+                const resp = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }, body: JSON.stringify(o) });
+                const d = await resp.json().catch(() => ({ ok: false, mensaje: resp.status === 429 ? 'Ya envió varios CV seguidos. Espere unos minutos.' : 'No se pudo enviar.' }));
+                Swal.fire({ icon: d.ok ? 'success' : 'error', title: d.ok ? (d.estado === 'esperando' ? 'Mensaje enviado' : '¡Enviado!') : 'No se pudo enviar', text: d.mensaje || (resp.status === 429 ? 'Ya envió varios CV seguidos. Espere unos minutos.' : ''), confirmButtonColor: '#0B3C74' });
             } catch (e) { Swal.fire({ icon: 'error', title: 'Sin conexión', text: 'Revise su internet e intente otra vez.' }); }
         });
     };

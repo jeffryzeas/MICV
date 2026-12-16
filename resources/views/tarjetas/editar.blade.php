@@ -22,13 +22,24 @@
                 </div>
                 <div class="bg-white rounded-xl shadow p-3 grid grid-cols-2 gap-2">
                     <button type="button" onclick="jzTarjeta('guardar')" class="col-span-2 inline-flex items-center justify-center gap-2 bg-azul-800 hover:bg-oro-500 text-white text-sm font-semibold py-3 rounded-lg transition-colors"><x-icono name="save" class="size-4" /> Guardar tarjeta</button>
-                    <button type="button" onclick="jzTarjeta('whatsapp')" class="inline-flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#1ebe5b] text-white text-sm font-semibold py-2.5 rounded-lg"><x-icono name="message-circle" class="size-4" /> WhatsApp</button>
+                    <button type="button" onclick="jzTarjeta('whatsapp')" class="inline-flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#1ebe5b] text-white text-sm font-semibold py-2.5 rounded-lg"><x-icono name="share-2" class="size-4" /> Compartir</button>
                     <button type="button" onclick="jzTarjeta('png')" class="inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-azul-800 text-sm font-semibold py-2.5 rounded-lg"><x-icono name="image" class="size-4" /> Imagen PNG</button>
                     <button type="button" onclick="jzTarjeta('hoja')" class="inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-azul-800 text-sm font-semibold py-2.5 rounded-lg"><x-icono name="printer" class="size-4" /> Hoja de 10</button>
                     <button type="button" onclick="jzTarjeta('pdf')" class="inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-azul-800 text-sm font-semibold py-2.5 rounded-lg"><x-icono name="file-down" class="size-4" /> PDF (1)</button>
-                    @php $waTj = auth()->user()->esAdmin() && $cliente->telefono && \App\Models\WhatsApp\Cuenta::actual()->conectada(); @endphp
-                    @if($waTj)<button type="button" data-wa-enviar="tarjeta" data-cliente="{{ $cliente->id }}" data-nombre="{{ $cliente->nombreCompleto() }}" data-telefono="{{ $cliente->telefono }}" data-antes="jzTarjetaGuardarYa" class="col-span-2 inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold py-2.5 rounded-lg"><x-icono name="send" class="size-4"/>Enviar al WhatsApp del cliente</button>@endif
-                    <button type="button" onclick="jzTarjeta('telegram')" class="col-span-2 inline-flex items-center justify-center gap-2 bg-azul-800 text-white text-sm font-semibold py-2.5 rounded-lg"><x-icono name="send" class="size-4"/>Enviar tarjeta por Telegram</button>
+                    @php
+                        $yoTj = auth()->user();
+                        $directoTj = $yoTj->esAdmin() || $yoTj->esCliente();
+                        $waTj = $directoTj && \Illuminate\Support\Facades\Schema::hasTable('whatsapp_cuenta') && \App\Models\WhatsApp\Cuenta::actual()->conectada();
+                        $tgNum = $directoTj ? \App\Support\DestinosCv::bonito(\App\Support\DestinosCv::telegram($yoTj, $cliente)) : null;
+                        $waNum = $waTj ? \App\Support\DestinosCv::bonito(\App\Support\DestinosCv::whatsapp($yoTj, $cliente)) : null;
+                    @endphp
+                    @if($directoTj)
+                        <button type="button" data-wa-enviar="tarjeta" data-medio="telegram" data-url="{{ route('tarjetas.telegram', $cliente) }}" data-telefono="{{ $tgNum }}" data-antes="jzTarjetaGuardarYa" @disabled(!$tgNum) title="{{ $tgNum ? 'Se envía a '.$tgNum : 'No hay número registrado' }}" class="{{ $waTj ? '' : 'col-span-2' }} inline-flex items-center justify-center gap-2 bg-azul-800 text-white text-sm font-semibold py-2.5 rounded-lg disabled:opacity-40"><x-icono name="send" class="size-4"/>Telegram</button>
+                        @if($waTj)<button type="button" data-wa-enviar="tarjeta" data-medio="whatsapp" data-url="{{ route('tarjetas.whatsapp', $cliente) }}" data-telefono="{{ $waNum }}" data-antes="jzTarjetaGuardarYa" @disabled(!$waNum) title="{{ $waNum ? 'Se envía a '.$waNum : 'No hay número registrado' }}" class="inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold py-2.5 rounded-lg disabled:opacity-40"><x-icono name="message-circle" class="size-4"/>WhatsApp</button>@endif
+                        <p class="col-span-2 -mt-1 text-[11px] text-gray-400">Telegram y WhatsApp van al número registrado{{ $tgNum ? ' ('.$tgNum.')' : '' }}.</p>
+                    @else
+                        <button type="button" onclick="jzTarjeta('telegram')" class="col-span-2 inline-flex items-center justify-center gap-2 bg-azul-800 text-white text-sm font-semibold py-2.5 rounded-lg"><x-icono name="send" class="size-4"/>Enviar tarjeta por Telegram</button>
+                    @endif
                     <button type="button" onclick="jzTarjeta('correo')" @disabled(!$correoDestino) class="col-span-2 inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-azul-800 text-sm font-semibold py-2.5 rounded-lg disabled:opacity-40"><x-icono name="send" class="size-4" /> {{ $esUsuario ? 'Enviar a mi correo' : 'Enviar al correo del cliente' }}</button>
                     <p class="col-span-2 text-[11px] text-gray-400 leading-snug">Para imprimir: cartulina tamaño carta, a <b>tamaño real (100 %)</b>, sin "ajustar a la página". Corte por las líneas.</p>
                 </div>
@@ -249,5 +260,5 @@
     })();
     </script>
     @endpush
-    @if($waTj ?? false)@include('whatsapp._enviar-documento')@endif
+    @if($directoTj ?? false)@include('whatsapp._enviar-documento')@endif
 </x-layout>

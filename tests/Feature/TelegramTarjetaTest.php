@@ -65,7 +65,7 @@ class TelegramTarjetaTest extends TestCase
 
     public function test_formulario_de_tarjeta_y_boton_desde_editor_usan_cuenta_del_sistema(): void
     {
-        $this->get(route('tarjetas.editar', $this->persona))->assertOk()->assertSee('Enviar tarjeta por Telegram');
+        $this->get(route('tarjetas.editar', $this->persona))->assertOk()->assertSee(route('tarjetas.telegram', $this->persona), false);
         $this->get(route('admin.telegram-cv.crear', ['tipo' => 'tarjeta', 'cliente_id' => $this->persona->id]))->assertOk()->assertSee('Tarjeta guardada')->assertSee('Enviar tarjeta')->assertDontSee('sesion-ficticia');
     }
 

@@ -304,8 +304,8 @@ class WhatsAppCrmTest extends TestCase
         $this->conectar();
         $this->plantillaAviso();
         $cli = $this->cliente();
-        $this->actingAs($this->admin)->get(route('clientes.show', $cli))->assertOk()->assertSee('data-wa-enviar="cv"', false)->assertSee('data-wa-enviar="tarjeta"', false)->assertSee('Chat de WhatsApp');
-        $this->actingAs($this->admin)->get(route('tarjetas.editar', $cli))->assertOk()->assertSee('Enviar al WhatsApp del cliente');
+        $this->actingAs($this->admin)->get(route('clientes.show', $cli))->assertOk()->assertSee("jzCv('whatsapp')", false)->assertSee('data-wa-enviar="tarjeta"', false)->assertSee('Chat de WhatsApp');
+        $this->actingAs($this->admin)->get(route('tarjetas.editar', $cli))->assertOk()->assertSee(route('tarjetas.whatsapp', $cli), false);
         $this->actingAs($this->admin)->get(route('dashboard'))->assertOk()->assertSee('Esperan «Sí»');
         $this->actingAs($this->admin)->get(route('whatsapp.index', ['cliente' => $cli->id, 'accion' => 'tarjeta']))->assertOk()->assertSee('wabPanel', false);
         $this->actingAs($this->admin)->get(route('whatsapp.plantillas'))->assertOk()->assertSee('Plantillas del sistema');

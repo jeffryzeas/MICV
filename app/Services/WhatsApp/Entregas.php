@@ -130,7 +130,7 @@ class Entregas
             if ($e->tipo === 'cv') {
                 $op = $e->opciones ?? [];
                 $diseno = array_key_exists($op['diseno'] ?? '', CvDatos::DISENOS) ? $op['diseno'] : 'pro';
-                $pdf = app(PostulacionPdf::class)->generar($c, $u, ['diseno' => $diseno, 'paleta' => null, 'foto' => $diseno !== 'ats', 'idioma' => ($op['idioma'] ?? 'es') === 'en' ? 'en' : 'es']);
+                $pdf = app(PostulacionPdf::class)->generar($c, $u, ['diseno' => $diseno, 'paleta' => $op['paleta'] ?? null, 'foto' => $diseno !== 'ats' && ($op['foto'] ?? true), 'idioma' => ($op['idioma'] ?? 'es') === 'en' ? 'en' : 'es']);
                 $archivo = $this->wa->guardarArchivo($pdf, 'CV_'.Str::slug($c->nombreCompleto(), '_').'.pdf', 'application/pdf');
                 $m = $this->wa->enviarArchivo($k, $archivo, $op['texto'] ?? "¡Listo, {$nombre}! Aquí está su currículum. Mucho éxito.", $u);
             } else {
@@ -189,11 +189,14 @@ class Entregas
     private function limpiar(string $tipo, array $o): array
     {
         if ($tipo === 'cv') {
+            $paleta = (string) ($o['paleta'] ?? '');
+
             return array_filter([
                 'diseno' => array_key_exists($o['diseno'] ?? '', CvDatos::DISENOS) ? $o['diseno'] : 'pro',
                 'idioma' => ($o['idioma'] ?? 'es') === 'en' ? 'en' : 'es',
+                'paleta' => $paleta === 'cyber' || array_key_exists($paleta, \App\Models\Configuracion::PALETAS_PRO) ? $paleta : null,
                 'texto' => isset($o['texto']) && trim((string) $o['texto']) !== '' ? mb_substr(trim($o['texto']), 0, 1024) : null,
-            ]);
+            ], fn ($v) => $v !== null) + ['foto' => !array_key_exists('foto', $o) || filter_var($o['foto'], FILTER_VALIDATE_BOOLEAN)];
         }
 
         return array_filter([
