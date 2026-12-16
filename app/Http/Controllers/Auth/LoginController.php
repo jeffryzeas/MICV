@@ -36,8 +36,9 @@ class LoginController extends Controller
         $valor = $campo === 'email' ? mb_strtolower($login) : mb_strtoupper($login);
 
         $user = preg_match('/^\+[1-9][0-9]{7,14}$/D', $login)
-            ? User::where('telegram_telefono_hash', RegistroTelegram::huella($login))->whereNotNull('telegram_verificado_en')->first()
-            : User::where($campo, $valor)->when($campo === 'email', fn ($q) => $q->where(fn ($w) => $w->whereNull('telegram_verificado_en')->orWhereNotNull('email_verified_at')))->first();
+            ? (User::where('telegram_telefono_hash', RegistroTelegram::huella($login))->whereNotNull('telegram_verificado_en')->first()
+                ?? User::where('whatsapp_hash', \App\Services\WhatsApp\Acceso::huella(ltrim($login, '+')))->whereNotNull('whatsapp_verificado_en')->first())
+            : User::where($campo, $valor)->when($campo === 'email', fn ($q) => $q->where(fn ($w) => $w->where(fn ($x) => $x->whereNull('telegram_verificado_en')->whereNull('whatsapp_verificado_en'))->orWhereNotNull('email_verified_at')))->first();
 
         // Se compara siempre una contraseña (aunque el usuario no exista) para que el
         // tiempo de respuesta no revele qué usuarios existen.

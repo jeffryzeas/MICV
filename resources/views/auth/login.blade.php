@@ -2,7 +2,7 @@
     <form method="POST" action="{{ route('login.iniciar') }}" class="space-y-4">
         @csrf
         <div class="relative">
-            <label for="login-usuario" class="block text-xs font-semibold uppercase text-gray-500 mb-1">Usuario, correo o Telegram</label>
+            <label for="login-usuario" class="block text-xs font-semibold uppercase text-gray-500 mb-1">Usuario, correo o número</label>
             <x-icono name="user" class="absolute left-3 top-[30px] size-4 text-gray-400" />
             <input type="text" id="login-usuario" name="usuario" value="{{ old('usuario') }}" required autofocus autocomplete="username" autocapitalize="none" spellcheck="false"
                    class="campo pl-9 pr-3">

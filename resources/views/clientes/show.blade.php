@@ -207,7 +207,7 @@
                     <div><dt>Estado</dt><dd>@if($cuenta->activo)<span class="cli-badge verde">Activa</span>@else<span class="cli-badge rojo">Desactivada</span>@endif</dd></div>
                     <div><dt>Correo</dt><dd class="break-all">{{ $cuenta->email }}
                         @if($cuenta->email_verified_at)<span class="cli-badge verde ml-1"><x-icono name="mail-check" class="size-3"/>Verificado</span>
-                        @elseif($cuenta->telegram_verificado_en)<span class="cli-badge verde ml-1">Verificado por Telegram</span>
+                        @elseif($cuenta->medioVerificado())<span class="cli-badge verde ml-1">Verificado por {{ $cuenta->medioVerificado() }}</span>
                         @else<span class="cli-badge ambar ml-1">Sin verificar</span>@endif</dd></div>
                     <div><dt>Se registró</dt><dd>{{ $cuenta->created_at?->format('d/m/Y h:i A') ?? '—' }}</dd></div>
                     <div><dt>Último ingreso</dt><dd>{{ $cuenta->ultimo_acceso ? $cuenta->ultimo_acceso->format('d/m/Y h:i A').' ('.$cuenta->ultimo_acceso->diffForHumans().')' : 'Nunca ha ingresado' }}</dd></div>

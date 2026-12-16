@@ -20,7 +20,7 @@ class PerfilController extends Controller
             "user" => $request->user(),
             "waDisponible" => \App\Services\WhatsApp\Acceso::disponible(),
             "waPendiente" => $pendiente ? \App\Services\WhatsApp\Acceso::bonito($pendiente) : null,
-            "waPaises" => \App\Http\Controllers\Auth\WhatsAppLoginController::PAISES,
+            "waPaises" => \App\Support\Pais::telefonos(),
         ]);
     }
 
