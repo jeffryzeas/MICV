@@ -310,4 +310,20 @@ class WhatsAppCrmTest extends TestCase
         $this->actingAs($this->admin)->get(route('whatsapp.index', ['cliente' => $cli->id, 'accion' => 'tarjeta']))->assertOk()->assertSee('wabPanel', false);
         $this->actingAs($this->admin)->get(route('whatsapp.plantillas'))->assertOk()->assertSee('Plantillas del sistema');
     }
+
+    public function test_plantillas_en_revision_se_actualizan_solas_y_diagnostico(): void
+    {
+        $this->conectar();
+        Plantilla::create(['nombre' => Plantilla::SISTEMA['codigo'], 'idioma' => 'es', 'categoria' => 'AUTHENTICATION', 'estado' => 'PENDING', 'meta_id' => '555', 'cuerpo' => 'x']);
+        $this->artisan('whatsapp:estado')->expectsOutputToContain('Registro: opción WhatsApp .................. NO')->assertSuccessful();
+        Http::fake(['graph.facebook.com/*/message_templates*' => Http::response(['data' => [
+            ['id' => '555', 'name' => 'micv_codigo_acceso', 'language' => 'es', 'status' => 'APPROVED', 'category' => 'AUTHENTICATION', 'components' => [['type' => 'BODY', 'text' => '*{{1}}* es su código de verificación.']]],
+        ]])]);
+        $this->actingAs($this->admin)->get(route('whatsapp.plantillas'))->assertOk();
+        $this->assertSame('APPROVED', Plantilla::firstOrFail()->estado);
+        $this->assertTrue(Acceso::puedeEnviarCodigos());
+        $this->artisan('whatsapp:plantillas')->assertSuccessful(); // ya no hay en revisión: no pregunta a Meta
+        Http::assertSentCount(1);
+        $this->artisan('whatsapp:estado')->expectsOutputToContain('Registro: opción WhatsApp .................. SÍ')->assertSuccessful();
+    }
 }

@@ -23,6 +23,15 @@ class PlantillaController extends Controller
         $ids = collect(explode(',', (string) $r->query('clientes')))->map(fn ($x) => (int) $x)->filter()->take(100);
         $pre = $ids->isEmpty() ? collect() : Cliente::whereIn('id', $ids)->get()->map(fn ($c) => $this->clienteJson($c))->values();
 
+        // Si hay plantillas en revisión, se pregunta a Meta (como mucho una vez por minuto).
+        $cuenta = Cuenta::actual();
+        if ($cuenta->conectada() && Plantilla::whereIn('estado', ['PENDING', 'IN_APPEAL'])->exists() && \Illuminate\Support\Facades\Cache::add('wa:plantillas:auto', 1, 60)) {
+            try {
+                app(Plantillas::class)->sincronizar();
+            } catch (RuntimeException) {
+            }
+        }
+
         return view('whatsapp.plantillas', [
             'preElegidos' => $pre,
             'disenos' => CvDatos::DISENOS,
