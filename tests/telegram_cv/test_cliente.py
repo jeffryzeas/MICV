@@ -175,3 +175,63 @@ class TelegramCvTest(unittest.TestCase):
             self.assertNotIn("SESION-SECRETA",str(out))
 
 if __name__ == "__main__": unittest.main()
+
+
+class ChatsTelegramTest(unittest.TestCase):
+    """Bandeja de Telegram: lista de chats privados, mensajes y marcar como leído."""
+
+    def setUp(self):
+        from datetime import datetime, timezone
+        self.c = ClienteFalso()
+        ahora = datetime(2026, 12, 16, 15, 0, tzinfo=timezone.utc)
+        persona = types.User(id=7000000000001, first_name="Ana", last_name="Ruiz", access_hash=-9000000000000000000, phone="50588887777", username="anaruiz")
+        bot = types.User(id=7000000000002, first_name="Bot", access_hash=1, bot=True)
+        yo = types.User(id=8476238020, first_name="Jeffry", access_hash=2, is_self=True)
+        grupo = types.Chat(id=55, title="Grupo", photo=types.ChatPhotoEmpty(), participants_count=3, date=ahora, version=1)
+        ultimo = SimpleNamespace(message="Hola, ¿me envía el CV?" + "x" * 300, out=False, date=ahora, photo=None, voice=None, video=None, video_note=None, sticker=None, document=None, geo=None, contact=None)
+        self.dialogos = [SimpleNamespace(entity=e, unread_count=n, message=ultimo) for e, n in ((bot, 1), (yo, 0), (grupo, 4), (persona, 2))]
+        foto = SimpleNamespace(id=11, out=False, message="", date=ahora, photo=object(), voice=None, video=None, video_note=None, sticker=None, document=None, geo=None, contact=None, file=SimpleNamespace(name=None), reply_to=None)
+        texto = SimpleNamespace(id=12, out=True, message="Claro, ya se lo envío", date=ahora, photo=None, voice=None, video=None, video_note=None, sticker=None, document=None, geo=None, contact=None, file=None, reply_to=SimpleNamespace(reply_to_msg_id=11))
+        self.mensajes = [texto, foto]  # Telegram devuelve del más nuevo al más viejo
+        self.leidos = []
+        c, dialogos, mensajes, leidos = self.c, self.dialogos, self.mensajes, self.leidos
+
+        async def iter_dialogs(limit=None, archived=None):
+            for d in dialogos:
+                yield d
+
+        async def iter_messages(peer, limit=None, min_id=0):
+            c.calls.append(("mensajes", peer.user_id, limit, min_id))
+            for m in mensajes:
+                if m.id > min_id:
+                    yield m
+
+        async def send_read_acknowledge(peer, max_id=None):
+            leidos.append((peer.user_id, max_id))
+
+        c.iter_dialogs, c.iter_messages, c.send_read_acknowledge = iter_dialogs, iter_messages, send_read_acknowledge
+        c.result = SimpleNamespace(dialogs=[SimpleNamespace(read_outbox_max_id=12)])
+        self.d = {"telefono": "+50688887777", "cuenta_id": "8476238020", "peer": {"id": "7000000000001", "access_hash": "-9000000000000000000"}}
+
+    def test_solo_chats_privados_con_personas(self):
+        r = asyncio.run(tg.operacion(self.c, dict(self.d, accion="chats")))
+        self.assertEqual(len(r["chats"]), 1)
+        chat = r["chats"][0]
+        self.assertEqual((chat["id"], chat["access_hash"], chat["nombre"], chat["no_leidos"], chat["telefono"]), ("7000000000001", "-9000000000000000000", "Ana Ruiz", 2, "+50588887777"))
+        self.assertLessEqual(len(chat["ultimo"]["texto"]), 140)
+
+    def test_mensajes_en_orden_con_tipo_y_marca_leido(self):
+        r = asyncio.run(tg.operacion(self.c, dict(self.d, accion="mensajes", leer=True)))
+        self.assertEqual([m["id"] for m in r["mensajes"]], [11, 12])
+        self.assertEqual((r["mensajes"][0]["tipo"], r["mensajes"][1]["saliente"], r["mensajes"][1]["responde_a"]), ("foto", True, 11))
+        self.assertEqual(self.leidos, [(7000000000001, 12)])
+        self.assertTrue(r["leido"])
+        self.assertEqual(r["visto"], 12)
+        # Solo los nuevos desde el último que ya tiene la pantalla.
+        r = asyncio.run(tg.operacion(self.c, dict(self.d, accion="mensajes", desde=11)))
+        self.assertEqual([m["id"] for m in r["mensajes"]], [12])
+
+    def test_peer_invalido_no_consulta(self):
+        with self.assertRaises(tg.Fallo):
+            asyncio.run(tg.operacion(self.c, dict(self.d, accion="mensajes", peer={"id": "abc", "access_hash": "1"})))
+        self.assertFalse(any(isinstance(x, tuple) and x[0] == "mensajes" for x in self.c.calls))

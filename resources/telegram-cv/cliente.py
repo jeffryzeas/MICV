@@ -66,12 +66,16 @@ async def operacion(client, d):
     elif accion == "desconectar":
         await client.log_out()
         return {"estado": "desconectada"}
-    elif accion not in ("resolver", "enviar"):
+    elif accion not in ("resolver", "enviar", "chats", "mensajes"):
         raise Fallo("servicio")
 
     me = await propia(client, d)
     if accion in ("verificar", "clave"):
         return {"estado": "conectada", "id": str(me.id), "nombre": nombre(me), "usuario": getattr(me, "username", None) or "",'telefono':'+'+str(me.phone).lstrip('+')}
+    if accion == "chats":
+        return {"chats": await chats(client, me, d)}
+    if accion == "mensajes":
+        return await mensajes(client, d)
     if accion == "resolver":
         phone = numero(d.get("destino"))
         etiqueta = str(d.get("contacto", ""))[:80].strip()
@@ -123,6 +127,83 @@ async def operacion(client, d):
         raise Fallo("archivo")
     result = await client(request)
     return {"mensaje_id": mensaje_id(result, rid)}
+
+def texto_corto(valor, maximo):
+    valor = valor if isinstance(valor, str) else ""
+    return valor if len(valor) <= maximo else valor[: maximo - 1] + "…"
+
+def tipo_mensaje(m):
+    if getattr(m, "photo", None):
+        return "foto"
+    if getattr(m, "voice", None):
+        return "voz"
+    if getattr(m, "video", None) or getattr(m, "video_note", None):
+        return "video"
+    if getattr(m, "sticker", None):
+        return "sticker"
+    if getattr(m, "document", None):
+        return "documento"
+    if getattr(m, "geo", None):
+        return "ubicacion"
+    if getattr(m, "contact", None):
+        return "contacto"
+    return "texto"
+
+def archivo_nombre(m):
+    f = getattr(m, "file", None)
+    nombre = getattr(f, "name", None) if f else None
+    return texto_corto(nombre, 120) if isinstance(nombre, str) else ""
+
+async def chats(client, me, d):
+    # Solo conversaciones privadas con personas (sin bots, grupos ni canales).
+    limite = max(1, min(60, int(d.get("limite", 40))))
+    salida = []
+    async for dialogo in client.iter_dialogs(limit=limite * 2, archived=False):
+        e = dialogo.entity
+        if not isinstance(e, types.User) or e.bot or e.deleted or e.is_self or e.access_hash is None:
+            continue
+        m = dialogo.message
+        salida.append({
+            "id": str(e.id), "access_hash": str(e.access_hash), "nombre": nombre(e) or (e.username or "Sin nombre"),
+            "usuario": e.username or "", "telefono": ("+" + e.phone) if getattr(e, "phone", None) else "",
+            "no_leidos": int(dialogo.unread_count or 0),
+            "ultimo": {"texto": texto_corto(getattr(m, "message", "") or "", 140), "tipo": tipo_mensaje(m) if m else "texto",
+                       "saliente": bool(getattr(m, "out", False)), "fecha": int(m.date.timestamp()) if m and m.date else 0},
+        })
+        if len(salida) >= limite:
+            break
+    return salida
+
+async def mensajes(client, d):
+    peer = d.get("peer", {})
+    if not isinstance(peer, dict) or not re.fullmatch(r"[1-9][0-9]{0,18}", str(peer.get("id", ""))) or not re.fullmatch(r"-?[0-9]{1,19}", str(peer.get("access_hash", ""))):
+        raise Fallo("destino")
+    to = types.InputPeerUser(user_id=int(peer["id"]), access_hash=int(peer["access_hash"]))
+    limite = max(1, min(50, int(d.get("limite", 40))))
+    desde = max(0, int(d.get("desde", 0)))
+    lista = []
+    async for m in client.iter_messages(to, limit=limite, min_id=desde):
+        if isinstance(m, types.MessageService):
+            continue
+        lista.append({"id": int(m.id), "saliente": bool(m.out), "texto": texto_corto(m.message or "", 3000), "tipo": tipo_mensaje(m),
+                      "archivo": archivo_nombre(m), "fecha": int(m.date.timestamp()) if m.date else 0,
+                      "responde_a": int(m.reply_to.reply_to_msg_id) if getattr(m, "reply_to", None) and getattr(m.reply_to, "reply_to_msg_id", None) else None})
+    leido = False
+    if d.get("leer") and lista:
+        try:
+            await client.send_read_acknowledge(to, max_id=max(x["id"] for x in lista))
+            leido = True
+        except Exception:
+            leido = False
+    # Hasta dónde leyó la otra persona (para las palomitas azules).
+    visto = 0
+    try:
+        full = await client(functions.messages.GetPeerDialogsRequest(peers=[types.InputDialogPeer(peer=to)]))
+        if full.dialogs:
+            visto = int(getattr(full.dialogs[0], "read_outbox_max_id", 0) or 0)
+    except Exception:
+        visto = 0
+    return {"mensajes": list(reversed(lista)), "leido": leido, "visto": visto}
 
 def clasificar(e):
     if isinstance(e, Fallo):

@@ -1219,6 +1219,11 @@ html.pos-terminal #appMain{padding:12px!important}
  .jz-escaner-pie form{@apply flex gap-2;}
  .jz-escaner-pie input{@apply w-44 rounded-lg border border-gray-300 px-3 py-1.5 text-sm;}
  .jz-escaner-pie button{@apply rounded-lg bg-azul-800 px-3 py-1.5 text-sm font-semibold text-white;}
+ /* Chats de Telegram: mismo diseño que WhatsApp, con el azul de Telegram */
+ .wab.tg .wab-noleidos{@apply bg-sky-500;}
+ .wab.tg .wab-avatar{@apply bg-sky-100 text-sky-700;}
+ .wab.tg .wab-enviar{@apply bg-sky-500 hover:bg-sky-600;}
+ .wab.tg .wab-msg.yo{@apply bg-sky-50;}
 
  /* Bandeja CRM: filtros, etapas, etiquetas, panel del contacto, respuestas rápidas */
  .wab{@apply relative;}

@@ -41,7 +41,7 @@ class TelegramCvCliente
                 throw new TelegramCvError('limite', max(1, (int) now()->diffInSeconds($actual->no_antes_de)));
             }
             $entrada = ['v' => 1, 'accion' => $accion, 'api_id' => $actual->api_id, 'api_hash' => $actual->api_hash, 'sesion' => $actual->sesion, 'telefono' => $actual->telefono, 'codigo_hash' => $actual->codigo_hash, 'cuenta_id' => $actual->telegram_id,'modo_login'=>$actual->codigo_hash==='qr'?'qr':'codigo'] + $datos;
-            $r = $this->proceso($entrada, $accion === 'enviar' ? 230 : 45);
+            $r = $this->proceso($entrada, $accion === 'enviar' ? 230 : 45, in_array($accion, ['chats', 'mensajes'], true) ? 524288 : 32768);
             // Solo campos de estado conocidos; ninguna descripción de excepción del proveedor llega al log.
             if (! is_array($r) || ($r['v'] ?? null) !== 1) {
                 throw new TelegramCvError;
@@ -81,7 +81,7 @@ class TelegramCvCliente
         }
     }
 
-    protected function proceso(array $entrada, int $timeout): array
+    protected function proceso(array $entrada, int $timeout, int $maximo = 32768): array
     {
         try {
             if (! function_exists('proc_open')) {
@@ -97,7 +97,7 @@ class TelegramCvCliente
             if (! $p->isSuccessful()) {
                 throw new TelegramCvError('python', 0, str_contains($p->getErrorOutput(), "No module named 'telethon'") ? 'PYTHON_DEPENDENCIA' : 'PROCESO_SALIDA');
             }
-            if (strlen($p->getOutput()) > 32768) {
+            if (strlen($p->getOutput()) > $maximo) {
                 throw new TelegramCvError('servicio', 0, 'RESPUESTA_INVALIDA');
             }
             try {

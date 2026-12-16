@@ -34,7 +34,7 @@ class TelegramCvClienteTest extends TestCase
         {
             public function __construct(private $f) {}
 
-            protected function proceso(array $d, int $t): array
+            protected function proceso(array $d, int $t, int $m = 32768): array
             {
                 return ($this->f)($d, $t);
             }
