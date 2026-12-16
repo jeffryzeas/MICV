@@ -112,18 +112,35 @@ class Ventas
             $descuento = round(array_sum(array_column($lineas, 'descuento')), 2);
             $bruto = round(array_sum(array_map(fn ($l) => $l['precio'] * $l['cantidad'], $lineas)), 2);
 
-            // Pagos: solo el efectivo puede pasarse del total (y se da cambio).
-            $pagos = array_values(array_filter($d['pagos'] ?? [], fn ($p) => (float) ($p['monto'] ?? 0) > 0));
+            // Pagos: solo el efectivo (colones/córdobas… o dólares) puede pasarse del total; el cambio va en moneda local.
+            $pagos = array_values(array_filter($d['pagos'] ?? [], fn ($p) => (float) ($p['monto'] ?? 0) > 0 || (($p['metodo'] ?? '') === 'dolares' && (float) ($p['usd'] ?? 0) > 0)));
             $activos = array_column($cfg->metodosActivos(), 'clave');
             if ($cfg->credito_activo) {
                 $activos[] = 'credito';
             }
-            $efectivo = 0.0; $otros = 0.0; $credito = 0.0;
-            foreach ($pagos as $p) {
+            $tasaUsd = $cfg->tasaDolar();
+            if ($cfg->aceptaDolares()) {
+                $activos[] = 'dolares';
+            }
+            $efectivo = 0.0; $otros = 0.0; $credito = 0.0; $usd = 0.0;
+            foreach ($pagos as $i => $p) {
                 if (!in_array($p['metodo'], $activos, true)) {
                     throw ValidationException::withMessages(['pagos' => 'Ese método de pago no está activo.']);
                 }
-                $p['metodo'] === 'efectivo' ? $efectivo += round((float) $p['monto'], 2) : $otros += round((float) $p['monto'], 2);
+                if ($p['metodo'] === 'dolares') {
+                    // El servidor convierte con SU tasa: nunca con el monto que calculó el navegador.
+                    if (!$tasaUsd) {
+                        throw ValidationException::withMessages(['pagos' => 'Ponga el tipo de cambio del dólar antes de cobrar en dólares.']);
+                    }
+                    $p['usd'] = round((float) ($p['usd'] ?? 0), 2);
+                    if ($p['usd'] <= 0) {
+                        throw ValidationException::withMessages(['pagos' => 'Escriba cuántos dólares entrega el cliente.']);
+                    }
+                    $p['monto'] = round($p['usd'] * $tasaUsd, 2);
+                    $usd += $p['usd'];
+                    $pagos[$i] = $p;
+                }
+                in_array($p['metodo'], ['efectivo', 'dolares'], true) ? $efectivo += round((float) $p['monto'], 2) : $otros += round((float) $p['monto'], 2);
                 if ($p['metodo'] === 'credito') {
                     $credito += round((float) $p['monto'], 2);
                 }
@@ -170,6 +187,7 @@ class Ventas
                 'subtotal' => $bruto, 'descuento' => $descuento, 'impuesto' => $impuesto, 'total' => $total,
                 'pagado' => $pagado, 'cambio' => $cambio, 'costo_total' => round(array_sum(array_column($lineas, 'costo')), 2),
                 'notas' => $d['notas'] ?? null,
+                'tasa_usd' => $usd > 0 ? $tasaUsd : null,
             ]);
             foreach ($lineas as $l) {
                 $venta->items()->create(collect($l)->except(['producto', 'base'])->all() + ['producto_id' => $l['producto']?->id]);
@@ -178,7 +196,8 @@ class Ventas
                 }
             }
             foreach ($pagos as $p) {
-                $venta->pagos()->create(['metodo' => $p['metodo'], 'monto' => round((float) $p['monto'], 2), 'referencia' => $p['referencia'] ?? null]);
+                $venta->pagos()->create(['metodo' => $p['metodo'], 'monto' => round((float) $p['monto'], 2), 'referencia' => $p['referencia'] ?? null]
+                    + ($p['metodo'] === 'dolares' ? ['moneda' => 'USD', 'monto_moneda' => $p['usd'], 'tasa' => $tasaUsd] : []));
             }
             if ($cuenta) {
                 Credito::mover($cuenta, 'cargo', $credito, ['venta_id' => $venta->id, 'user_id' => $u->id, 'numero' => $numero, 'notas' => 'Venta ' . $numero]);

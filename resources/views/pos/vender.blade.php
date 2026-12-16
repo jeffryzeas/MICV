@@ -15,6 +15,9 @@
             <button type="button" id="btnReimprimir" class="font-semibold text-azul-800 hover:underline">Reimprimir <span class="text-xs opacity-70">(F10)</span></button>
         </div>
         <div class="flex flex-wrap gap-2">
+            @if($cfg->aceptaDolares())
+                <button type="button" id="btnTasa" class="btn btn-sec !border-emerald-200 !text-emerald-700" title="Tipo de cambio del dólar (compra)"><x-icono name="dollar-sign" /><span id="lblTasa">{{ $cfg->tasaDolar() ? 'US$1 = '.$cfg->tasaTxt() : 'Poner tasa US$' }}</span></button>
+            @endif
             <button type="button" id="btnAtajos" class="btn btn-sec hidden lg:inline-flex" title="Atajos de teclado (F1)"><x-icono name="keyboard" /><span class="hidden xl:inline">Atajos</span></button>
             <button type="button" id="btnTerminal" class="btn btn-sec hidden lg:inline-flex" title="Ocultar el menú para usar toda la pantalla"><x-icono name="monitor" /><span id="lblTerminal">Modo terminal</span></button>
             <button type="button" id="pos-fullscreen" class="btn btn-sec hidden lg:inline-flex"><x-icono name="maximize" /><span class="hidden xl:inline">Pantalla completa</span></button>
@@ -31,6 +34,7 @@
                         <x-icono name="scan-barcode" class="absolute left-3 top-1/2 size-5 -translate-y-1/2 text-gray-400" />
                         <input id="buscar" type="search" autocomplete="off" placeholder="Buscar o escanear código · 3*código para 3 unidades  (F2)" class="campo pl-10 pr-3">
                     </div>
+                    <button type="button" id="btnCamara" class="btn btn-sec shrink-0" title="Escanear con la cámara" aria-label="Escanear código de barras con la cámara"><x-icono name="camera" /><span class="hidden sm:inline">Escanear</span></button>
                     <button type="button" id="btnLibre" class="btn btn-sec shrink-0" title="Cobrar algo que no está en la lista (F8)"><x-icono name="plus" /><span class="hidden sm:inline">Otro</span></button>
                 </div>
                 <div class="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" id="cats">
@@ -87,15 +91,16 @@
             <div id="pasoPago" class="flex min-h-0 flex-1 flex-col">
                 <div class="flex shrink-0 items-center justify-between gap-3 border-b border-gray-100 px-5 py-3">
                     <div><h2 class="text-lg font-bold text-azul-950">Cobrar</h2></div>
-                    <p class="ml-auto text-right"><span class="block text-[11px] font-semibold uppercase tracking-widest text-gray-400">Total a pagar</span><span id="cTotal" class="pos-cobro-total text-4xl font-black tabular-nums text-azul-950"></span></p>
+                    <p class="ml-auto text-right"><span class="block text-[11px] font-semibold uppercase tracking-widest text-gray-400">Total a pagar</span><span id="cTotal" class="pos-cobro-total text-4xl font-black tabular-nums text-azul-950"></span><span id="cTotalUsd" class="block text-sm font-semibold tabular-nums text-emerald-700"></span></p>
                     <button type="button" data-cerrar class="text-gray-400 hover:text-gray-600" aria-label="Cerrar (Esc)"><x-icono name="x" class="size-6" /></button>
                 </div>
                 <div class="min-h-0 flex-1 overflow-y-auto px-5 py-4">
                 <div id="metodos" class="grid grid-cols-2 gap-2 sm:grid-cols-4"></div>
                 <div class="mt-4">
                     <label class="label-campo" id="lblMonto" for="monto">Monto</label>
-                    <div class="relative"><span class="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-bold text-gray-400">{{ $cfg->simbolo }}</span>
+                    <div class="relative"><span id="simMonto" class="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-bold text-gray-400">{{ $cfg->simbolo }}</span>
                         <input id="monto" type="number" inputmode="decimal" min="0" step="{{ $cfg->decimales ? '0.01' : '1' }}" class="campo py-3 pl-14 pr-4 text-right text-2xl font-bold tabular-nums"></div>
+                    <p id="usdEquiv" class="mt-1 hidden text-right text-sm font-semibold text-emerald-700 tabular-nums"></p>
                     <div id="billetes" class="mt-2 flex flex-wrap gap-1.5"></div>
                     <input id="referencia" type="text" maxlength="60" placeholder="Referencia o comprobante (opcional)" class="campo mt-2 hidden">
                     <button type="button" id="btnAgregarPago" class="mt-2 text-sm font-semibold text-azul-800 hover:underline">+ Pagar una parte con otro método</button>
@@ -106,7 +111,7 @@
                 {{-- Siempre visible: el cambio y el botón de confirmar no se esconden aunque la pantalla sea baja. --}}
                 <div class="shrink-0 space-y-3 border-t border-gray-100 bg-white px-5 py-3">
                     <div class="flex items-center justify-between rounded-2xl p-3" id="cajaCambio">
-                        <span class="font-semibold" id="lblCambio">Cambio</span><span id="cCambio" class="text-3xl font-black tabular-nums"></span>
+                        <span class="font-semibold" id="lblCambio">Cambio</span><span class="text-right"><span id="cCambio" class="block text-3xl font-black tabular-nums"></span><span id="cCambioUsd" class="block text-xs font-semibold opacity-75"></span></span>
                     </div>
                     <button type="button" id="btnConfirmar" class="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-4 text-lg font-bold text-white hover:bg-emerald-700 disabled:opacity-40"><x-icono name="check" class="size-6" /> Confirmar venta <span class="text-xs opacity-75">(Enter)</span></button>
                 </div>
@@ -115,6 +120,7 @@
                 <div class="mx-auto flex size-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-600"><x-icono name="check" class="size-9" /></div>
                 <h2 class="mt-3 text-xl font-bold text-azul-950">Venta <span id="lNumero"></span></h2>
                 <p class="text-gray-500"><span id="lTotal"></span></p>
+                <p id="lUsd" class="mt-1 hidden text-sm font-semibold text-emerald-700"></p>
                 <div id="lCambioCaja" class="mt-4 rounded-2xl bg-amber-50 py-4 text-amber-800"><p class="text-xs font-semibold uppercase tracking-widest">Entregue de cambio</p><p id="lCambio" class="text-5xl font-black tabular-nums"></p></div>
                 <div class="mt-5 grid grid-cols-2 gap-2">
                     <button type="button" id="btnImprimir" class="btn btn-pri col-span-2"><x-icono name="printer" class="size-5" /> Imprimir voucher <span class="text-xs opacity-75">(F10)</span></button>
@@ -128,6 +134,7 @@
         </div>
     </div>
     <iframe id="impresion" class="hidden" title="Impresión"></iframe>
+    @include('pos._escaner')
 
     {{-- En celular: botón fijo para ir a cobrar --}}
     <div class="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 p-3 backdrop-blur lg:hidden">
@@ -146,6 +153,11 @@
         const URL_PENDIENTES = @json(route('pos.pendientes.guardar'));
         const URL_SALDO = @json(route('pos.cuentas.saldo'));
         const PUEDE_CREDITO = @json(auth()->user()->tienePermiso('pos.credito'));
+        const PUEDE_TASA = @json(auth()->user()->tienePermiso('pos.config')), URL_TASA = @json(route('pos.config.tasa'));
+        const USD = CFG.usd; // null si la moneda local ya es el dólar
+        const nfUsd = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const dinUsd = n => (n < 0 ? '-' : '') + 'US$' + nfUsd.format(Math.abs(n));
+        const ceil2 = n => Math.ceil(Math.round(n * 10000) / 100) / 100;
         let cuentaCliente = null; // saldo y crédito disponible del cliente elegido
         const PENDIENTE_PRE = {{ Illuminate\Support\Js::from($pendientePre) }};
         const token = document.querySelector('meta[name=csrf-token]').content;
@@ -243,6 +255,20 @@
             if (p) { if (agregar(p, null, n)) { $('buscar').value = ''; pintarProductos(); } }
             else if (!vis.length) aviso('No hay ningún producto con ese código');
         });
+
+        // ── Lector de códigos: pistola (en cualquier parte de la caja) y cámara.
+        function porCodigo(codigo, n = 1) {
+            const q = String(codigo).trim().toLowerCase();
+            const p = PRODUCTOS.find(x => (x.c || '').toLowerCase() === q);
+            if (!p) { aviso('No hay ningún producto con el código ' + codigo); return false; }
+            if (agregar(p, null, n)) { actualizarCantidades(); aviso(p.n, 'success'); }
+            return true;
+        }
+        if (window.jzEscaner) {
+            // En el buscador ya funciona con Enter (y con 3*código); con el cobro abierto no se agregan productos.
+            jzEscaner.pistola(c => porCodigo(c), { ignorar: t => t?.id === 'buscar' || !$('modalCobro').classList.contains('hidden') });
+            $('btnCamara').addEventListener('click', () => jzEscaner.camara(c => { porCodigo(c); }, { continuo: true }));
+        } else { $('btnCamara').hidden = true; }
 
         function agregar(p, extra, n = 1) {
             if (p.s !== null && p.s !== undefined) {
@@ -445,8 +471,27 @@
         let pagos = [], metodo = 'efectivo', ultima = null;
         try { ultima = JSON.parse(localStorage.getItem(CLAVE_ULTIMA)); } catch (e) {}
         // Crédito aparece solo con un cliente registrado, si está activo y el cajero tiene permiso.
-        const metodosCobro = () => CFG.metodos.concat(CFG.credito && PUEDE_CREDITO && venta.cliente && !(cuentaCliente?.cuenta && !cuentaCliente.cuenta.activo) ? [{ clave: 'credito', nombre: 'Crédito (fiado)' }] : []);
+        const metodosCobro = () => CFG.metodos.slice(0, 1).concat(USD ? [{ clave: 'dolares', nombre: 'Dólares US$' }] : [], CFG.metodos.slice(1), CFG.credito && PUEDE_CREDITO && venta.cliente && !(cuentaCliente?.cuenta && !cuentaCliente.cuenta.activo) ? [{ clave: 'credito', nombre: 'Crédito (fiado)' }] : []);
         const nombreMetodo = k => (metodosCobro().find(m => m.clave === k) || { nombre: k === 'credito' ? 'Crédito' : k }).nombre;
+        const efectivoLike = m => m === 'efectivo' || m === 'dolares';
+        // Lo que vale en moneda local lo escrito en el monto (en dólares se convierte con la tasa).
+        const montoLocal = () => { const m = +$('monto').value || 0; return metodo === 'dolares' ? (USD?.tasa ? r2(m * USD.tasa) : 0) : m; };
+        async function pedirTasa() {
+            if (!USD) return false;
+            if (!PUEDE_TASA) { Swal.fire({ icon: 'info', title: 'Falta el tipo de cambio', text: 'Pida a quien administra el punto de venta que ponga la tasa del dólar.', confirmButtonColor: '#0B3C74' }); return false; }
+            const r = await Swal.fire({ title: 'Tipo de cambio del dólar', text: 'Cuánto vale US$1 en ' + CFG.simbolo + ' (compra).', input: 'number', inputValue: USD.tasa || '', inputAttributes: { min: '0.0001', step: '0.0001', inputmode: 'decimal' },
+                showCancelButton: true, confirmButtonText: 'Guardar', cancelButtonText: 'Cancelar', confirmButtonColor: '#059669', showLoaderOnConfirm: true,
+                preConfirm: async v => {
+                    if (!(+v > 0)) { Swal.showValidationMessage('Escriba la tasa (mayor que cero).'); return false; }
+                    const x = await fetch(URL_TASA, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': token }, body: JSON.stringify({ tasa_usd: +v }) });
+                    const j = await x.json().catch(() => ({})); if (!x.ok) { Swal.showValidationMessage(j.message || 'No se pudo guardar.'); return false; } return j;
+                } });
+            if (!r.isConfirmed) return false;
+            USD.tasa = r.value.tasa; $('lblTasa').textContent = 'US$1 = ' + r.value.texto;
+            if (!$('modalCobro').classList.contains('hidden')) pintarCobro(true);
+            return true;
+        }
+        $('btnTasa')?.addEventListener('click', pedirTasa);
         function creditoDisponible() {
             const c = cuentaCliente?.cuenta;
             if (c) return c.disponible;              // null = sin límite
@@ -462,37 +507,60 @@
         function pintarCobro(reiniciar) {
             const t = totales().total, f = falta();
             $('cTotal').textContent = din(t);
+            $('cTotalUsd').textContent = USD?.tasa ? '≈ ' + dinUsd(t / USD.tasa) + ' · T.C. ' + din(USD.tasa) : '';
+            const enUsd = metodo === 'dolares';
+            $('simMonto').textContent = enUsd ? 'US$' : CFG.simbolo; $('simMonto').classList.toggle('text-emerald-600', enUsd);
+            $('monto').step = enUsd ? '0.01' : (CFG.decimales ? '0.01' : '1'); $('monto').classList.toggle('pl-20', enUsd); $('monto').classList.toggle('pl-14', !enUsd);
             $('metodos').innerHTML = metodosCobro().map(m => `<button type="button" data-m="${m.clave}" class="rounded-xl border-2 py-3 text-sm font-semibold ${m.clave === metodo ? 'border-azul-800 bg-azul-800/5 text-azul-800' : 'border-gray-200 text-gray-600'}">${esc(m.nombre)}</button>`).join('');
             if (reiniciar) {
                 let sugerido = f > 0 ? f : 0;
                 if (metodo === 'credito') { const d = creditoDisponible(); if (d !== null && d !== undefined) sugerido = Math.min(sugerido, Math.max(0, d)); }
+                if (enUsd) sugerido = USD?.tasa ? ceil2(sugerido / USD.tasa) : 0;
                 $('monto').value = sugerido > 0 ? sugerido : '';
             }
             const disp = creditoDisponible();
             $('lblMonto').textContent = metodo === 'efectivo' ? 'Efectivo que entrega el cliente'
+                : enUsd ? (USD?.tasa ? 'Dólares que entrega el cliente (US$) · T.C. ' + din(USD.tasa) : 'Falta poner el tipo de cambio del dólar')
                 : metodo === 'credito' ? 'Monto a crédito' + (disp !== null && disp !== undefined ? ' · disponible ' + din(disp) : ' · sin límite')
                 : 'Monto con ' + nombreMetodo(metodo);
-            $('referencia').classList.toggle('hidden', metodo === 'efectivo' || metodo === 'credito');
+            $('referencia').classList.toggle('hidden', efectivoLike(metodo) || metodo === 'credito');
             // Botones de billetes: el exacto y los billetes que alcanzan.
-            const bs = metodo === 'efectivo' && f > 0 ? [f].concat(CFG.billetes.filter(b => b >= 1).map(b => Math.ceil(f / b) * b).filter((v, i, a) => v > f && a.indexOf(v) === i).sort((a, b) => a - b).slice(0, 5)) : [];
-            $('billetes').innerHTML = bs.map((b, i) => `<button type="button" data-b="${b}" class="rounded-lg px-3 py-2 text-sm font-semibold tabular-nums ${i === 0 ? 'bg-azul-800 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}">${i === 0 ? 'Exacto ' : ''}${din(b)}</button>`).join('');
-            $('pagosLista').innerHTML = pagos.map((p, i) => `<li class="flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2 text-sm"><span>${esc(nombreMetodo(p.metodo))}${p.referencia ? ' · ' + esc(p.referencia) : ''}</span><span class="flex items-center gap-2 font-semibold tabular-nums">${din(p.monto)}<button type="button" data-quitar="${i}" class="text-gray-400 hover:text-red-600" aria-label="Quitar pago">✕</button></span></li>`).join('');
+            const fu = enUsd && USD?.tasa ? ceil2(f / USD.tasa) : 0;
+            const bs = metodo === 'efectivo' && f > 0 ? [f].concat(CFG.billetes.filter(b => b >= 1).map(b => Math.ceil(f / b) * b).filter((v, i, a) => v > f && a.indexOf(v) === i).sort((a, b) => a - b).slice(0, 5))
+                : enUsd && fu > 0 ? [fu].concat([1, 5, 10, 20, 50, 100].map(b => Math.ceil(fu / b) * b).filter((v, i, a) => v > fu && a.indexOf(v) === i).sort((a, b) => a - b).slice(0, 5)) : [];
+            $('billetes').innerHTML = bs.map((b, i) => `<button type="button" data-b="${b}" class="rounded-lg px-3 py-2 text-sm font-semibold tabular-nums ${i === 0 ? (enUsd ? 'bg-emerald-600 text-white' : 'bg-azul-800 text-white') : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}">${i === 0 ? 'Exacto ' : ''}${enUsd ? dinUsd(b) : din(b)}</button>`).join('');
+            if (enUsd && !USD?.tasa) $('billetes').innerHTML = `<button type="button" data-tasa class="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white">Poner el tipo de cambio</button>`;
+            $('pagosLista').innerHTML = pagos.map((p, i) => `<li class="flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2 text-sm"><span>${esc(nombreMetodo(p.metodo))}${p.usd ? ' · ' + dinUsd(p.usd) : ''}${p.referencia ? ' · ' + esc(p.referencia) : ''}</span><span class="flex items-center gap-2 font-semibold tabular-nums">${din(p.monto)}<button type="button" data-quitar="${i}" class="text-gray-400 hover:text-red-600" aria-label="Quitar pago">✕</button></span></li>`).join('');
             calcularCambio();
         }
         function calcularCambio() {
-            const f = falta(), m = +$('monto').value || 0, resto = r2(f - m);
+            const f = falta(), m = montoLocal(), resto = r2(f - m);
+            const enUsd = metodo === 'dolares';
+            $('usdEquiv').classList.toggle('hidden', !enUsd || !USD?.tasa);
+            if (enUsd && USD?.tasa) $('usdEquiv').textContent = '= ' + din(m) + (resto > 0.004 ? ' · el resto (' + din(resto) + ') en ' + CFG.simbolo + ' u otro método' : '');
+            $('cCambioUsd').textContent = '';
             const caja = $('cajaCambio');
             if (resto > 0.004) { $('lblCambio').textContent = 'Falta'; $('cCambio').textContent = din(resto); caja.className = 'flex items-center justify-between rounded-2xl bg-red-50 p-3 text-red-700'; }
-            else { $('lblCambio').textContent = metodo === 'efectivo' ? 'Cambio' : 'Completo'; $('cCambio').textContent = din(metodo === 'efectivo' ? -resto : 0); caja.className = 'flex items-center justify-between rounded-2xl bg-emerald-50 p-3 text-emerald-700'; }
+            else {
+                $('lblCambio').textContent = efectivoLike(metodo) ? (enUsd ? 'Cambio en ' + CFG.simbolo : 'Cambio') : 'Completo';
+                $('cCambio').textContent = din(efectivoLike(metodo) ? -resto : 0);
+                if (enUsd && -resto > 0.004) $('cCambioUsd').textContent = '≈ ' + dinUsd(-resto / USD.tasa) + ' · se entrega en moneda local';
+                caja.className = 'flex items-center justify-between rounded-2xl bg-emerald-50 p-3 text-emerald-700';
+            }
             const disp = metodo === 'credito' ? creditoDisponible() : null;
-            $('btnConfirmar').disabled = resto > 0.004 || (metodo !== 'efectivo' && m > f + 0.004) || (disp !== null && disp !== undefined && m > disp + 0.004);
+            $('btnConfirmar').disabled = resto > 0.004 || (!efectivoLike(metodo) && m > f + 0.004) || (disp !== null && disp !== undefined && m > disp + 0.004) || (enUsd && !USD?.tasa && m > 0);
         }
-        $('metodos').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; metodo = b.dataset.m; pintarCobro(true); $('monto').focus(); });
-        $('billetes').addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (!b) return; $('monto').value = b.dataset.b; calcularCambio(); });
+        $('metodos').addEventListener('click', async e => { const b = e.target.closest('[data-m]'); if (!b) return; metodo = b.dataset.m; if (metodo === 'dolares' && !USD?.tasa) await pedirTasa(); pintarCobro(true); $('monto').focus(); $('monto').select(); });
+        // El pago que está en pantalla, listo para enviarlo (en dólares lleva «usd»; el servidor vuelve a convertir).
+        const pagoActual = () => { const m = +$('monto').value || 0; if (m <= 0) return null;
+            return metodo === 'dolares' ? { metodo, usd: r2(m), monto: r2(m * (USD?.tasa || 0)), referencia: null } : { metodo, monto: r2(m), referencia: $('referencia').value.trim() || null }; };
+        $('billetes').addEventListener('click', e => { if (e.target.closest('[data-tasa]')) { pedirTasa(); return; } const b = e.target.closest('[data-b]'); if (!b) return; $('monto').value = b.dataset.b; calcularCambio(); });
         $('monto').addEventListener('input', calcularCambio);
         $('btnAgregarPago').addEventListener('click', () => {
-            const m = Math.min(+$('monto').value || 0, metodo === 'efectivo' ? Infinity : falta()); if (m <= 0) return;
-            pagos.push({ metodo, monto: r2(m), referencia: $('referencia').value.trim() || null }); $('referencia').value = '';
+            const p = pagoActual(); if (!p) return;
+            if (!efectivoLike(metodo)) p.monto = Math.min(p.monto, falta());
+            if (metodo === 'dolares' && !USD?.tasa) return;
+            pagos.push(p); $('referencia').value = '';
             metodo = metodosCobro().find(x => x.clave !== metodo && !pagos.some(p => p.metodo === x.clave))?.clave || 'efectivo'; pintarCobro(true);
         });
         $('pagosLista').addEventListener('click', e => { const b = e.target.closest('[data-quitar]'); if (b) { pagos.splice(+b.dataset.quitar, 1); pintarCobro(true); } });
@@ -500,8 +568,8 @@
 
         $('btnConfirmar').addEventListener('click', async () => {
             const btn = $('btnConfirmar'); if (btn.disabled) return; btn.disabled = true;
-            const todos = pagos.slice(); const m = +$('monto').value || 0;
-            if (m > 0) todos.push({ metodo, monto: r2(m), referencia: $('referencia').value.trim() || null });
+            const todos = pagos.slice(); const actual = pagoActual();
+            if (actual) todos.push(actual);
             if (!venta.clave_operacion) {
                 venta.clave_operacion = uuid();
                 guardarLocal();
@@ -520,6 +588,7 @@
                 Object.entries(j.stock || {}).forEach(([id, s]) => { const p = PRODUCTOS.find(x => x.id === +id); if (p) p.s = s; });
                 $('lNumero').textContent = j.venta.numero; $('lTotal').textContent = 'Total ' + j.venta.total;
                 $('lCambio').textContent = j.venta.cambioTxt; $('lCambioCaja').classList.toggle('hidden', !(j.venta.cambio > 0));
+                $('lUsd').textContent = j.venta.usdTxt || ''; $('lUsd').classList.toggle('hidden', !j.venta.usdTxt);
                 $('btnVer').href = j.urls.ver;
                 $('btnFacturaA4').href = j.urls.factura;
                 $('pasoPago').classList.add('hidden'); $('pasoListo').classList.remove('hidden');

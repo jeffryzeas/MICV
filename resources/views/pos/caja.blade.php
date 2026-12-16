@@ -26,8 +26,13 @@
                 @endforeach
                 <li class="flex justify-between"><span class="text-gray-500">Entradas de efectivo</span><span class="tabular-nums text-emerald-700">+{{ $cfg->dinero($r['ingresos']) }}</span></li>
                 <li class="flex justify-between"><span class="text-gray-500">Salidas de efectivo</span><span class="tabular-nums text-red-600">−{{ $cfg->dinero($r['retiros']) }}</span></li>
+                @if($r['usd'] > 0)
+                    <li class="flex justify-between"><span>Dólares recibidos <span class="text-gray-400 text-xs">({{ $cfg->dinero($r['usd_local']) }})</span></span><span class="font-semibold tabular-nums text-emerald-700">{{ \App\Models\Pos\PosConfig::dolares($r['usd']) }}</span></li>
+                @endif
                 <li class="flex justify-between border-t pt-2 font-bold text-azul-950"><span>Efectivo esperado</span><span class="tabular-nums">{{ $cfg->dinero($r['esperado']) }}</span></li>
+                @if($r['usd'] > 0)<li class="flex justify-between font-bold text-emerald-700"><span>Dólares esperados</span><span class="tabular-nums">{{ \App\Models\Pos\PosConfig::dolares($r['usd']) }}</span></li>@endif
             </ul>
+            @if($r['usd'] > 0)<p class="mt-2 text-[11px] text-gray-400">El cambio de las ventas en dólares se dio en moneda local: ya está descontado del efectivo esperado.</p>@endif
             <form method="POST" action="{{ route('pos.caja.movimiento') }}" class="mt-5 space-y-2 border-t pt-4" @if(!auth()->user()->tienePermiso('pos.caja.movimientos')) hidden style="display:none" @endif>
                 @csrf
                 <p class="text-sm font-semibold text-azul-950">Entrada o salida de efectivo</p>
@@ -55,6 +60,10 @@
                 <div class="mt-3"><label class="block text-[11px] font-semibold uppercase text-azul-800 mb-1">Efectivo contado</label>
                     <input type="number" name="efectivo_contado" id="contado" min="0" step="any" required class="{{ $in }} text-xl font-bold text-right tabular-nums"></div>
                 <div id="dif" class="mt-2 rounded-xl p-3 text-sm font-semibold hidden"></div>
+                @if($r['usd'] > 0 || $cfg->aceptaDolares())
+                    <div class="mt-3"><label class="block text-[11px] font-semibold uppercase text-emerald-700 mb-1" for="usdContado">Dólares contados (US$)@if($r['usd'] > 0) · esperado {{ \App\Models\Pos\PosConfig::dolares($r['usd']) }}@endif</label>
+                        <input type="number" name="usd_contado" id="usdContado" min="0" step="0.01" value="{{ $r['usd'] > 0 ? '' : '0' }}" @if($r['usd'] > 0) required @endif class="{{ $in }} text-lg font-bold text-right tabular-nums"></div>
+                @endif
                 <input type="text" name="notas_cierre" maxlength="300" placeholder="Nota (opcional)" class="{{ $in }} mt-2">
                 <button class="mt-3 w-full inline-flex items-center justify-center gap-2 bg-azul-800 hover:bg-oro-500 text-white font-semibold py-3 rounded-xl"><x-icono name="lock" class="size-4" /> Cerrar caja</button>
             </form>

@@ -74,8 +74,9 @@ class VenderController extends PosBase
             'pendiente_id' => ['nullable', 'uuid'],
             'pagos'                => ['required', 'array', 'min:1', 'max:5'],
             'pagos.*.metodo'       => ['required', 'string', 'max:20'],
-            'pagos.*.monto'        => ['required', 'numeric', 'min:0'],
+            'pagos.*.monto'        => ['required_unless:pagos.*.metodo,dolares', 'nullable', 'numeric', 'min:0'],
             'pagos.*.referencia'   => ['nullable', 'string', 'max:60'],
+            'pagos.*.usd'          => ['nullable', 'numeric', 'min:0', 'max:10000000'],
             'cliente_id'           => ['nullable', 'integer'],
             'cliente_nombre'       => ['nullable', 'string', 'max:150'],
             'notas'                => ['nullable', 'string', 'max:300'],
@@ -107,7 +108,8 @@ class VenderController extends PosBase
 
         return response()->json([
             'ok' => true,
-            'venta' => ['id' => $venta->id, 'numero' => $venta->numero, 'total' => $cfg->dinero($venta->total), 'cambio' => (float) $venta->cambio, 'cambioTxt' => $cfg->dinero($venta->cambio)],
+            'venta' => ['id' => $venta->id, 'numero' => $venta->numero, 'total' => $cfg->dinero($venta->total), 'cambio' => (float) $venta->cambio, 'cambioTxt' => $cfg->dinero($venta->cambio),
+                'usdTxt' => $venta->tasa_usd ? 'Recibió '.\App\Models\Pos\PosConfig::dolares($venta->pagos()->where('metodo', 'dolares')->sum('monto_moneda')).' · T.C. '.$cfg->tasaTxt((float) $venta->tasa_usd).' · cambio en '.$cfg->moneda : null],
             'urls' => [
                 'tiquete' => route('pos.ventas.tiquete', $venta),
                 'imagen'  => route('pos.ventas.imagen', $venta),

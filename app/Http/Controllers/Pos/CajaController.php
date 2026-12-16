@@ -84,6 +84,7 @@ class CajaController extends PosBase
             'conteo' => ['nullable', 'array'],
             'conteo.*' => ['nullable', 'integer', 'min:0', 'max:100000'],
             'efectivo_contado' => ['required', 'numeric', 'min:0', 'max:999999999'],
+            'usd_contado' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'notas_cierre' => ['nullable', 'string', 'max:300'],
         ], [], ['efectivo_contado' => 'efectivo contado']);
         $r = DB::transaction(function () use ($caja, $d, $request) {
@@ -97,6 +98,8 @@ class CajaController extends PosBase
                 'efectivo_esperado' => $r['esperado'], 'efectivo_contado' => $d['efectivo_contado'],
                 'diferencia' => round($d['efectivo_contado'] - $r['esperado'], 2),
                 'conteo' => array_filter($d['conteo'] ?? []), 'notas_cierre' => $d['notas_cierre'] ?? null,
+                'usd_esperado' => $r['usd'] > 0 ? $r['usd'] : null,
+                'usd_contado' => isset($d['usd_contado']) ? round((float) $d['usd_contado'], 2) : ($r['usd'] > 0 ? 0 : null),
             ]);
             return $r;
         });

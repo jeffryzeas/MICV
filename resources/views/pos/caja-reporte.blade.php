@@ -25,10 +25,16 @@
             @foreach($cfg->metodosActivos() as $m)<tr><td class="py-1.5 text-gray-500">{{ $m['nombre'] }}</td><td class="text-right">{{ $f($r['por_metodo'][$m['clave']] ?? 0) }}</td></tr>@endforeach
             <tr><td class="py-1.5 text-gray-500">Entradas de efectivo</td><td class="text-right">+{{ $f($r['ingresos']) }}</td></tr>
             <tr><td class="py-1.5 text-gray-500">Salidas de efectivo</td><td class="text-right">−{{ $f($r['retiros']) }}</td></tr>
+            @if($r['usd'] > 0)<tr><td class="py-1.5 text-gray-500">Dólares recibidos</td><td class="text-right">{{ \App\Models\Pos\PosConfig::dolares($r['usd']) }} ({{ $f($r['usd_local']) }})</td></tr>@endif
             <tr class="border-t font-bold"><td class="py-1.5">Efectivo esperado</td><td class="text-right">{{ $f($caja->efectivo_esperado ?? $r['esperado']) }}</td></tr>
             @if($caja->estado === 'cerrada')
                 <tr class="font-bold"><td class="py-1.5">Efectivo contado</td><td class="text-right">{{ $f($caja->efectivo_contado) }}</td></tr>
                 <tr class="font-bold {{ abs((float) $caja->diferencia) < 0.005 ? 'text-emerald-700' : ((float) $caja->diferencia > 0 ? 'text-blue-700' : 'text-red-600') }}"><td class="py-1.5">Diferencia</td><td class="text-right">{{ abs((float) $caja->diferencia) < 0.005 ? 'Cuadra' : ((float) $caja->diferencia > 0 ? 'Sobrante ' : 'Faltante ') . $f(abs((float) $caja->diferencia)) }}</td></tr>
+                @if($caja->usd_esperado !== null || $caja->usd_contado !== null)
+                    @php $difUsd = round((float) $caja->usd_contado - (float) $caja->usd_esperado, 2); @endphp
+                    <tr class="font-bold"><td class="py-1.5">Dólares esperados / contados</td><td class="text-right">{{ \App\Models\Pos\PosConfig::dolares($caja->usd_esperado ?? 0) }} / {{ \App\Models\Pos\PosConfig::dolares($caja->usd_contado ?? 0) }}</td></tr>
+                    <tr class="font-bold {{ abs($difUsd) < 0.005 ? 'text-emerald-700' : ($difUsd > 0 ? 'text-blue-700' : 'text-red-600') }}"><td class="py-1.5">Diferencia en dólares</td><td class="text-right">{{ abs($difUsd) < 0.005 ? 'Cuadra' : ($difUsd > 0 ? 'Sobrante ' : 'Faltante ') . \App\Models\Pos\PosConfig::dolares(abs($difUsd)) }}</td></tr>
+                @endif
             @endif
         </table>
         @if($caja->conteo)
