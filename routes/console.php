@@ -77,3 +77,40 @@ Artisan::command('whatsapp:programados', function () {
     }
 })->purpose('Envía los mensajes de WhatsApp programados que ya tocan');
 \Illuminate\Support\Facades\Schedule::command('whatsapp:programados')->everyMinute()->withoutOverlapping(10);
+
+// WhatsApp: las plantillas «En revisión» se actualizan solas (Meta las aprueba en minutos).
+Artisan::command('whatsapp:plantillas', function () {
+    $c = \App\Models\WhatsApp\Cuenta::actual();
+    if (!$c->conectada() || !\App\Models\WhatsApp\Plantilla::whereIn('estado', ['PENDING', 'IN_APPEAL'])->exists()) {
+        return;
+    }
+    try {
+        $n = app(\App\Services\WhatsApp\Plantillas::class)->sincronizar();
+        $this->info("WhatsApp: {$n} plantilla(s) al día.");
+    } catch (\RuntimeException $e) {
+        $this->warn($e->getMessage());
+    }
+})->purpose('Trae de Meta el estado de las plantillas en revisión');
+\Illuminate\Support\Facades\Schedule::command('whatsapp:plantillas')->everyFiveMinutes()->withoutOverlapping(10);
+
+// WhatsApp: revisa por qué una función (registro, entrar con código, avisos de CV) está o no disponible.
+Artisan::command('whatsapp:estado', function () {
+    $c = \App\Models\WhatsApp\Cuenta::actual();
+    $p = fn (string $cual) => \App\Models\WhatsApp\Plantilla::where('nombre', \App\Models\WhatsApp\Plantilla::SISTEMA[$cual])->first();
+    $ok = fn (bool $b) => $b ? 'SÍ' : 'NO';
+    $codigo = $p('codigo');
+    $aviso = $p('aviso');
+    $this->line('WhatsApp vinculado ......................... '.$ok($c->conectada()).($c->numero ? ' ('.$c->numero.')' : ''));
+    $this->line('Plantilla «Código de acceso» ............... '.($codigo ? $codigo->estado : 'NO CREADA'));
+    $this->line('Plantilla «Documento listo» ................ '.($aviso ? $aviso->estado : 'NO CREADA'));
+    $this->line('Entrar con código (opción en Conexión) ..... '.$ok((bool) $c->login_whatsapp));
+    $this->newLine();
+    $this->line('Registro: opción WhatsApp .................. '.$ok(\App\Services\WhatsApp\Acceso::puedeEnviarCodigos()));
+    $this->line('Login: «Entrar con un código por WhatsApp» . '.$ok(\App\Services\WhatsApp\Acceso::disponible()));
+    $this->line('CV/tarjeta con «¿Desea recibirlo?» ......... '.$ok((bool) \App\Models\WhatsApp\Plantilla::delSistema('aviso')));
+    if (!$codigo || !$aviso) {
+        $this->warn('Cree las que faltan en WhatsApp → Plantillas → Plantillas del sistema.');
+    } elseif ($codigo->estado !== 'APPROVED' || $aviso->estado !== 'APPROVED') {
+        $this->warn('Alguna sigue en revisión o fue rechazada: toque «Traer de Meta» en Plantillas (o ejecute php artisan whatsapp:plantillas).');
+    }
+})->purpose('Muestra qué funciones de WhatsApp están activas y por qué');
