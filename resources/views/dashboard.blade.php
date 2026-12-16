@@ -126,11 +126,40 @@
                 </div>
             </section>
 
+            {{-- WhatsApp del negocio --}}
+            @if($yo->esAdmin() && \Illuminate\Support\Facades\Schema::hasTable('whatsapp_entregas') && \App\Models\WhatsApp\Cuenta::actual()->conectada())
+            @php
+                $waSinLeer = \App\Models\WhatsApp\Contacto::where('no_leidos', '>', 0)->where('archivado', false);
+                $waChats = (clone $waSinLeer)->with('cliente')->orderByDesc('ultimo_mensaje_en')->limit(4)->get();
+                $waResumen = [
+                    ['Sin leer', (clone $waSinLeer)->count(), 'text-emerald-700'],
+                    ['Esperan «Sí»', \App\Models\WhatsApp\Entrega::where('estado', 'esperando')->where('created_at', '>=', now()->subDays(\App\Models\WhatsApp\Entrega::DIAS))->count(), 'text-amber-700'],
+                    ['Docs. hoy', \App\Models\WhatsApp\Entrega::where('estado', 'enviado')->where('updated_at', '>=', today())->count(), 'text-azul-800'],
+                ];
+            @endphp
+            <section class="{{ $card }} p-4 sm:p-5">
+                <h2 class="font-semibold text-azul-950 flex items-center gap-2 mb-3"><x-icono name="message-circle" class="size-[18px] text-emerald-600" /> WhatsApp
+                    <a href="{{ route('whatsapp.index') }}" class="ml-auto text-xs font-semibold text-azul-800 hover:underline">Abrir bandeja</a></h2>
+                <div class="grid grid-cols-3 gap-2 mb-2">
+                    @foreach($waResumen as [$t, $n, $c])
+                        <div class="rounded-lg bg-gray-50 px-2 py-2 text-center"><p class="text-lg font-bold {{ $c }} tabular-nums">{{ $n }}</p><p class="text-[10.5px] font-semibold uppercase text-gray-500">{{ $t }}</p></div>
+                    @endforeach
+                </div>
+                @foreach($waChats as $k)
+                    <a href="{{ route('whatsapp.index', ['contacto' => $k->id]) }}" class="flex items-center gap-2 py-1.5 text-sm hover:text-azul-800">
+                        <span class="truncate flex-1">{{ $k->nombre() }}</span>
+                        <span class="grid h-5 min-w-5 place-items-center rounded-full bg-emerald-500 px-1.5 text-[11px] font-bold text-white">{{ $k->no_leidos }}</span>
+                    </a>
+                @endforeach
+                @if($waChats->isEmpty())<p class="text-sm text-gray-400 flex items-center gap-1.5"><x-icono name="check-check" class="size-4 text-emerald-500" /> Todo respondido.</p>@endif
+            </section>
+            @endif
+
             {{-- Cumpleaños --}}
             <section class="{{ $card }} p-4 sm:p-5">
                 <h2 class="font-semibold text-azul-950 flex items-center gap-2 mb-2"><x-icono name="cake" class="size-[18px] text-pink-500" /> Cumplen años hoy</h2>
                 @forelse($cumpleaneros as $c)
-                    <a href="{{ route('clientes.show', $c) }}" class="flex items-center justify-between py-1.5 text-sm hover:text-azul-800"><span class="truncate">{{ $c->nombreCompleto() }}</span><span class="text-xs text-pink-600 font-semibold shrink-0 ml-2"><x-icono name="cake" class="size-4"/> {{ $c->edad() }}</span></a>
+                    <div class="flex items-center gap-2 py-1.5 text-sm"><a href="{{ route('clientes.show', $c) }}" class="flex flex-1 min-w-0 items-center justify-between hover:text-azul-800"><span class="truncate">{{ $c->nombreCompleto() }}</span><span class="text-xs text-pink-600 font-semibold shrink-0 ml-2"><x-icono name="cake" class="size-4"/> {{ $c->edad() }}</span></a>@if(($waHoy ??= $yo->esAdmin() && \App\Models\WhatsApp\Cuenta::actual()->conectada()) && $c->telefono)<a href="{{ route('whatsapp.index', ['cliente' => $c->id]) }}" class="grid size-7 shrink-0 place-items-center rounded-full text-emerald-600 hover:bg-emerald-50" title="Felicitar por WhatsApp" aria-label="Felicitar a {{ $c->primer_nombre }} por WhatsApp"><x-icono name="message-circle" class="size-4"/></a>@endif</div>
                 @empty
                     <p class="text-sm text-gray-400">Nadie hoy.</p>
                 @endforelse

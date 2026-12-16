@@ -56,6 +56,9 @@ class Plantillas
             'motivo' => ($t['rejected_reason'] ?? 'NONE') !== 'NONE' ? ($t['rejected_reason'] ?? null) : null,
         ]);
         $p->variables ??= [];
+        if ($p->nombre === Plantilla::SISTEMA['aviso'] && !$p->variables) {
+            $p->variables = [1 => 'primer_nombre', 2 => 'negocio', 3 => 'libre'];
+        }
         $p->save();
 
         return $p;
@@ -118,6 +121,47 @@ class Plantillas
             'encabezado' => $enc, 'encabezado_texto' => $enc === 'TEXT' ? ($d['encabezado_texto'] ?? null) : null,
             'cuerpo' => $d['cuerpo'], 'pie' => $d['pie'] ?? null, 'botones' => $botones ?: null,
             'variables' => array_filter($d['variables'] ?? [], fn ($v, $k) => $k >= 1 && $k <= $n, ARRAY_FILTER_USE_BOTH), 'motivo' => null,
+        ]);
+        Actividad::registrar('whatsapp_plantilla', $p->nombre);
+
+        return $p;
+    }
+
+    /**
+     * Crea en Meta las plantillas que usa el sistema solo:
+     *  - codigo: código para iniciar sesión (categoría Autenticación, botón «Copiar código»).
+     *  - aviso: «Tiene listo su CV / su tarjeta. ¿Desea recibirlo?» con los botones Sí y No.
+     */
+    public function crearDelSistema(string $cual): Plantilla
+    {
+        $waba = $this->api->cuenta()->waba_id ?: throw new RuntimeException('WhatsApp no está vinculado.');
+        $nombre = Plantilla::SISTEMA[$cual] ?? throw new RuntimeException('Plantilla desconocida.');
+        if ($cual === 'codigo') {
+            $componentes = [
+                ['type' => 'BODY', 'add_security_recommendation' => true],
+                ['type' => 'FOOTER', 'code_expiration_minutes' => Acceso::MINUTOS],
+                ['type' => 'BUTTONS', 'buttons' => [['type' => 'OTP', 'otp_type' => 'COPY_CODE', 'text' => 'Copiar código']]],
+            ];
+            $datos = ['categoria' => 'AUTHENTICATION', 'cuerpo' => '*{{1}}* es su código de verificación. Por su seguridad, no lo comparta.',
+                'pie' => 'Este código caduca en '.Acceso::MINUTOS.' minutos.', 'botones' => [['type' => 'URL', 'text' => 'Copiar código']], 'variables' => []];
+            $extra = ['message_send_ttl_seconds' => Acceso::MINUTOS * 60];
+        } else {
+            $cuerpo = 'Hola {{1}}, {{2}} tiene listo su {{3}} para enviárselo por este chat. ¿Desea recibirlo ahora?';
+            $botones = [['type' => 'QUICK_REPLY', 'text' => 'Sí, enviármelo'], ['type' => 'QUICK_REPLY', 'text' => 'No, gracias']];
+            $componentes = [
+                ['type' => 'BODY', 'text' => $cuerpo, 'example' => ['body_text' => [['Ana', 'Mi CV', 'currículum (CV)']]]],
+                ['type' => 'FOOTER', 'text' => 'Toque un botón para responder.'],
+                ['type' => 'BUTTONS', 'buttons' => $botones],
+            ];
+            $datos = ['categoria' => 'UTILITY', 'cuerpo' => $cuerpo, 'pie' => 'Toque un botón para responder.', 'botones' => $botones,
+                'variables' => [1 => 'primer_nombre', 2 => 'negocio', 3 => 'libre']];
+            $extra = [];
+        }
+        $r = $this->api->post($waba.'/message_templates', ['name' => $nombre, 'language' => 'es', 'category' => $datos['categoria'], 'components' => $componentes] + $extra);
+        $p = Plantilla::updateOrCreate(['nombre' => $nombre, 'idioma' => 'es'], [
+            'meta_id' => (string) ($r['id'] ?? ''), 'categoria' => $r['category'] ?? $datos['categoria'], 'estado' => $r['status'] ?? 'PENDING',
+            'encabezado' => 'NONE', 'encabezado_texto' => null, 'cuerpo' => $datos['cuerpo'], 'pie' => $datos['pie'],
+            'botones' => $datos['botones'], 'variables' => $datos['variables'], 'motivo' => null,
         ]);
         Actividad::registrar('whatsapp_plantilla', $p->nombre);
 

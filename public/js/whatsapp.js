@@ -6,7 +6,9 @@
     const $ = (id) => document.getElementById(id);
     const raiz = $('wab'), lista = $('wabLista'), caja = $('wabMensajes'), texto = $('wabTexto');
     const csrf = () => document.querySelector('meta[name=csrf-token]')?.content || '';
-    let actual = null, ultimoId = 0, archivo = null, respondeA = null;
+    let actual = null, ultimoId = 0, archivo = null, respondeA = null, ficha = null, panelAbierto = false;
+    const filtros = { filtro: 'todos', etapa: '', etiqueta: '' };
+    let etiquetasUsadas = W.etiquetas || [], respuestas = W.respuestas || [];
     const vistos = new Map(); // id → nodo del mensaje
     let contactos = [];
 
@@ -30,6 +32,19 @@
         for (const p of [].concat(d)) { const x = document.createElementNS(NS, 'path'); x.setAttribute('d', p); s.append(x); }
         return s;
     }
+    /** Ícono del sistema (copiado de la plantilla oculta de la página). */
+    function ico(nombre, cls = 'size-4') {
+        const t = document.getElementById('wabIconos')?.content.querySelector(`[data-i="${nombre}"] svg`);
+        if (!t) return h('span');
+        const c = t.cloneNode(true); c.setAttribute('class', 'jz-icon ' + cls); return c;
+    }
+    /** Color estable por etiqueta. */
+    function colorEtq(t) {
+        let n = 0; for (const ch of String(t).toLowerCase()) n = (n * 31 + ch.charCodeAt(0)) % 360;
+        return `background:hsl(${n} 85% 93%);color:hsl(${n} 55% 28%)`;
+    }
+    const etiqueta = (t, quitar) => h('span', { class: 'wab-etq', style: colorEtq(t), title: t }, t, quitar ? h('button', { type: 'button', 'aria-label': 'Quitar etiqueta ' + t, onclick: quitar }, ico('x', 'size-3')) : null);
+    const etapaChip = (e) => h('span', { class: 'wab-etapa ' + e }, W.etapas?.[e] || e);
     const IC = {
         check: 'M20 6 9 17l-5-5', checks: ['M18 6 7 17l-5-5', 'm22 10-7.5 7.5L13 16'], reloj: ['M12 6v6l4 2', 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0'],
         alerta: ['M12 8v4', 'M12 16h.01', 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0'], doc: ['M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z', 'M14 2v4a2 2 0 0 0 2 2h4'],
@@ -80,22 +95,39 @@
             const li = h('li', {}, h('button', { type: 'button', class: 'wab-item' + (actual?.id === c.id ? ' activo' : ''), onclick: () => abrir(c.id) },
                 avatar(c),
                 h('span', { class: 'min-w-0 flex-1' },
-                    h('span', { class: 'wab-item-fila' }, h('strong', { class: 'truncate' }, c.nombre), h('small', { class: c.no_leidos ? 'text-emerald-600 font-semibold' : '' }, corta(c.cuando))),
+                    h('span', { class: 'wab-item-fila' }, h('strong', { class: 'flex min-w-0 items-center gap-1 truncate' }, c.fijado ? ico('pin', 'wab-pin') : null, h('span', { class: 'truncate' }, c.nombre)), h('small', { class: c.no_leidos ? 'text-emerald-600 font-semibold' : '' }, corta(c.cuando))),
                     h('span', { class: 'wab-item-fila' },
                         h('span', { class: 'wab-item-txt' }, ult?.yo ? marca(ult.estado, true) : null, ult ? ult.texto : (c.cliente ? 'Cliente · ' + c.numero : c.numero)),
-                        c.no_leidos ? h('span', { class: 'wab-noleidos' }, String(c.no_leidos)) : (c.no_contactar ? h('span', { class: 'wab-badge error' }, 'Baja') : null)))));
+                        c.no_leidos ? h('span', { class: 'wab-noleidos' }, String(c.no_leidos)) : (c.no_contactar ? h('span', { class: 'wab-badge error' }, 'Baja') : null)),
+                    (c.etapa && c.etapa !== 'nuevo') || c.etiquetas?.length ? h('span', { class: 'wab-etiquetas' }, c.etapa && c.etapa !== 'nuevo' ? etapaChip(c.etapa) : null, ...(c.etiquetas || []).slice(0, 3).map(t => etiqueta(t))) : null)));
             return li;
         }));
-        if (!contactos.length) lista.append(h('li', { class: 'p-6 text-center text-sm text-gray-500' }, $('wabBuscar').value ? 'Sin resultados.' : 'Todavía no hay conversaciones.'));
+        const filtrando = $('wabBuscar').value || filtros.filtro !== 'todos' || filtros.etapa || filtros.etiqueta;
+        if (!contactos.length) lista.append(h('li', { class: 'p-6 text-center text-sm text-gray-500' }, filtrando ? 'No hay conversaciones con ese filtro.' : 'Todavía no hay conversaciones.'));
     }
     let buscarT = null;
     async function cargarLista() {
         try {
-            contactos = await api(W.api + '/contactos?q=' + encodeURIComponent($('wabBuscar').value.trim()));
+            const q = new URLSearchParams({ q: $('wabBuscar').value.trim(), filtro: filtros.filtro, etapa: filtros.etapa, etiqueta: filtros.etiqueta });
+            contactos = await api(W.api + '/contactos?' + q);
             pintarLista();
         } catch { /* se reintenta en el próximo ciclo */ }
     }
     $('wabBuscar').addEventListener('input', () => { clearTimeout(buscarT); buscarT = setTimeout(cargarLista, 300); });
+    document.querySelectorAll('.wab-filtro[data-filtro]').forEach(b => b.onclick = () => {
+        filtros.filtro = b.dataset.filtro;
+        document.querySelectorAll('.wab-filtro[data-filtro]').forEach(x => x.classList.toggle('activo', x === b));
+        cargarLista();
+    });
+    const selEtapa = $('wabFiltroEtapa'), selEtq = $('wabFiltroEtq');
+    selEtapa.onchange = () => { filtros.etapa = selEtapa.value; selEtapa.classList.toggle('activo', !!selEtapa.value); cargarLista(); };
+    selEtq.onchange = () => { filtros.etiqueta = selEtq.value; selEtq.classList.toggle('activo', !!selEtq.value); cargarLista(); };
+    function pintarFiltroEtiquetas() {
+        const v = selEtq.value;
+        selEtq.replaceChildren(h('option', { value: '' }, 'Etiqueta'), ...etiquetasUsadas.map(t => h('option', { value: t, selected: t === v }, t)));
+        selEtq.hidden = !etiquetasUsadas.length;
+    }
+    pintarFiltroEtiquetas();
     $('wabNuevoBtn').onclick = () => { const f = $('wabNuevo'); f.hidden = !f.hidden; if (!f.hidden) f.numero.focus(); };
     $('wabNuevo').onsubmit = async (e) => {
         e.preventDefault();
@@ -141,11 +173,13 @@
         if (arch) b.append(arch);
         if (m.texto) b.append(h('span', { class: 'wab-msg-txt' }, formato(m.texto)));
         if (!m.texto && !arch) b.append(h('span', { class: 'wab-msg-txt italic text-gray-500' }, m.tipo === 'reaction' ? 'Reacción' : 'Mensaje'));
+        if (m.boton) b.prepend(h('span', { class: 'wab-msg-pl' }, '↩ Tocó un botón'));
         const pie = h('span', { class: 'wab-msg-pie' });
         if (m.programado && m.estado === 'programado') pie.append('Programado: ' + new Date(m.programado).toLocaleString('es-CR', { dateStyle: 'medium', timeStyle: 'short' }) + ' ');
         else pie.append(hora(m.hora));
         if (m.yo) pie.append(marca(m.estado));
         b.append(pie);
+        if (m.botones?.length) b.append(h('span', { class: 'wab-msg-botones' }, ...m.botones.map(t => h('span', {}, t))));
         if (m.yo && m.estado === 'fallido') {
             b.append(h('span', { class: 'wab-msg-error' }, m.error || 'No se pudo enviar.'),
                 h('button', { type: 'button', class: 'wab-msg-accion', onclick: () => accionMensaje(m, 'reintentar') }, 'Reintentar'));
@@ -178,6 +212,9 @@
         $('wabCabSub').textContent = c.numero + (c.perfil && c.perfil !== c.nombre ? ' · ~' + c.perfil : '');
         const f = $('wabFicha'); f.hidden = !c.cliente; if (c.cliente) f.href = c.cliente.url;
         $('wabCvBtn').hidden = !c.cliente;
+        $('wabTarjetaBtn').hidden = !c.cliente;
+        $('wabFijar').textContent = c.fijado ? 'Desfijar conversación' : 'Fijar arriba';
+        $('wabArchivar').textContent = c.archivado ? 'Sacar del archivo' : 'Archivar conversación';
         $('wabBaja').textContent = c.no_contactar ? 'Permitir mensajes otra vez' : 'Marcar «no contactar»';
         const v = $('wabVentana');
         if (c.no_contactar) { v.className = 'wab-ventana error'; v.textContent = 'Pidió no recibir mensajes'; }
@@ -199,13 +236,14 @@
     }
     async function abrir(id) {
         const mismo = actual?.id === id;
-        if (!mismo) { caja.replaceChildren(); vistos.clear(); ultimoId = 0; ultimoDia = ''; quitarArchivo(); respondeA = null; }
+        if (!mismo) { caja.replaceChildren(); vistos.clear(); ultimoId = 0; ultimoDia = ''; quitarArchivo(); respondeA = null; ficha = null; }
         raiz.dataset.vista = 'chat';
         ['wabCab', 'wabMensajes', 'wabRedactar'].forEach(x => $(x).hidden = false);
         $('wabVacio').hidden = true;
         try {
             const j = await api(W.api + '/contactos/' + id);
             cabecera(j.contacto);
+            if (j.ficha) { ficha = j.ficha; pintarPanel(); }
             j.mensajes.forEach(agregar);
             caja.scrollTop = caja.scrollHeight;
             history.replaceState(null, '', W.base + '?contacto=' + id);
@@ -214,12 +252,15 @@
             if (!mismo && !texto.disabled) texto.focus({ preventScroll: true });
         } catch (err) { aviso(err.message); }
     }
+    let vueltas = 0;
     async function refrescar() {
         if (!actual || document.hidden) return;
         try {
             const abajo = caja.scrollHeight - caja.scrollTop - caja.clientHeight < 80;
-            const j = await api(W.api + '/contactos/' + actual.id + '?despues=' + ultimoId);
+            vueltas++;
+            const j = await api(W.api + '/contactos/' + actual.id + '?despues=' + ultimoId + (panelAbierto && vueltas % 4 === 0 ? '&ficha=1' : ''));
             cabecera(j.contacto);
+            if (j.ficha) { ficha = j.ficha; pintarPanel(true); }
             j.mensajes.forEach(agregar);
             for (const [id, estado] of Object.entries(j.estados || {})) {
                 const n = vistos.get(+id);
@@ -374,43 +415,233 @@
         if (j) $('wabDlgPlantilla').close();
     };
 
-    // ───────── CV
+    // ───────── CV y tarjeta (directo si escribió hoy; si no, «¿Desea recibirlo?» con Sí / No)
     const cvPl = $('wabCvPlantilla');
+    let docTipo = 'cv';
     $('wabCvDiseno').replaceChildren(...Object.entries(W.disenos).map(([k, t]) => h('option', { value: k, selected: k === 'pro' }, t)));
-    function abrirCv() {
-        if (!actual?.cliente) return;
+    function infoEnvio() {
         const abierta = actual.ventana && !actual.no_contactar;
-        $('wabCvAbierta').hidden = !abierta; $('wabCvCerrada').hidden = abierta;
-        $('wabCvTexto').value = 'Hola ' + (actual.nombre.split(' ')[0] || '') + ', aquí está su currículum.';
+        const preguntar = $('wabCvPreguntar').checked;
+        const info = $('wabCvInfo');
+        const nombre = docTipo === 'cv' ? 'el CV' : 'la tarjeta';
+        const sinAviso = !abierta && !W.aviso;
+        $('wabCvCerrada').hidden = !(sinAviso && docTipo === 'cv');
+        $('wabCvAbierta').hidden = sinAviso;
+        $('wabCvPreguntarL').hidden = !(abierta && W.aviso);
+        if (abierta && !preguntar) { info.className = 'wab-info-envio ok'; info.textContent = `El cliente escribió en las últimas 24 h: ${nombre} se envía directo.`; }
+        else if (W.aviso) { info.className = 'wab-info-envio ok'; info.textContent = `Le llega «Hola, … tiene listo su ${docTipo === 'cv' ? 'currículum' : 'tarjeta de presentación'}. ¿Desea recibirlo ahora?» con los botones «Sí, enviármelo» y «No, gracias». Al tocar Sí, ${nombre} le llega solo.`; }
+        else {
+            info.className = 'wab-info-envio aviso';
+            info.replaceChildren('Para preguntarle si quiere recibirlo, cree la plantilla «Documento listo» en ', h('a', { href: W.plantillasUrl, class: 'font-semibold underline' }, 'Plantillas del sistema'), '.');
+        }
+        $('wabCvEnviar').disabled = sinAviso && docTipo === 'tarjeta';
+    }
+    function abrirDocumento(tipo) {
+        if (!actual?.cliente) return;
+        docTipo = tipo;
+        $('wabDlgCvT').textContent = tipo === 'cv' ? 'Enviar el CV por WhatsApp' : 'Enviar la tarjeta por WhatsApp';
+        $('wabCvOpciones').hidden = tipo !== 'cv';
+        $('wabTjHojaL').hidden = tipo !== 'tarjeta';
+        $('wabCvPreguntar').checked = false;
+        const primer = actual.nombre.split(' ')[0] || '';
+        $('wabCvTexto').value = tipo === 'cv' ? `Hola ${primer}, aquí está su currículum.` : `Hola ${primer}, aquí está su tarjeta de presentación.`;
         const docs = W.plantillas.filter(p => p.encabezado === 'DOCUMENT');
         cvPl.replaceChildren(...(docs.length ? docs.map(p => h('option', { value: p.id }, p.nombre)) : [h('option', { value: '' }, 'No hay plantillas aprobadas con documento')]));
         camposPlantilla(docs.find(x => x.id == cvPl.value), $('wabCvCampos'), null);
+        infoEnvio();
         $('wabDlgCv').showModal();
     }
+    $('wabCvPreguntar').onchange = infoEnvio;
     cvPl.onchange = () => camposPlantilla(W.plantillas.find(x => x.id == cvPl.value), $('wabCvCampos'), null);
-    $('wabCvBtn').onclick = abrirCv;
+    $('wabCvBtn').onclick = () => abrirDocumento('cv');
+    $('wabTarjetaBtn').onclick = () => abrirDocumento('tarjeta');
     $('wabCvEnviar').onclick = async () => {
-        const b = $('wabCvEnviar'); b.disabled = true; const txt = b.lastChild.textContent; b.lastChild.textContent = 'Generando el PDF…';
-        const abierta = !$('wabCvAbierta').hidden;
-        const datos = { modo: 'cv', diseno: $('wabCvDiseno').value, idioma: $('wabCvIdioma').value };
-        if (abierta) datos.texto = $('wabCvTexto').value;
-        else {
-            if (!cvPl.value) { aviso('Primero cree y apruebe una plantilla con documento (pestaña Plantillas → idea «CV listo»).', 'info'); b.disabled = false; b.lastChild.textContent = txt; return; }
-            datos.plantilla_id = cvPl.value; datos.valores = valoresDe($('wabCvCampos'));
+        const b = $('wabCvEnviar'), et = b.querySelector('span'), txt = et.textContent;
+        const abierta = actual.ventana && !actual.no_contactar;
+        b.disabled = true; et.textContent = 'Enviando…';
+        try {
+            if (!abierta && !W.aviso && docTipo === 'cv') {
+                // Sin la plantilla del sistema: como antes, el PDF dentro de una plantilla con documento.
+                if (!cvPl.value) { aviso('Cree la plantilla «Documento listo» (Plantillas del sistema) o una plantilla con documento.', 'info'); return; }
+                const j = await mandar({ modo: 'cv', diseno: $('wabCvDiseno').value, idioma: $('wabCvIdioma').value, plantilla_id: cvPl.value, valores: valoresDe($('wabCvCampos')) });
+                if (j) $('wabDlgCv').close();
+                return;
+            }
+            const datos = { texto: $('wabCvTexto').value, preguntar: $('wabCvPreguntar').checked ? 1 : 0 };
+            if (docTipo === 'cv') Object.assign(datos, { diseno: $('wabCvDiseno').value, idioma: $('wabCvIdioma').value });
+            else datos.hoja = $('wabTjHoja').checked ? 1 : 0;
+            const j = await api(W.ofrecer + '/' + actual.cliente.id + '/enviar/' + docTipo, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos) });
+            $('wabDlgCv').close();
+            window.jzAlerta?.({ icon: 'success', title: j.message });
+            await refrescar(); recargarFicha(); cargarLista();
+        } catch (err) { aviso(err.message); }
+        finally { b.disabled = false; et.textContent = txt; }
+    };
+
+    // ───────── Panel del contacto (CRM)
+    const panel = $('wabPanel'), panelCuerpo = $('wabPanelCuerpo');
+    function mostrarPanel(si) {
+        panelAbierto = si;
+        panel.hidden = !si;
+        raiz.classList.toggle('con-ficha', si);
+        try { localStorage.setItem('wabPanel', si ? '1' : '0'); } catch { /* sin almacenamiento */ }
+        if (si) pintarPanel();
+    }
+    $('wabPanelBtn').onclick = () => mostrarPanel(!panelAbierto);
+    $('wabCabInfo').onclick = () => mostrarPanel(true);
+    $('wabPanelCerrar').onclick = () => mostrarPanel(false);
+    async function recargarFicha() {
+        if (!actual) return;
+        try { const j = await api(W.api + '/contactos/' + actual.id + '?despues=' + ultimoId + '&ficha=1'); j.mensajes.forEach(agregar); if (j.ficha) { ficha = j.ficha; pintarPanel(true); } }
+        catch { /* se reintenta */ }
+    }
+    async function actualizar(datos) {
+        if (!actual) return;
+        const j = await api(W.api + '/contactos/' + actual.id, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos) });
+        cabecera(j.contacto); ficha = j.ficha; etiquetasUsadas = j.etiquetas || etiquetasUsadas;
+        const i = contactos.findIndex(x => x.id === j.contacto.id);
+        if (i >= 0) contactos[i] = { ...contactos[i], ...j.contacto };
+        pintarFiltroEtiquetas(); pintarLista(); pintarPanel(true);
+        return j;
+    }
+    const sec = (titulo, ...hijos) => h('section', { class: 'wab-ficha-sec' }, h('h3', {}, titulo), ...hijos);
+    const dato = (icono, txt, href) => txt ? h(href ? 'a' : 'p', { class: 'wab-dato' + (href ? ' hover:underline' : ''), href, target: href ? '_blank' : null, rel: href ? 'noopener' : null }, ico(icono), h('span', { class: 'min-w-0 truncate' }, txt)) : null;
+    function pintarPanel(suave) {
+        if (!panelAbierto || !actual) return;
+        // Al refrescar no se repinta mientras escribe en las notas o en una etiqueta.
+        if (suave && panel.contains(document.activeElement) && ['TEXTAREA', 'INPUT'].includes(document.activeElement.tagName)) return;
+        const c = actual, f = ficha || {};
+        const cuerpo = [];
+        cuerpo.push(h('div', { class: 'wab-ficha-perfil' }, avatar(c), h('p', { class: 'mt-2 text-lg font-semibold text-azul-950' }, c.nombre), h('p', { class: 'text-sm text-gray-500' }, c.numero),
+            c.perfil && c.perfil !== c.nombre ? h('p', { class: 'text-xs text-gray-400' }, '~' + c.perfil) : null));
+        // Etapa
+        const sel = h('select', { class: 'campo !py-1.5 text-sm', 'aria-label': 'Etapa', onchange: (e) => actualizar({ etapa: e.target.value }).catch(err => aviso(err.message)) },
+            ...Object.entries(W.etapas).map(([k, t]) => h('option', { value: k, selected: k === c.etapa }, t)));
+        cuerpo.push(sec('Etapa', sel));
+        // Etiquetas
+        const lista = c.etiquetas || [];
+        const dl = h('datalist', { id: 'wabEtqSug' }, ...etiquetasUsadas.filter(t => !lista.includes(t)).map(t => h('option', { value: t })));
+        const inp = h('input', { class: 'wab-etq-input', placeholder: '+ Etiqueta', list: 'wabEtqSug', maxlength: 30, 'aria-label': 'Agregar etiqueta' });
+        const agregarEtq = () => { const v = inp.value.trim(); if (!v) return; inp.value = ''; actualizar({ etiquetas: [...lista, v] }).catch(err => aviso(err.message)); };
+        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); agregarEtq(); } });
+        inp.addEventListener('change', () => { if (etiquetasUsadas.includes(inp.value.trim())) agregarEtq(); });
+        cuerpo.push(sec('Etiquetas', h('div', { class: 'flex flex-wrap items-center gap-1.5' }, ...lista.map(t => etiqueta(t, () => actualizar({ etiquetas: lista.filter(x => x !== t) }).catch(err => aviso(err.message)))), inp, dl)));
+        // Cliente
+        if (f.cliente) {
+            cuerpo.push(sec('Cliente',
+                dato('briefcase', f.cliente.profesion), dato('mail', f.cliente.correo, f.cliente.correo ? 'mailto:' + f.cliente.correo : null), dato('phone', f.cliente.telefono),
+                h('div', { class: 'flex flex-wrap gap-x-4 gap-y-1 text-sm' },
+                    h('a', { href: f.cliente.ficha, class: 'inline-flex items-center gap-1 font-semibold text-azul-800 hover:underline' }, ico('id-card'), 'Ficha'),
+                    h('a', { href: f.cliente.cv, target: '_blank', rel: 'noopener', class: 'inline-flex items-center gap-1 font-semibold text-azul-800 hover:underline' }, ico('file-text'), 'Ver CV'),
+                    h('a', { href: f.cliente.tarjeta, class: 'inline-flex items-center gap-1 font-semibold text-azul-800 hover:underline' }, ico('contact'), 'Tarjeta')),
+                h('div', { class: 'wab-ficha-acciones' },
+                    h('button', { type: 'button', class: 'wab-accion pri', disabled: c.no_contactar, onclick: () => abrirDocumento('cv') }, ico('file-text'), 'Enviar CV'),
+                    h('button', { type: 'button', class: 'wab-accion', disabled: c.no_contactar, onclick: () => abrirDocumento('tarjeta') }, ico('contact'), 'Enviar tarjeta'))));
+        } else {
+            const res = h('div', { class: 'grid gap-1' });
+            const buscar = h('input', { type: 'search', class: 'campo !py-1.5 text-sm', placeholder: 'Buscar cliente por nombre o cédula', 'aria-label': 'Buscar cliente para vincular' });
+            let t = null;
+            buscar.addEventListener('input', () => {
+                clearTimeout(t);
+                t = setTimeout(async () => {
+                    const q = buscar.value.trim();
+                    if (q.length < 2) { res.replaceChildren(); return; }
+                    try {
+                        const l = await api(W.clientes + '?q=' + encodeURIComponent(q));
+                        res.replaceChildren(...(l.length ? l.slice(0, 6).map(x => h('button', { type: 'button', class: 'wab-entrega w-full text-left hover:bg-emerald-50', onclick: () => actualizar({ cliente_id: x.id }).catch(err => aviso(err.message)) },
+                            ico('link-2'), h('span', { class: 'min-w-0 flex-1 truncate' }, x.nombre), h('small', { class: 'text-gray-500' }, x.telefono))) : [h('p', { class: 'text-xs text-gray-500' }, 'Sin resultados.')]));
+                    } catch { /* nada */ }
+                }, 300);
+            });
+            cuerpo.push(sec('Cliente', h('p', { class: 'text-sm text-gray-500' }, 'Este número no está vinculado a un cliente. Vincúlelo para enviarle su CV o su tarjeta.'), buscar, res));
         }
-        const j = await mandar(datos);
-        b.disabled = false; b.lastChild.textContent = txt;
-        if (j) $('wabDlgCv').close();
+        // Notas
+        const notas = h('textarea', { class: 'wab-notas', maxlength: 5000, placeholder: 'Notas internas (solo las ve usted)…', 'aria-label': 'Notas del contacto' });
+        notas.value = f.notas || '';
+        const guardado = h('small', { class: 'text-xs text-gray-400' }, '');
+        let tn = null;
+        const guardarNotas = async () => { clearTimeout(tn); if ((ficha?.notas || '') === notas.value) return; guardado.textContent = 'Guardando…'; try { await api(W.api + '/contactos/' + c.id, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ notas: notas.value }) }); if (ficha) ficha.notas = notas.value; guardado.textContent = '✓ Guardado'; } catch (err) { guardado.textContent = ''; aviso(err.message); } };
+        notas.addEventListener('input', () => { clearTimeout(tn); guardado.textContent = ''; tn = setTimeout(guardarNotas, 1200); });
+        notas.addEventListener('blur', guardarNotas);
+        cuerpo.push(sec('Notas', notas, guardado));
+        // Envíos de CV / tarjeta
+        if (f.entregas?.length) {
+            const colores = { esperando: 'aviso', enviando: 'info', enviado: 'ok', rechazado: '', vencido: '', fallido: 'error' };
+            cuerpo.push(sec('CV y tarjetas enviados', ...f.entregas.map(e => h('div', { class: 'wab-entrega' },
+                ico(e.tipo === 'cv' ? 'file-text' : 'contact'),
+                h('span', { class: 'min-w-0 flex-1' }, h('span', { class: 'block font-semibold text-gray-800' }, e.nombre), h('small', { class: 'block text-xs text-gray-500' }, corta(e.cuando) + (e.error ? ' · ' + e.error : ''))),
+                h('span', { class: 'wab-badge ' + (colores[e.estado] || '') }, e.estado_texto),
+                e.estado === 'fallido' ? h('button', { type: 'button', class: 'wab-icono-btn !size-7', title: 'Reintentar', 'aria-label': 'Reintentar', onclick: async () => { try { await api(W.api + '/entregas/' + e.id + '/reintentar', { method: 'POST' }); recargarFicha(); refrescar(); } catch (err) { aviso(err.message); } } }, ico('refresh-cw')) : null))));
+        }
+        // Acciones
+        cuerpo.push(sec('Conversación',
+            h('div', { class: 'grid grid-cols-2 gap-2' },
+                h('button', { type: 'button', class: 'wab-accion', onclick: () => actualizar({ fijado: !c.fijado }) }, ico(c.fijado ? 'pin-off' : 'pin'), c.fijado ? 'Desfijar' : 'Fijar'),
+                h('button', { type: 'button', class: 'wab-accion', onclick: () => actualizar({ archivado: !c.archivado }) }, ico(c.archivado ? 'archive-restore' : 'archive'), c.archivado ? 'Desarchivar' : 'Archivar')),
+            f.desde ? h('p', { class: 'text-xs text-gray-400' }, 'Primer contacto: ' + new Date(f.desde).toLocaleDateString('es-CR', { dateStyle: 'medium' }) + ' · ' + (f.total || 0) + ' mensajes') : null));
+        panelCuerpo.replaceChildren(...cuerpo);
+    }
+    const cerrarMenu = () => document.querySelector('.wab-menu')?.removeAttribute('open');
+    $('wabFijar').onclick = () => { cerrarMenu(); actualizar({ fijado: !actual.fijado }).catch(err => aviso(err.message)); };
+    $('wabArchivar').onclick = () => { cerrarMenu(); actualizar({ archivado: !actual.archivado }).then(() => { if (actual.archivado) window.jzAlerta?.({ icon: 'success', title: 'Conversación archivada' }); }).catch(err => aviso(err.message)); };
+    $('wabNoLeido').onclick = async () => { cerrarMenu(); try { await actualizar({ no_leido: true }); actual = null; raiz.dataset.vista = 'lista'; ['wabCab', 'wabMensajes', 'wabRedactar'].forEach(x => $(x).hidden = true); $('wabVacio').hidden = false; mostrarPanel(false); history.replaceState(null, '', W.base); cargarLista(); } catch (err) { aviso(err.message); } };
+
+    // ───────── Respuestas rápidas («/atajo» en el chat)
+    const rapidas = $('wabRapidas');
+    let rapSel = 0, rapVisibles = [];
+    const conNombre = (t) => t.replace(/\{nombre\}/gi, (actual?.nombre || '').split(' ')[0] || '');
+    function usarRapida(r) {
+        texto.value = conNombre(r.texto); rapidas.hidden = true;
+        texto.dispatchEvent(new Event('input')); texto.focus();
+    }
+    function pintarRapidas() {
+        const m = texto.value.match(/^\/(\S*)$/);
+        if (!m || texto.disabled) { rapidas.hidden = true; return; }
+        const q = m[1].toLowerCase();
+        rapVisibles = respuestas.filter(r => r.atajo.includes(q) || r.texto.toLowerCase().includes(q)).slice(0, 8);
+        rapSel = Math.min(rapSel, Math.max(0, rapVisibles.length - 1));
+        rapidas.replaceChildren(...(rapVisibles.length
+            ? rapVisibles.map((r, i) => h('button', { type: 'button', role: 'option', class: i === rapSel ? 'activo' : '', 'aria-selected': i === rapSel ? 'true' : 'false', onmousedown: (e) => { e.preventDefault(); usarRapida(r); } }, h('b', {}, '/' + r.atajo), h('span', {}, r.texto)))
+            : [h('button', { type: 'button', onmousedown: (e) => { e.preventDefault(); abrirRapidas(); } }, h('b', {}, respuestas.length ? 'Sin coincidencias' : 'Todavía no hay respuestas rápidas'), h('span', {}, 'Toque aquí para crearlas.'))]));
+        rapidas.hidden = false;
+    }
+    texto.addEventListener('input', pintarRapidas);
+    texto.addEventListener('keydown', (e) => {
+        if (rapidas.hidden || !rapVisibles.length) { if (e.key === 'Escape') rapidas.hidden = true; return; }
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); rapSel = (rapSel + (e.key === 'ArrowDown' ? 1 : -1) + rapVisibles.length) % rapVisibles.length; pintarRapidas(); }
+        else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); e.stopImmediatePropagation(); usarRapida(rapVisibles[rapSel]); }
+        else if (e.key === 'Escape') rapidas.hidden = true;
+    }, true);
+    texto.addEventListener('blur', () => setTimeout(() => { rapidas.hidden = true; }, 150));
+    $('wabRapidasBtn').onclick = () => { if (texto.disabled) { abrirRapidas(); return; } texto.value = '/'; texto.focus(); pintarRapidas(); };
+    function pintarListaRapidas() {
+        $('wabRapLista').replaceChildren(...(respuestas.length ? respuestas.map(r => h('li', { class: 'wab-entrega' },
+            h('span', { class: 'min-w-0 flex-1' }, h('b', { class: 'block font-mono text-xs text-emerald-700' }, '/' + r.atajo), h('span', { class: 'line-clamp-2 block text-gray-700' }, r.texto)),
+            h('button', { type: 'button', class: 'wab-icono-btn !size-8', title: 'Editar', 'aria-label': 'Editar /' + r.atajo, onclick: () => { $('wabRapId').value = r.id; $('wabRapAtajo').value = r.atajo; $('wabRapTexto').value = r.texto; $('wabRapAtajo').focus(); } }, ico('pencil')),
+            h('button', { type: 'button', class: 'wab-icono-btn !size-8', title: 'Borrar', 'aria-label': 'Borrar /' + r.atajo, onclick: async () => { try { respuestas = await api(W.api + '/respuestas/' + r.id, { method: 'DELETE' }); pintarListaRapidas(); } catch (err) { aviso(err.message); } } }, ico('trash-2'))))
+            : [h('li', { class: 'rounded-lg bg-gray-50 p-4 text-center text-sm text-gray-500' }, 'Todavía no hay respuestas rápidas.')]));
+    }
+    function abrirRapidas() { cerrarMenu(); pintarListaRapidas(); $('wabRapLimpiar').click(); $('wabDlgRapidas').showModal(); }
+    $('wabRapidasBtn2').onclick = abrirRapidas;
+    $('wabRapLimpiar').onclick = () => { $('wabRapId').value = ''; $('wabRapAtajo').value = ''; $('wabRapTexto').value = ''; };
+    $('wabRapGuardar').onclick = async () => {
+        const atajo = $('wabRapAtajo').value.trim().replace(/^\//, ''), t = $('wabRapTexto').value.trim();
+        if (!atajo || !t) { aviso('Escriba el atajo y el texto.'); return; }
+        try {
+            respuestas = await api(W.api + '/respuestas', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: $('wabRapId').value || null, atajo, texto: t }) });
+            pintarListaRapidas(); $('wabRapLimpiar').click();
+        } catch (err) { aviso(err.message); }
     };
 
     // ───────── arranque y actualización automática
     cargarLista().then(() => {
-        if (W.abrir) abrir(W.abrir).then(() => { if (W.accion === 'cv') setTimeout(abrirCv, 300); });
+        if (W.abrir) abrir(W.abrir).then(() => { if (W.accion) setTimeout(() => abrirDocumento(W.accion), 300); });
         else {
             const q = new URLSearchParams(location.search).get('contacto');
             if (q) abrir(+q);
         }
     });
+    try { if (localStorage.getItem('wabPanel') === '1' && window.matchMedia('(min-width: 1280px)').matches) { panelAbierto = true; panel.hidden = false; raiz.classList.add('con-ficha'); } } catch { /* nada */ }
     setInterval(refrescar, 4000);
     setInterval(() => { if (!document.hidden) cargarLista(); }, 12000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { refrescar(); cargarLista(); } });

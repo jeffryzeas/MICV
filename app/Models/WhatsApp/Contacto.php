@@ -13,7 +13,19 @@ class Contacto extends Model
 
     protected function casts(): array
     {
-        return ['ultimo_entrante_en' => 'datetime', 'ultimo_mensaje_en' => 'datetime', 'no_contactar' => 'boolean'];
+        return ['ultimo_entrante_en' => 'datetime', 'ultimo_mensaje_en' => 'datetime', 'no_contactar' => 'boolean',
+            'etiquetas' => 'array', 'notas' => 'encrypted', 'fijado' => 'boolean', 'archivado' => 'boolean'];
+    }
+
+    /** Etapas del cliente en el embudo (CRM). */
+    public const ETAPAS = [
+        'nuevo' => 'Nuevo', 'interesado' => 'Interesado', 'en_proceso' => 'En proceso',
+        'cv_enviado' => 'CV enviado', 'cliente' => 'Cliente', 'cerrado' => 'Cerrado',
+    ];
+
+    public function entregas()
+    {
+        return $this->hasMany(Entrega::class, 'contacto_id');
     }
 
     public function cliente()

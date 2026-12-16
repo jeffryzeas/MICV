@@ -193,29 +193,7 @@ class TarjetaController extends Controller
     /** @return array{0: string, 1: string, 2: string} [contenido, tipo, nombre] */
     protected function archivo(Tarjeta $t, string $formato): array
     {
-        $base = "Tarjeta_" . Str::slug($t->d("nombre") ?: "presentacion", "_");
-
-        return match ($formato) {
-            "png" => [
-                CvPdf::png(TarjetaRender::html($t, "png"), ".tj", 4),
-                "image/png",
-                $base . ".png",
-            ],
-            "pdf" => [
-                CvPdf::pdfTamano(
-                    TarjetaRender::html($t, "pdf"),
-                    TarjetaRender::ANCHO_MM,
-                    TarjetaRender::ALTO_MM,
-                ),
-                "application/pdf",
-                $base . ".pdf",
-            ],
-            "hoja" => [
-                CvPdf::pdfTamano(TarjetaRender::html($t, "hoja"), 215.9, 279.4),
-                "application/pdf",
-                $base . "_hoja_10.pdf",
-            ],
-        };
+        return TarjetaRender::archivo($t, $formato);
     }
 
     private function guardarTarjeta(Tarjeta $tarjeta): void

@@ -49,6 +49,12 @@ class LoginController extends Controller
                 ->withErrors(['usuario' => 'Usuario o contraseña incorrectos.']);
         }
 
+        return self::abrirSesion($request, $user, $request->boolean('recordar'));
+    }
+
+    /** Abre la sesión de un usuario ya comprobado (con contraseña o con código de WhatsApp). */
+    public static function abrirSesion(Request $request, User $user, bool $recordar, string $via = 'login')
+    {
         if (! $user->activo) {
             return redirect()->route('login')->withInput($request->only('usuario'))
                 ->withErrors(['usuario' => 'Este usuario está desactivado. Hable con el administrador.']);
@@ -59,10 +65,10 @@ class LoginController extends Controller
                 ->withErrors(['usuario' => $user->cyber ? 'Su Cyber está en mantenimiento. Hable con el administrador.' : 'Su usuario no tiene un Cyber asignado.']);
         }
 
-        Auth::login($user, $request->boolean('recordar'));
+        Auth::login($user, $recordar);
         $request->session()->regenerate();
         $user->forceFill(['ultimo_acceso' => now()])->save();
-        Actividad::registrar('login');
+        Actividad::registrar($via);
         $destino = Navegacion::despuesLogin($request);
 
         if ($user->esCliente()) {

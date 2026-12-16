@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\WhatsApp\BandejaController as B;
 use App\Http\Controllers\WhatsApp\ConexionController as C;
+use App\Http\Controllers\WhatsApp\CrmController as K;
 use App\Http\Controllers\WhatsApp\PlantillaController as P;
 use Illuminate\Support\Facades\Route;
 
@@ -16,12 +17,21 @@ Route::prefix('whatsapp')->name('whatsapp.')->middleware('rol:admin')->group(fun
         Route::get('contactos/{contacto}', [B::class, 'conversacion'])->name('conversacion');
         Route::post('contactos/{contacto}/enviar', [B::class, 'enviar'])->name('enviar')->middleware('throttle:40,1,micv-wa-enviar-');
         Route::post('contactos/{contacto}/no-contactar', [B::class, 'noContactar'])->name('no-contactar');
+        Route::patch('contactos/{contacto}', [K::class, 'actualizar'])->name('contacto');
+        Route::post('entregas/{entrega}/reintentar', [K::class, 'reintentar'])->name('entregas.reintentar');
+        Route::get('respuestas', [K::class, 'respuestas'])->name('respuestas');
+        Route::post('respuestas', [K::class, 'guardarRespuesta'])->name('respuestas.guardar');
+        Route::delete('respuestas/{respuesta}', [K::class, 'borrarRespuesta'])->name('respuestas.borrar');
     });
     Route::get('mensajes/{mensaje}/archivo', [B::class, 'archivo'])->name('mensajes.archivo');
     Route::post('mensajes/{mensaje}/cancelar', [B::class, 'cancelar'])->name('mensajes.cancelar');
     Route::post('mensajes/{mensaje}/reintentar', [B::class, 'reintentar'])->name('mensajes.reintentar');
 
+    // CV o tarjeta del cliente por WhatsApp (directo o con «¿Desea recibirlo?»)
+    Route::post('clientes/{cliente}/enviar/{tipo}', [K::class, 'ofrecer'])->whereIn('tipo', ['cv', 'tarjeta'])->name('ofrecer')->middleware('throttle:20,1,micv-wa-ofrecer-');
+
     Route::get('plantillas', [P::class, 'index'])->name('plantillas');
+    Route::post('plantillas/sistema/{cual}', [P::class, 'sistema'])->whereIn('cual', ['codigo', 'aviso'])->name('plantillas.sistema');
     Route::post('plantillas', [P::class, 'store'])->name('plantillas.store');
     Route::post('plantillas/sincronizar', [P::class, 'sincronizar'])->name('plantillas.sincronizar');
     Route::post('plantillas/{plantilla}/variables', [P::class, 'variables'])->name('plantillas.variables');
@@ -38,5 +48,6 @@ Route::prefix('whatsapp')->name('whatsapp.')->middleware('rol:admin')->group(fun
     Route::post('conexion/sincronizar', [C::class, 'sincronizar'])->name('conexion.sincronizar');
     Route::post('conexion/probar', [C::class, 'probar'])->name('conexion.probar')->middleware('throttle:10,1');
     Route::post('conexion/limite', [C::class, 'limite'])->name('conexion.limite');
+    Route::post('conexion/acceso', [C::class, 'acceso'])->name('conexion.acceso');
     Route::post('conexion/desconectar', [C::class, 'desconectar'])->name('conexion.desconectar');
 });

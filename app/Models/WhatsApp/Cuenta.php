@@ -15,7 +15,7 @@ class Cuenta extends Model
 
     protected function casts(): array
     {
-        return ['app_secret' => 'encrypted', 'token' => 'encrypted', 'pin' => 'encrypted', 'token_vence' => 'datetime', 'conectado_en' => 'datetime', 'webhook_recibido_en' => 'datetime', 'coexistencia' => 'boolean', 'contactos_sync_en' => 'datetime', 'historial_sync_en' => 'datetime'];
+        return ['app_secret' => 'encrypted', 'token' => 'encrypted', 'pin' => 'encrypted', 'token_vence' => 'datetime', 'conectado_en' => 'datetime', 'webhook_recibido_en' => 'datetime', 'coexistencia' => 'boolean', 'contactos_sync_en' => 'datetime', 'historial_sync_en' => 'datetime', 'login_whatsapp' => 'boolean'];
     }
 
     public static function actual(): self

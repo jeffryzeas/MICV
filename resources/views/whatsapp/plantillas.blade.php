@@ -11,6 +11,38 @@
         @endif
     </header>
 
+    @if($cuenta->conectada())
+    @php
+        $sistema = [
+            'aviso' => ['Documento listo (CV y tarjeta)', 'file-check-2', 'Le pregunta al cliente «¿Desea recibirlo ahora?» con los botones Sí / No. Al tocar Sí, el sistema le envía el CV o la tarjeta solo.'],
+            'codigo' => ['Código de acceso', 'key-round', 'Manda el código de 6 dígitos con el botón «Copiar código» para entrar al sistema con WhatsApp y verificar números.'],
+        ];
+    @endphp
+    <section class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
+        <h2 class="mb-1 flex items-center gap-2 font-semibold text-azul-950"><x-icono name="sparkles" class="size-5 text-emerald-600"/>Plantillas del sistema</h2>
+        <p class="mb-3 text-sm text-gray-600">El sistema las usa solo. Créelas una vez; Meta las revisa (normalmente en minutos).</p>
+        <div class="grid gap-3 md:grid-cols-2">
+            @foreach($sistema as $cual => [$titulo, $icono, $desc])
+                @php $sp = $plantillas->firstWhere('nombre', \App\Models\WhatsApp\Plantilla::SISTEMA[$cual]); @endphp
+                <article class="flex gap-3 rounded-lg bg-white p-3 shadow-sm">
+                    <span class="grid size-10 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-700"><x-icono :name="$icono" class="size-5"/></span>
+                    <div class="min-w-0 flex-1">
+                        <p class="flex flex-wrap items-center gap-2 font-semibold text-azul-950">{{ $titulo }}
+                            @if($sp)<span class="wab-badge {{ ['APPROVED' => 'ok', 'PENDING' => 'aviso', 'REJECTED' => 'error'][$sp->estado] ?? '' }}">{{ \App\Models\WhatsApp\Plantilla::ESTADOS[$sp->estado] ?? $sp->estado }}</span>@endif
+                        </p>
+                        <p class="text-xs text-gray-500">{{ $desc }}</p>
+                        @if($sp?->motivo)<p class="mt-1 text-xs text-red-700">Motivo de Meta: {{ $sp->motivo }}</p>@endif
+                        @if(!$sp || in_array($sp->estado, ['REJECTED', 'DISABLED'], true))
+                            <form method="POST" action="{{ route('whatsapp.plantillas.sistema', $cual) }}" class="mt-2">@csrf
+                                <button class="btn btn-pri !py-1.5 text-sm"><x-icono name="plus" class="size-4"/>{{ $sp ? 'Volver a crear' : 'Crear en Meta' }}</button></form>
+                        @endif
+                    </div>
+                </article>
+            @endforeach
+        </div>
+    </section>
+    @endif
+
     <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <section>
             <h2 class="mb-3 flex items-center gap-2 font-semibold text-azul-950"><x-icono name="layout-template" class="size-5"/>Sus plantillas ({{ $plantillas->count() }})</h2>
@@ -26,6 +58,7 @@
                         <span class="wab-badge">{{ $p->categoria === 'MARKETING' ? 'Promoción' : ($p->categoria === 'UTILITY' ? 'Servicio' : $p->categoria) }}</span>
                         <span class="wab-badge">{{ $p->idioma }}</span>
                         @if(in_array($p->encabezado, ['DOCUMENT', 'IMAGE']))<span class="wab-badge info"><x-icono name="paperclip" class="size-3"/>{{ $p->encabezado === 'DOCUMENT' ? 'Con documento' : 'Con imagen' }}</span>@endif
+                        @if($p->esDelSistema())<span class="wab-badge info">Del sistema</span>@endif
                         @if($p->deEjemplo())<span class="wab-badge" title="Meta solo deja enviarla desde los números de prueba, no desde su número real.">Ejemplo de Meta · solo prueba</span>@endif
                         @if($p->enviable() && $cuenta->conectada())<button type="button" class="btn btn-pri !py-1 text-sm ml-auto" data-enviar="{{ $p->id }}"><x-icono name="send" class="size-4"/>Enviar</button>@endif
                         <form method="POST" action="{{ route('whatsapp.plantillas.destroy', $p) }}" class="{{ $p->enviable() && $cuenta->conectada() ? '' : 'ml-auto' }}" data-confirmar="¿Borrar la plantilla «{{ $p->nombre }}»?" data-detalle="También se borra en Meta. El mismo nombre no se puede volver a usar por 30 días." data-peligro>@csrf @method('DELETE')
@@ -38,7 +71,7 @@
                         @if($p->botones)<div class="mt-2 grid gap-1">@foreach($p->botones as $b)<span class="wab-boton-ejemplo">{{ $b['text'] ?? '' }}</span>@endforeach</div>@endif
                     </div>
                     @if($p->motivo)<p class="mt-2 text-xs text-red-700">Motivo de Meta: {{ $p->motivo }}</p>@endif
-                    @if($n && !in_array($p->estado, ['REJECTED', 'DISABLED']))
+                    @if($n && !in_array($p->estado, ['REJECTED', 'DISABLED']) && !$p->esDelSistema())
                         <form method="POST" action="{{ route('whatsapp.plantillas.variables', $p) }}" class="mt-3 grid gap-2 sm:grid-cols-2">@csrf
                             @for($i = 1; $i <= $n; $i++)
                                 <label class="grid gap-1 text-xs"><span class="font-semibold text-gray-600">&#123;&#123;{{ $i }}&#125;&#125; se llena con</span>

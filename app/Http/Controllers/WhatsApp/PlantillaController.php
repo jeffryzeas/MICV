@@ -77,6 +77,18 @@ class PlantillaController extends Controller
         return back()->with('mensaje', 'Plantilla enviada a Meta para revisión. Normalmente se aprueba en minutos.');
     }
 
+    /** Crea en Meta una de las plantillas que usa el sistema (código de acceso o aviso de documento). */
+    public function sistema(string $cual, Plantillas $p)
+    {
+        try {
+            $p->crearDelSistema($cual);
+        } catch (RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('mensaje', 'Plantilla enviada a Meta para revisión. Normalmente se aprueba en minutos; toque «Actualizar desde Meta» para ver el estado.');
+    }
+
     public function variables(Request $r, Plantilla $plantilla)
     {
         $d = $r->validate(['variables' => 'nullable|array', 'variables.*' => ['nullable', Rule::in(array_keys(Mensajeria::VARIABLES))]]);
