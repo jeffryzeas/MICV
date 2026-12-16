@@ -1,51 +1,29 @@
-/* Enviar el CV o la tarjeta de un cliente por WhatsApp desde la ficha, la tarjeta o cualquier pantalla. */
+/* Enviar la tarjeta (o el CV) de un cliente por WhatsApp al número registrado, sin preguntar nada. */
 (() => {
     'use strict';
-    const D = window.WA_DOCS, dlg = document.getElementById('waDocDlg');
-    if (!D || !dlg) return;
-    const $ = (id) => document.getElementById(id);
+    const D = window.WA_DOCS;
+    if (!D) return;
     const csrf = () => document.querySelector('meta[name=csrf-token]')?.content || '';
-    const aviso = (t, icon = 'error', extra = {}) => window.Swal ? Swal.fire({ icon, title: t, confirmButtonColor: '#0B3C74', ...extra }) : (window.jzAlerta ? jzAlerta({ icon, title: t }) : alert(t));
-    let tipo = 'cv', cliente = null, antes = null;
-    $('waDocDiseno').replaceChildren(...Object.entries(D.disenos).map(([k, t]) => Object.assign(document.createElement('option'), { value: k, textContent: t, selected: k === 'pro' })));
-    $('waDocSinAviso').hidden = D.aviso;
-
-    document.addEventListener('click', (e) => {
+    const alerta = (o) => window.Swal ? Swal.fire({ confirmButtonColor: '#0B3C74', ...o }) : alert(o.text || o.title);
+    let ocupado = false;
+    document.addEventListener('click', async (e) => {
         const b = e.target.closest('[data-wa-enviar]');
-        if (!b) return;
+        if (!b || ocupado) return;
         e.preventDefault();
         b.closest('details')?.removeAttribute('open');
-        tipo = b.dataset.waEnviar === 'tarjeta' ? 'tarjeta' : 'cv';
-        cliente = b.dataset.cliente;
-        antes = b.dataset.antes ? window[b.dataset.antes] : null; // p. ej. guardar la tarjeta antes de enviarla
-        const nombre = b.dataset.nombre || 'el cliente';
-        $('waDocT').textContent = tipo === 'cv' ? 'Enviar el CV por WhatsApp' : 'Enviar la tarjeta por WhatsApp';
-        $('waDocPara').textContent = 'Para: ' + nombre + (b.dataset.telefono ? ' · ' + b.dataset.telefono : '');
-        $('waDocCv').hidden = tipo !== 'cv';
-        $('waDocHojaL').hidden = tipo !== 'tarjeta';
-        const primer = (b.dataset.nombre || '').split(' ')[0];
-        $('waDocTexto').value = tipo === 'cv' ? `¡Listo${primer ? ', ' + primer : ''}! Aquí está su currículum.` : `¡Listo${primer ? ', ' + primer : ''}! Aquí está su tarjeta de presentación.`;
-        dlg.showModal();
-    });
-
-    $('waDocEnviar').onclick = async () => {
-        const b = $('waDocEnviar'), et = b.querySelector('span'), txt = et.textContent;
-        b.disabled = true; et.textContent = tipo === 'cv' ? 'Preparando…' : 'Guardando…';
+        const tipo = b.dataset.waEnviar === 'tarjeta' ? 'tarjeta' : 'cv';
+        const medio = b.dataset.medio === 'telegram' ? 'Telegram' : 'WhatsApp';
+        ocupado = true;
+        window.Swal && Swal.fire({ title: (tipo === 'cv' ? 'Enviando el CV' : 'Enviando la tarjeta') + ' por ' + medio + '…', text: 'Al número registrado' + (b.dataset.telefono ? ' (' + b.dataset.telefono + ')' : '') + '.', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
         try {
+            const antes = b.dataset.antes ? window[b.dataset.antes] : null; // p. ej. guardar la tarjeta antes de enviarla
             if (typeof antes === 'function') await antes();
-            et.textContent = 'Enviando…';
-            const datos = { texto: $('waDocTexto').value };
-            if (tipo === 'cv') Object.assign(datos, { diseno: $('waDocDiseno').value, idioma: $('waDocIdioma').value });
-            else datos.hoja = $('waDocHoja').checked ? 1 : 0;
-            const r = await fetch(D.url + '/' + cliente + '/enviar/' + tipo, { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf() }, body: JSON.stringify(datos) });
+            const r = await fetch(b.dataset.url || (D.url + '/' + b.dataset.cliente + '/enviar/' + tipo), { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf() }, body: '{}' });
             const j = await r.json().catch(() => ({}));
-            if (!r.ok) throw new Error(j.message || (j.errors && Object.values(j.errors)[0]?.[0]) || 'No se pudo enviar.');
-            dlg.close();
-            if (window.Swal && j.chat) {
-                Swal.fire({ icon: 'success', title: j.estado === 'esperando' ? 'Pregunta enviada' : '¡Enviado!', text: j.message, confirmButtonText: 'Abrir el chat', showCancelButton: true, cancelButtonText: 'Cerrar', confirmButtonColor: '#059669' })
-                    .then(x => { if (x.isConfirmed) location.href = j.chat; });
-            } else aviso(j.message, 'success');
-        } catch (err) { aviso(err.message); }
-        finally { b.disabled = false; et.textContent = txt; }
-    };
+            const texto = j.message || j.mensaje;
+            if (!r.ok || j.ok === false) throw new Error(texto || 'No se pudo enviar.');
+            alerta({ icon: 'success', title: j.estado === 'esperando' ? 'Mensaje enviado' : '¡Enviado!', text: texto });
+        } catch (err) { alerta({ icon: 'error', title: 'No se pudo enviar', text: err.message }); }
+        finally { ocupado = false; }
+    });
 })();

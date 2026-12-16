@@ -76,13 +76,12 @@
         <div class="ficha-acciones">
             @if($puedeEditar)<a href="{{ route('clientes.edit', $cliente) }}" class="btn btn-pri"><x-icono name="pencil" class="size-4"/>Editar</a>@endif
             <a href="#generar-cv" class="btn btn-sec"><x-icono name="file-text" class="size-4"/>Generar CV</a>
-            @if($tel && $waNegocio)<button type="button" class="btn btn-sec" data-wa-enviar="cv" data-cliente="{{ $cliente->id }}" data-nombre="{{ $cliente->nombreCompleto() }}" data-telefono="{{ $cliente->telefono }}"><x-icono name="send" class="size-4"/>CV por WhatsApp</button>@endif
             <details class="cli-menu">
                 <summary class="btn btn-sec !grid !size-auto !px-3" aria-label="Más acciones"><x-icono name="ellipsis-vertical" class="size-4"/></summary>
                 <div class="cli-menu-lista" role="menu">
                     <a role="menuitem" href="{{ route('tarjetas.editar', $cliente) }}"><x-icono name="contact" class="size-4"/>Tarjeta de presentación</a>
                     @if($tel && $waNegocio)
-                        <button type="button" role="menuitem" data-wa-enviar="tarjeta" data-cliente="{{ $cliente->id }}" data-nombre="{{ $cliente->nombreCompleto() }}" data-telefono="{{ $cliente->telefono }}"><x-icono name="send" class="size-4"/>Tarjeta por WhatsApp</button>
+                        <button type="button" role="menuitem" data-wa-enviar="tarjeta" data-url="{{ route('tarjetas.whatsapp', $cliente) }}" data-telefono="{{ $cliente->telefono }}"><x-icono name="send" class="size-4"/>Tarjeta por WhatsApp</button>
                         <a role="menuitem" href="{{ route('whatsapp.index', ['cliente' => $cliente->id]) }}"><x-icono name="message-circle" class="size-4"/>Chat de WhatsApp</a>
                     @endif
                     <a role="menuitem" href="{{ route('fotos.index', ['cliente' => $cliente->id]) }}"><x-icono name="camera" class="size-4"/>Fotos carné</a>

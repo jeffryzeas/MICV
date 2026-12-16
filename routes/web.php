@@ -435,6 +435,11 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
         ])
             ->name("cv.enviar")
             ->middleware("throttle:cv-correo");
+        // Enviar el CV al número registrado (mismo panel que el correo)
+        Route::post("clientes/{cliente}/cv/whatsapp", [\App\Http\Controllers\CvEnvioController::class, "whatsapp"])->name("cv.whatsapp")->middleware("throttle:cv-correo");
+        Route::post("clientes/{cliente}/cv/telegram", [\App\Http\Controllers\CvEnvioController::class, "telegram"])->name("cv.telegram")->middleware("throttle:cv-correo");
+        Route::post("clientes/{cliente}/tarjeta/whatsapp", [\App\Http\Controllers\CvEnvioController::class, "whatsapp"])->defaults("tipo", "tarjeta")->name("tarjetas.whatsapp")->middleware("throttle:cv-correo");
+        Route::post("clientes/{cliente}/tarjeta/telegram", [\App\Http\Controllers\CvEnvioController::class, "telegram"])->defaults("tipo", "tarjeta")->name("tarjetas.telegram")->middleware("throttle:cv-correo");
         Route::post("api/consultar-documento", [
             DocumentoController::class,
             "consultar",
