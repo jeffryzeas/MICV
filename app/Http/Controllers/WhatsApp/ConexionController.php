@@ -121,7 +121,7 @@ class ConexionController extends Controller
             return back()->withErrors(['numero' => 'Número no válido.']);
         }
 
-        return $this->intentar(fn () => $x->probar($wa), 'Mensaje de prueba enviado a +'.$wa.' (plantilla «hello_world» de Meta).');
+        return $this->intentar(fn () => $x->probar($wa), fn () => 'Mensaje de prueba enviado a +'.$wa.' (plantilla «'.$x->ultimaPrueba.'»).');
     }
 
     public function limite(Request $r)
@@ -139,7 +139,7 @@ class ConexionController extends Controller
         return back()->with('mensaje', 'WhatsApp desvinculado de este sistema. Las conversaciones guardadas se conservan.');
     }
 
-    private function intentar(\Closure $f, string $ok)
+    private function intentar(\Closure $f, string|\Closure $ok)
     {
         try {
             $f();
@@ -148,6 +148,6 @@ class ConexionController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        return back()->with('mensaje', $ok);
+        return back()->with('mensaje', $ok instanceof \Closure ? $ok() : $ok);
     }
 }

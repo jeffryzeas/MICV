@@ -397,6 +397,22 @@ class WhatsAppTest extends TestCase
         Http::assertNotSent(fn (Peticion $r) => str_ends_with($r->url(), '/register'));
     }
 
+    public function test_hello_world_no_se_manda_a_clientes_y_la_prueba_usa_una_plantilla_propia(): void
+    {
+        $this->conectar();
+        $hola = Plantilla::create(['nombre' => 'hello_world', 'idioma' => 'en_US', 'categoria' => 'UTILITY', 'estado' => 'APPROVED', 'cuerpo' => 'Hello World']);
+        Plantilla::create(['nombre' => 'saludo', 'idioma' => 'es', 'categoria' => 'UTILITY', 'estado' => 'APPROVED', 'cuerpo' => 'Hola, gracias por escribirnos.']);
+        Http::fake(['graph.facebook.com/*' => fn () => Http::response(['messages' => [['id' => 'wamid.'.uniqid()]]])]);
+
+        $this->actingAs($this->admin)->get(route('whatsapp.plantillas'))->assertOk()->assertSee('Ejemplo de Meta · solo prueba');
+        $this->actingAs($this->admin)->postJson(url('whatsapp/plantillas/'.$hola->id.'/enviar'), ['numeros' => ['+506 8888 1111']])
+            ->assertStatus(422)->assertJsonPath('message', Mensajeria::SOLO_PRUEBA);
+
+        $this->actingAs($this->admin)->post(route('whatsapp.conexion.probar'), ['codigo' => '+506', 'numero' => '8888 2222'])
+            ->assertSessionHas('mensaje', fn ($m) => str_contains($m, '«saludo»'));
+        Http::assertSent(fn (Peticion $r) => str_ends_with($r->url(), '/messages') && ($r['template']['name'] ?? '') === 'saludo' && $r['template']['language']['code'] === 'es');
+    }
+
     public function test_numeros_y_busqueda_de_cliente(): void
     {
         $this->assertSame('50687654321', Mensajeria::waId('+506', '8765-4321'));

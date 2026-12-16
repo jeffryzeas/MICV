@@ -6,7 +6,7 @@
         @if($cuenta->conectada())
         <div class="gestion-actions">
             <form method="POST" action="{{ route('whatsapp.plantillas.sincronizar') }}">@csrf<button class="btn btn-sec"><x-icono name="refresh-cw" class="size-4"/>Traer de Meta</button></form>
-            @if($plantillas->where('estado', 'APPROVED')->isNotEmpty())<button type="button" class="btn btn-pri" data-enviar=""><x-icono name="send" class="size-4"/>Enviar una plantilla</button>@endif
+            @if($plantillas->contains(fn ($p) => $p->enviable()))<button type="button" class="btn btn-pri" data-enviar=""><x-icono name="send" class="size-4"/>Enviar una plantilla</button>@endif
         </div>
         @endif
     </header>
@@ -26,8 +26,9 @@
                         <span class="wab-badge">{{ $p->categoria === 'MARKETING' ? 'Promoción' : ($p->categoria === 'UTILITY' ? 'Servicio' : $p->categoria) }}</span>
                         <span class="wab-badge">{{ $p->idioma }}</span>
                         @if(in_array($p->encabezado, ['DOCUMENT', 'IMAGE']))<span class="wab-badge info"><x-icono name="paperclip" class="size-3"/>{{ $p->encabezado === 'DOCUMENT' ? 'Con documento' : 'Con imagen' }}</span>@endif
-                        @if($p->aprobada() && $cuenta->conectada())<button type="button" class="btn btn-pri !py-1 text-sm ml-auto" data-enviar="{{ $p->id }}"><x-icono name="send" class="size-4"/>Enviar</button>@endif
-                        <form method="POST" action="{{ route('whatsapp.plantillas.destroy', $p) }}" class="{{ $p->aprobada() && $cuenta->conectada() ? '' : 'ml-auto' }}" data-confirmar="¿Borrar la plantilla «{{ $p->nombre }}»?" data-detalle="También se borra en Meta. El mismo nombre no se puede volver a usar por 30 días." data-peligro>@csrf @method('DELETE')
+                        @if($p->deEjemplo())<span class="wab-badge" title="Meta solo deja enviarla desde los números de prueba, no desde su número real.">Ejemplo de Meta · solo prueba</span>@endif
+                        @if($p->enviable() && $cuenta->conectada())<button type="button" class="btn btn-pri !py-1 text-sm ml-auto" data-enviar="{{ $p->id }}"><x-icono name="send" class="size-4"/>Enviar</button>@endif
+                        <form method="POST" action="{{ route('whatsapp.plantillas.destroy', $p) }}" class="{{ $p->enviable() && $cuenta->conectada() ? '' : 'ml-auto' }}" data-confirmar="¿Borrar la plantilla «{{ $p->nombre }}»?" data-detalle="También se borra en Meta. El mismo nombre no se puede volver a usar por 30 días." data-peligro>@csrf @method('DELETE')
                             <button class="wab-icono-btn" title="Borrar" aria-label="Borrar plantilla"><x-icono name="trash-2" class="size-4"/></button></form>
                     </header>
                     <div class="wab-burbuja-ejemplo">
@@ -130,7 +131,7 @@
     </div>
 </dialog>
 @php
-    $wePlantillas = $plantillas->where('estado', 'APPROVED')->map(fn ($p) => ['id' => $p->id, 'nombre' => $p->nombre, 'idioma' => $p->idioma, 'encabezado' => $p->encabezado, 'encabezado_texto' => $p->encabezado_texto, 'cuerpo' => $p->cuerpo, 'pie' => $p->pie, 'n' => $p->cantidadVariables(), 'variables' => (object) ($p->variables ?? []), 'categoria' => $p->categoria])->values();
+    $wePlantillas = $plantillas->filter(fn ($p) => $p->enviable())->map(fn ($p) => ['id' => $p->id, 'nombre' => $p->nombre, 'idioma' => $p->idioma, 'encabezado' => $p->encabezado, 'encabezado_texto' => $p->encabezado_texto, 'cuerpo' => $p->cuerpo, 'pie' => $p->pie, 'n' => $p->cantidadVariables(), 'variables' => (object) ($p->variables ?? []), 'categoria' => $p->categoria])->values();
     $weDatos = ['plantillas' => $wePlantillas, 'variables' => $variables, 'pre' => $preElegidos, 'buscar' => route('whatsapp.api.clientes'), 'enviar' => url('whatsapp/plantillas'), 'programados' => route('whatsapp.programados')];
 @endphp
 <script>window.WAB_ENVIO = {!! json_encode($weDatos, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!};</script>

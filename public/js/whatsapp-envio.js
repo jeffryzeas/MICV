@@ -147,10 +147,10 @@
         $('wabEnvioForm').hidden = true; $('weEnviar').hidden = true;
         const caja = $('weResultado'); caja.hidden = false;
         const fila = (txt, cls) => h('div', { class: 'wab-kpi' }, h('small', {}, txt[0]), h('strong', { class: cls }, String(txt[1])));
-        caja.replaceChildren(
+        caja.replaceChildren(...[
             h('div', { class: 'grid gap-2 sm:grid-cols-4' }, fila(['Enviados', j.enviados], 'ok'), fila(['En cola / programados', j.programados], ''), fila(['No se enviaron', j.fallidos.length], j.fallidos.length ? 'error' : ''), fila(['Saltados', j.saltados.length], j.saltados.length ? 'aviso' : '')),
             j.fallidos.length || j.saltados.length ? h('ul', { class: 'mt-3 grid gap-1 text-sm' }, ...j.fallidos.map(([n, e]) => h('li', { class: 'text-red-700' }, '✗ ' + n + ': ' + e)), ...j.saltados.map(([n, e]) => h('li', { class: 'text-amber-800' }, '↷ ' + n + ': ' + e))) : null,
-            j.programados ? h('p', { class: 'mt-3 text-sm' }, h('a', { href: D.programados, class: 'font-semibold text-azul-800 underline' }, 'Ver los programados')) : null);
+            j.programados ? h('p', { class: 'mt-3 text-sm' }, h('a', { href: D.programados, class: 'font-semibold text-azul-800 underline' }, 'Ver los programados')) : null].filter(Boolean));
         elegidos = [];
     }
 
