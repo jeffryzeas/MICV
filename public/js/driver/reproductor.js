@@ -48,8 +48,10 @@
     m.volume = guardado('jzp:volumen', 1);
     m.muted = guardado('jzp:mudo', false);
     m.playbackRate = guardado('jzp:velocidad', 1);
-    m.src = o.src;
-    if (o.tipo) m.setAttribute('type', o.tipo);
+    // Video largo partido en pedacitos (HLS): se carga por partes, como en Netflix.
+    const pedacitos = !esAudio && o.hls && window.jzHlsVideo ? window.jzHlsVideo(m, o.hls, o.src) : null;
+    if (!pedacitos) m.src = o.src;
+    if (o.tipo && !pedacitos) m.setAttribute('type', o.tipo);
 
     // ── utilidades ──
     function avisar(t) { const a = q('.jzp-aviso'); a.textContent = t; a.classList.add('ver'); clearTimeout(avisoT); avisoT = setTimeout(() => a.classList.remove('ver'), 1100); }
@@ -258,7 +260,7 @@
       destruir() {
         destruido = true;
         if (clave && m.currentTime > 5) guardar(clave, total() - m.currentTime > 15 ? m.currentTime : 0);
-        m.pause(); m.removeAttribute('src'); m.load();
+        m.pause(); if (pedacitos) pedacitos.destruir(); m.removeAttribute('src'); m.load();
         document.removeEventListener('fullscreenchange', alCambiarPantalla);
         if (document.pictureInPictureElement === m) document.exitPictureInPicture().catch(() => {});
         raiz.remove();

@@ -22,7 +22,7 @@
       (it.descarga ? '<a class="btn btn-pri" href="' + esc(it.descarga) + '">' + ico('download') + 'Descargar</a>' : '') + '</div>';
     if (['video', 'audio'].includes(it.clase) && it.medio) {
       caja.innerHTML = '<div class="flex items-center justify-center bg-black" style="height:min(72vh,calc(100vw * 9 / 16))" data-escena></div>' + pie;
-      const r = D.Reproductor(caja.querySelector('[data-escena]'), { src: it.medio, audio: it.clase === 'audio', poster: it.mini, sprite: it.sprite, titulo: it.nombre, duracion: it.meta && it.meta.duracion, recordar: 'pub-' + it.id, descarga: it.descarga });
+      const r = D.Reproductor(caja.querySelector('[data-escena]'), { src: it.medio, hls: it.hls, audio: it.clase === 'audio', poster: it.mini, sprite: it.sprite, titulo: it.nombre, duracion: it.meta && it.meta.duracion, recordar: 'pub-' + it.id, descarga: it.descarga });
       r.enfocar();
     } else {
       const imagen = it.clase === 'imagen' ? (it.previa || it.ver) : it.mini;

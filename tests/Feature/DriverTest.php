@@ -322,4 +322,35 @@ class DriverTest extends TestCase
         $this->assertSame(1200, $i->meta('ancho'));
         $this->get(route('driver.archivo', [$f, 'mini']))->assertOk()->assertHeader('content-type', 'image/webp');
     }
+
+    public function test_video_largo_del_driver_se_ve_por_pedacitos_y_el_completo_por_partes(): void
+    {
+        if (!is_executable((string) config('driver.ffmpeg')) || !is_executable((string) config('driver.ffprobe'))) {
+            $this->markTestSkipped('Requiere ffmpeg y ffprobe.');
+        }
+        $tmp = sys_get_temp_dir().'/drv-hls-'.Str::random(6).'.mp4';
+        (new \Symfony\Component\Process\Process([(string) config('driver.ffmpeg'), '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=160x120:rate=10:duration=65',
+            '-f', 'lavfi', '-i', 'sine=frequency=500:duration=65', '-c:v', 'libx264', '-preset', 'ultrafast', '-g', '20', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '32k', '-shortest', $tmp], null, null, null, 120))->mustRun();
+        $id = $this->subir($this->admin, 'clase.mp4', file_get_contents($tmp), null, [], 4 * 1024 * 1024)->assertOk()->json('item.id');
+        @unlink($tmp);
+        (new ProcesarVistaDriver($this->item($id)->id))->handle(app(\App\Services\Driver\Vistas::class));
+        $i = $this->item($id);
+        $this->assertSame('lista', $i->vista_estado);
+        $this->assertGreaterThanOrEqual(10, (int) $i->meta('hls'));
+
+        $hls = $this->actingAs($this->admin)->getJson(route('driver.detalle', $id))->assertOk()->json('item.hls');
+        $this->assertNotNull($hls);
+        $lista = $this->actingAs($this->admin)->get($hls)->assertOk()->assertHeader('Content-Type', 'application/vnd.apple.mpegurl')->getContent();
+        preg_match_all('/^(http\S+)$/m', $lista, $m);
+        $this->assertGreaterThanOrEqual(10, count($m[1]));
+        $seg = $this->actingAs($this->admin)->get($m[1][2])->assertOk()->assertHeader('Content-Type', 'video/mp2t');
+        $this->assertSame("\x47", substr((string) $seg->getFile()->getContent(), 0, 1));
+        $this->actingAs($this->admin)->get(route('driver.archivo', ['item' => $id, 'accion' => 'hls', 'n' => '99999']))->assertNotFound();
+
+        // Un pedido «desde aquí hasta el final» se responde por partes (máximo 8 MB).
+        $r = $this->actingAs($this->admin)->get(route('driver.archivo', ['item' => $id, 'accion' => 'medio']), ['Range' => 'bytes=100-']);
+        $r->assertStatus(206);
+        $this->assertStringStartsWith('bytes 100-', $r->headers->get('Content-Range'));
+        $this->assertLessThanOrEqual(\App\Services\ChatCifrado::PARTE_MEDIO, (int) $r->headers->get('Content-Length'));
+    }
 }

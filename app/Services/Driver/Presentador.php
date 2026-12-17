@@ -41,6 +41,7 @@ class Presentador
                 'previa' => !empty($m['previa']) ? $url($i, 'previa', ['v' => $i->version_id]) : null,
                 'ver' => $url($i, 'ver', ['v' => $i->version_id]),
                 'medio' => !empty($m['reproducir']) ? $url($i, 'medio', ['v' => $i->version_id]) : null,
+                'hls' => !empty($m['hls']) && !empty($m['reproducir']) ? $url($i, 'hls', ['v' => $i->version_id, 'n' => 'lista']) : null,
                 'sprite' => !empty($m['sprite']) ? ['url' => $url($i, 'sprite', ['v' => $i->version_id])] + $m['sprite'] : null,
                 'pagina' => in_array($i->clase, ['pdf', 'office'], true) ? $url($i, 'pagina', ['v' => $i->version_id, 'n' => '__N__', 'ancho' => '__A__']) : null,
                 'texto' => in_array($i->clase, ['texto'], true) || $i->ext === 'csv' ? $url($i, 'texto', []) : null,

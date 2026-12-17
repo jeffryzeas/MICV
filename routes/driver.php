@@ -41,5 +41,5 @@ Route::prefix('driver')->name('driver.')->middleware(AccesoDriver::class)->group
     });
     Route::post('zip', [C::class, 'zip'])->name('zip')->middleware('throttle:30,1,micv-driver-zip-');
     Route::get('archivo/{item}/{accion}', [C::class, 'archivo'])->name('archivo')
-        ->whereIn('accion', ['descargar', 'ver', 'medio', 'mini', 'previa', 'sprite', 'pagina', 'texto']);
+        ->whereIn('accion', ['descargar', 'ver', 'medio', 'hls', 'mini', 'previa', 'sprite', 'pagina', 'texto']);
 });

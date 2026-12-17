@@ -61,6 +61,22 @@ class Entrega
         return $r;
     }
 
+    /** Lista HLS («lista») o un pedacito (0, 1, 2…) del video partido. $url(n) arma la dirección de cada pedacito. */
+    public function pedacito(Item $i, string $cual, callable $url): \Symfony\Component\HttpFoundation\Response
+    {
+        abort_unless((int) $i->meta('hls') > 0, 404, 'Este video no está partido en pedacitos.');
+        $dir = $this->almacen->dirVistas($i).'/hls';
+        if ($cual === 'lista') {
+            $segs = \App\Services\VideoHls::leer($dir.'/index.m3u8');
+
+            return response(\App\Services\VideoHls::lista(array_column($segs, 0), $url), 200, \App\Services\VideoHls::cabeceras(true));
+        }
+        abort_unless(preg_match('/^\d{1,5}$/D', $cual) && is_file($ruta = $dir.'/s'.str_pad($cual, 5, '0', STR_PAD_LEFT).'.ts'), 404);
+        $r = new BinaryFileResponse($ruta, 200, \App\Services\VideoHls::cabeceras(false));
+
+        return $r;
+    }
+
     /** Video o audio listo para reproducir (original o convertido). */
     public function medio(Item $i): BinaryFileResponse
     {

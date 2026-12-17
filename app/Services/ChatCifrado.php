@@ -21,6 +21,9 @@ class ChatCifrado
 {
     private const BLOQUE = 1024 * 1024; // múltiplo de 16
 
+    /** Máximo por respuesta parcial de video o audio. */
+    public const PARTE_MEDIO = 8 * 1024 * 1024;
+
     /** Cifra $origen en $destino (rutas absolutas). Devuelve la llave serializada para guardar en la BD. */
     public static function cifrar(string $origen, string $destino): string
     {
@@ -163,6 +166,11 @@ class ChatCifrado
             }
             if ($inicio > $fin || $inicio >= $tamano) {
                 return new StreamedResponse(fn () => null, 416, ['Content-Range' => 'bytes */'.$tamano]);
+            }
+            // Los reproductores piden «desde aquí hasta el final»: se entrega por partes de 8 MB
+            // (el navegador pide la siguiente sola). Así un video largo no queda en un pedido eterno que el servidor corta.
+            if (str_starts_with($mime, 'video/') || str_starts_with($mime, 'audio/')) {
+                $fin = min($fin, $inicio + self::PARTE_MEDIO - 1);
             }
             $estado = 206;
         } elseif ($tamano <= 50 * 1024 * 1024 && !self::integro($ruta, $llave)) {

@@ -15,7 +15,7 @@ class ChatLimpieza
         // Temporales vencidos: se borran por completo (mensaje, archivos y reacciones).
         JzMensaje::whereNotNull('expira_en')->where('expira_en', '<=', now())->orderBy('id')->chunkById(200, function ($ms) use (&$r) {
             foreach ($ms as $m) {
-                ChatAdjunto::borrar($m->archivo, $m->miniatura);
+                ChatAdjunto::borrar(...ChatAdjunto::archivosDe($m->archivo, $m->miniatura, $m->meta));
                 JzMensaje::where('respuesta_id', $m->id)->update(['respuesta_id' => null]);
                 DB::table('jz_mensajes_ocultos')->where('mensaje_id', $m->id)->delete();
                 $m->reacciones()->delete();
@@ -28,8 +28,8 @@ class ChatLimpieza
             ->where('abierto_en', '<', now()->subSeconds(ChatController::UNA_VEZ_SEGUNDOS))
             ->orderBy('id')->chunkById(200, function ($ms) use (&$r) {
                 foreach ($ms as $m) {
-                    ChatAdjunto::borrar($m->archivo, $m->miniatura);
-                    $m->update(['archivo' => null, 'miniatura' => null, 'llave' => null, 'meta' => array_diff_key($m->meta ?? [], ['llave_mini' => 1])]);
+                    ChatAdjunto::borrar(...ChatAdjunto::archivosDe($m->archivo, $m->miniatura, $m->meta));
+                    $m->update(['archivo' => null, 'miniatura' => null, 'llave' => null, 'meta' => array_diff_key($m->meta ?? [], ['llave_mini' => 1, 'hls' => 1])]);
                     $r['una_vez']++;
                 }
             });

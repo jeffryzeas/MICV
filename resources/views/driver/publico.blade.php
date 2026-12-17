@@ -51,6 +51,7 @@
 
 @include('driver._iconos')
 <script src="{{ asset('js/driver/comun.js') }}?v={{ filemtime(public_path('js/driver/comun.js')) }}"></script>
+<script src="{{ asset('js/hls-video.js') }}?v={{ filemtime(public_path('js/hls-video.js')) }}" data-hls="{{ asset('vendor/hls.min.js') }}?v=1.7.4"></script>
 <script src="{{ asset('js/driver/reproductor.js') }}?v={{ filemtime(public_path('js/driver/reproductor.js')) }}"></script>
 <script src="{{ asset('js/driver/visor.js') }}?v={{ filemtime(public_path('js/driver/visor.js')) }}"></script>
 <script src="{{ asset('js/driver/publico.js') }}?v={{ filemtime(public_path('js/driver/publico.js')) }}"></script>

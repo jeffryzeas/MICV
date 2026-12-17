@@ -319,7 +319,7 @@ class ChatController extends Controller
             'una_vez' => (bool) $m->una_vez,
             'abierto' => (bool) $m->abierto_en,
             'escuchado' => (bool) $m->escuchado_en,
-            'meta' => $vacio ? [] : array_intersect_key($meta, array_flip(['duracion', 'ancho', 'alto', 'ondas', 'procesando', 'error_video'])),
+            'meta' => $vacio ? [] : array_intersect_key($meta, array_flip(['duracion', 'ancho', 'alto', 'ondas', 'procesando', 'error_video', 'hls_pendiente'])),
             'reacciones' => [],
             'respuesta' => null,
             'driver' => null,
@@ -331,6 +331,8 @@ class ChatController extends Controller
             $d['archivo'] = route('chat.archivo', $m);
             $d['descarga'] = route('chat.archivo', [$m, 'descargar' => 1]);
             $d['miniatura'] = $m->miniatura ? route('chat.archivo', [$m, 'mini' => 1]) : null;
+            // Video largo partido en pedacitos (HLS): se reproduce por partes, como en Netflix.
+            $d['hls'] = !empty($meta['hls']['seg']) ? route('chat.archivo', [$m, 'hls' => 'lista']) : null;
         }
         if ($m->una_vez) {
             // Ni miniatura ni enlace: se pide con «abrir» y solo lo puede abrir quien lo recibió, una vez.
@@ -456,7 +458,7 @@ class ChatController extends Controller
     /** Borra contenido y archivos de un mensaje dejando la marca «Se eliminó este mensaje». */
     private function vaciar(JzMensaje $m): void
     {
-        $files = array_filter([$m->archivo, $m->miniatura]);
+        $files = ChatAdjunto::archivosDe($m->archivo, $m->miniatura, $m->meta);
         $m->reacciones()->delete();
         $m->update([
             'texto' => null, 'archivo' => null, 'miniatura' => null, 'nombre' => null, 'mime' => null, 'bytes' => 0,
@@ -659,7 +661,7 @@ class ChatController extends Controller
             }
             throw $e;
         }
-        if (!empty($msg->meta['procesando'])) {
+        if (!empty($msg->meta['procesando']) || !empty($msg->meta['hls_pendiente'])) {
             ChatAdjunto::despacharConversion($msg->id);
         }
         Cache::forget('jz-estado-'.$chat->id.'-'.$u->id);
@@ -750,6 +752,9 @@ class ChatController extends Controller
                 }
                 $archivo = ChatAdjunto::copiar($m->archivo);
                 $mini = ChatAdjunto::copiar($m->miniatura);
+                if (!empty($meta['hls']['archivo'])) {
+                    $meta['hls']['archivo'] = ChatAdjunto::copiar($meta['hls']['archivo']);
+                }
                 $creados[] = JzMensaje::create([
                     'chat_id' => $c->id, 'user_id' => $u->id, 'clave' => (string) Str::uuid(),
                     'texto' => $m->texto, 'tipo' => $m->tipo === 'voz' ? 'audio' : $m->tipo, 'reenviado' => true,
@@ -834,6 +839,28 @@ class ChatController extends Controller
         return true;
     }
 
+    /** Lista HLS («lista») o un pedacito (0, 1, 2…) de un video largo: cada pedido descifra solo su parte. */
+    private function pedacito(JzMensaje $m, string $cual)
+    {
+        $h = $m->meta['hls'] ?? null;
+        abort_if($m->una_vez || !$h || empty($h['seg']) || !Storage::disk('local')->exists($h['archivo'] ?? ''), 404);
+        if ($cual === 'lista') {
+            $lista = \App\Services\VideoHls::lista(array_column($h['seg'], 0), fn (int $n) => route('chat.archivo', [$m, 'hls' => $n]));
+
+            return response($lista, 200, \App\Services\VideoHls::cabeceras(true));
+        }
+        abort_unless(ctype_digit($cual) && isset($h['seg'][(int) $cual]), 404);
+        [, $inicio, $largo] = $h['seg'][(int) $cual];
+        $llave = \Illuminate\Support\Facades\Crypt::decryptString($h['llave']);
+        $ruta = ChatAdjunto::ruta($h['archivo']);
+
+        return new \Symfony\Component\HttpFoundation\StreamedResponse(function () use ($ruta, $llave, $inicio, $largo) {
+            ChatCifrado::descifrarRango($ruta, $llave, (int) $inicio, (int) $inicio + (int) $largo - 1, function ($d) {
+                echo $d;
+            });
+        }, 200, \App\Services\VideoHls::cabeceras(false) + ['Content-Length' => (string) $largo]);
+    }
+
     public function archivo(Request $r, JzMensaje $mensaje)
     {
         $this->autorizar($r, $mensaje->chat);
@@ -844,6 +871,9 @@ class ChatController extends Controller
             404,
         );
         abort_unless($mensaje->archivo && Storage::disk('local')->exists($mensaje->archivo), 404);
+        if ($r->filled('hls')) {
+            return $this->pedacito($mensaje, (string) $r->query('hls'));
+        }
         $mini = $r->boolean('mini') && $mensaje->miniatura;
         if ($mensaje->una_vez) {
             abort_if($mini || $r->boolean('descargar'), 403);

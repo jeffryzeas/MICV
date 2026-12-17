@@ -103,7 +103,7 @@ Route::prefix('d/{token}')->name('driver.publico')->where(['token' => '[A-Za-z0-
     Route::get('lista', [\App\Http\Controllers\DriverPublicoController::class, 'listar'])->name('.lista');
     Route::get('zip', [\App\Http\Controllers\DriverPublicoController::class, 'zip'])->name('.zip');
     Route::get('a/{item}/{accion}', [\App\Http\Controllers\DriverPublicoController::class, 'archivo'])->name('.archivo')
-        ->whereIn('accion', ['descargar', 'ver', 'medio', 'mini', 'previa', 'sprite', 'pagina', 'texto']);
+        ->whereIn('accion', ['descargar', 'ver', 'medio', 'hls', 'mini', 'previa', 'sprite', 'pagina', 'texto']);
 });
 Route::get('solicitud-cv/recibida', [\App\Http\Controllers\CvSolicitudController::class, 'listo'])->name('cv-enlace.listo');
 Route::prefix('solicitud-cv/{token}')->name('cv-enlace.')->group(function () {
