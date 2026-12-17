@@ -82,16 +82,6 @@
                     <button class="btn btn-sec">Guardar</button>
                 </form>
 
-                @php $codigoListo = \App\Models\WhatsApp\Plantilla::delSistema('codigo'); @endphp
-                <form method="POST" action="{{ route('whatsapp.conexion.acceso') }}" class="mt-5 flex flex-wrap items-center gap-3 border-t border-gray-100 pt-4">@csrf
-                    <input type="hidden" name="activo" value="{{ $cuenta->login_whatsapp ? 0 : 1 }}">
-                    <div class="min-w-0 flex-1 text-sm">
-                        <p class="font-semibold text-gray-700">Entrar al sistema con un código por WhatsApp</p>
-                        <small class="text-gray-500">@if(!$codigoListo)Primero cree la plantilla «Código de acceso» en <a href="{{ route('whatsapp.plantillas') }}" class="underline">Plantillas del sistema</a>. @endif Cada usuario verifica su número en Mi perfil.</small>
-                    </div>
-                    <span class="wab-badge {{ $cuenta->login_whatsapp && $codigoListo ? 'ok' : '' }}">{{ $cuenta->login_whatsapp ? ($codigoListo ? 'Activo' : 'Esperando la plantilla') : 'Apagado' }}</span>
-                    <button class="btn btn-sec !py-1.5 text-sm">{{ $cuenta->login_whatsapp ? 'Apagar' : 'Activar' }}</button>
-                </form>
             </x-ui.panel>
         </div>
 
