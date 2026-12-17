@@ -25,12 +25,6 @@
         </button>
         @include('partials.recaptcha', ['accion' => 'login'])
     </form>
-    @if(\App\Services\WhatsApp\Acceso::disponible())
-        <div class="relative my-4 text-center text-xs uppercase text-gray-400"><span class="relative z-10 bg-white px-2">o</span><span class="absolute inset-x-0 top-1/2 h-px bg-gray-100"></span></div>
-        <a href="{{ route('login.whatsapp') }}" class="w-full inline-flex items-center justify-center gap-2 rounded-lg border-2 border-emerald-500 py-2.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-50">
-            <x-icono name="message-circle" class="size-4" /> Entrar con un código por WhatsApp
-        </a>
-    @endif
     @if(\App\Models\Configuracion::actualSegura()?->registro_abierto)
         <div class="mt-6 pt-5 border-t border-gray-100 text-center">
             <p class="text-sm text-gray-500">¿Quiere hacer su propio currículum?</p>

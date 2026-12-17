@@ -103,10 +103,8 @@ Artisan::command('whatsapp:estado', function () {
     $this->line('WhatsApp vinculado ......................... '.$ok($c->conectada()).($c->numero ? ' ('.$c->numero.')' : ''));
     $this->line('Plantilla «Código de acceso» ............... '.($codigo ? $codigo->estado : 'NO CREADA'));
     $this->line('Plantilla «Documento listo» ................ '.($aviso ? $aviso->estado : 'NO CREADA'));
-    $this->line('Entrar con código (opción en Conexión) ..... '.$ok((bool) $c->login_whatsapp));
     $this->newLine();
     $this->line('Registro: opción WhatsApp .................. '.$ok(\App\Services\WhatsApp\Acceso::puedeEnviarCodigos()));
-    $this->line('Login: «Entrar con un código por WhatsApp» . '.$ok(\App\Services\WhatsApp\Acceso::disponible()));
     $this->line('CV/tarjeta con «¿Desea recibirlo?» ......... '.$ok((bool) \App\Models\WhatsApp\Plantilla::delSistema('aviso')));
     if (!$codigo || !$aviso) {
         $this->warn('Cree las que faltan en WhatsApp → Plantillas → Plantillas del sistema.');

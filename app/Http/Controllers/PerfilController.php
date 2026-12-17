@@ -14,66 +14,9 @@ class PerfilController extends Controller
 {
     public function editar(Request $request)
     {
-        $pendiente = $request->session()->get("perfil_wa");
-
-        return view("perfil", [
-            "user" => $request->user(),
-            "waDisponible" => \App\Services\WhatsApp\Acceso::disponible(),
-            "waPendiente" => $pendiente ? \App\Services\WhatsApp\Acceso::bonito($pendiente) : null,
-            "waPaises" => \App\Support\Pais::telefonos(),
-        ]);
+        return view("perfil", ["user" => $request->user()]);
     }
 
-    /** Verificar el número de WhatsApp para poder entrar con un código. Paso 1: enviar el código. */
-    public function whatsappEnviar(Request $request, \App\Services\WhatsApp\Acceso $acceso)
-    {
-        abort_unless(\App\Services\WhatsApp\Acceso::disponible(), 404);
-        $d = $request->validate(["codigo_pais" => "required|string|max:5", "numero" => "required|string|max:25"], [], ["numero" => "número de WhatsApp"]);
-        $wa = \App\Services\WhatsApp\Mensajeria::waId(str_starts_with(trim($d["numero"]), "+") ? "" : $d["codigo_pais"], $d["numero"]);
-        if (!$wa) {
-            return back()->withErrors(["wa_numero" => "Escriba un número válido."])->withInput();
-        }
-        $otro = \App\Models\User::where("whatsapp_hash", \App\Services\WhatsApp\Acceso::huella($wa))->where("id", "!=", $request->user()->id)->exists();
-        if ($otro) {
-            return back()->withErrors(["wa_numero" => "Ese número ya está verificado en otra cuenta."])->withInput();
-        }
-        try {
-            $acceso->enviarCodigo($request->user(), $wa, "wa_verificar");
-        } catch (\RuntimeException $e) {
-            return back()->withErrors(["wa_numero" => $e->getMessage()])->withInput();
-        }
-        $request->session()->put("perfil_wa", $wa);
-
-        return back()->with("mensaje", "Le enviamos un código por WhatsApp. Escríbalo para terminar.");
-    }
-
-    /** Paso 2: comprobar el código y guardar el número. */
-    public function whatsappVerificar(Request $request)
-    {
-        $d = $request->validate(["codigo" => "required|string|max:10"]);
-        $wa = $request->session()->get("perfil_wa");
-        if (!$wa) {
-            return back()->withErrors(["wa_codigo" => "Primero pida el código."]);
-        }
-        $u = $request->user();
-        if ($error = \App\Services\WhatsApp\Acceso::comprobar($u, $d["codigo"], "wa_verificar")) {
-            return back()->withErrors(["wa_codigo" => $error]);
-        }
-        $u->forceFill(["whatsapp_telefono" => $wa, "whatsapp_hash" => \App\Services\WhatsApp\Acceso::huella($wa), "whatsapp_verificado_en" => now()])->save();
-        $request->session()->forget("perfil_wa");
-        Actividad::registrar("whatsapp_verificado", \App\Services\WhatsApp\Acceso::bonito($wa));
-
-        return back()->with("mensaje", "Listo: ya puede entrar con un código por WhatsApp.");
-    }
-
-    public function whatsappQuitar(Request $request)
-    {
-        $request->user()->forceFill(["whatsapp_telefono" => null, "whatsapp_hash" => null, "whatsapp_verificado_en" => null])->save();
-        $request->session()->forget("perfil_wa");
-        Actividad::registrar("whatsapp_quitado");
-
-        return back()->with("mensaje", "Se quitó el número de WhatsApp de su cuenta.");
-    }
 
     public function actualizar(Request $request)
     {

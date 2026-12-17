@@ -17,7 +17,6 @@ use App\Services\WhatsApp\Acceso;
 use App\Services\WhatsApp\Mensajeria;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as Peticion;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -191,67 +190,17 @@ class WhatsAppCrmTest extends TestCase
         $this->assertSame([1 => 'primer_nombre', 2 => 'negocio', 3 => 'libre'], $p->variables);
     }
 
-    // ───────────── Entrar con un código por WhatsApp
+    // ───────────── WhatsApp no es un medio para iniciar sesión (solo verifica al crear la cuenta)
 
-    private function plantillaCodigo(): void
+    public function test_no_hay_entrada_con_codigo_por_whatsapp(): void
     {
+        $this->conectar();
         Plantilla::create(['nombre' => Plantilla::SISTEMA['codigo'], 'idioma' => 'es', 'categoria' => 'AUTHENTICATION', 'estado' => 'APPROVED', 'cuerpo' => '*{{1}}* es su código de verificación.']);
-    }
-
-    private function codigoEnviado(): string
-    {
-        return end($this->enviados)['template']['components'][0]['parameters'][0]['text'];
-    }
-
-    public function test_verificar_el_numero_en_el_perfil_y_entrar_con_el_codigo(): void
-    {
-        $this->conectar();
-        $this->plantillaCodigo();
-        $this->fakeMeta();
-        $u = $this->usuario('admin');
-
-        // 1) Verificar el número desde Mi perfil.
-        $this->actingAs($u)->get(route('perfil.edit'))->assertOk()->assertSee('Entrar con WhatsApp');
-        $this->actingAs($u)->post(route('perfil.whatsapp.enviar'), ['codigo_pais' => '+506', 'numero' => '8888 1234'])->assertSessionHas('mensaje');
-        $m = end($this->enviados);
-        $this->assertSame(['50688881234', 'micv_codigo_acceso'], [$m['to'], $m['template']['name']]);
-        $this->assertSame(['url', '0'], [$m['template']['components'][1]['sub_type'], $m['template']['components'][1]['index']]);
-        $this->assertSame($this->codigoEnviado(), $m['template']['components'][1]['parameters'][0]['text']);
-        $this->actingAs($u)->post(route('perfil.whatsapp.verificar'), ['codigo' => '000000'])->assertSessionHasErrors('wa_codigo');
-        $this->actingAs($u)->post(route('perfil.whatsapp.verificar'), ['codigo' => $this->codigoEnviado()])->assertSessionHas('mensaje');
-        $u->refresh();
-        $this->assertSame('50688881234', $u->whatsapp_telefono);
-        $this->assertNotNull($u->whatsapp_verificado_en);
-        $this->assertNotSame('50688881234', DB::table('users')->where('id', $u->id)->value('whatsapp_telefono')); // cifrado
-        auth()->logout();
-        $this->flushSession();
-
-        // 2) Entrar sin contraseña.
-        $this->get(route('login'))->assertSee('Entrar con un código por WhatsApp');
-        $this->get(route('login.whatsapp'))->assertOk();
-        $anti = ['_t' => Crypt::encryptString((string) (time() - 3))];
-        $this->travel(2)->minutes();
-        $this->post(route('login.whatsapp.enviar'), ['codigo_pais' => '+506', 'numero' => '8888-1234'] + $anti)->assertRedirect(route('login.whatsapp.codigo'));
-        $this->get(route('login.whatsapp.codigo'))->assertOk()->assertSee('+506 8888 1234');
-        $this->post(route('login.whatsapp.entrar'), ['codigo' => '111111'])->assertSessionHasErrors('codigo');
-        $this->assertGuest();
-        $this->post(route('login.whatsapp.entrar'), ['codigo' => $this->codigoEnviado()])->assertRedirect();
-        $this->assertAuthenticatedAs($u);
-    }
-
-    public function test_numero_desconocido_no_revela_nada_ni_envia(): void
-    {
-        $this->conectar();
-        $this->plantillaCodigo();
-        $this->fakeMeta();
-        $this->post(route('login.whatsapp.enviar'), ['codigo_pais' => '+506', 'numero' => '8000 0000', '_t' => Crypt::encryptString((string) (time() - 3))])
-            ->assertRedirect(route('login.whatsapp.codigo'))->assertSessionHas('mensaje');
-        $this->assertSame([], $this->enviados);
-        // Apagado desde Conexión: la opción desaparece.
-        Cuenta::actual()->update(['login_whatsapp' => false]);
-        $this->assertFalse(Acceso::disponible());
-        $this->get(route('login.whatsapp'))->assertNotFound();
-        $this->get(route('login'))->assertDontSee('Entrar con un código por WhatsApp');
+        $this->get(route('login'))->assertOk()->assertDontSee('Entrar con un código por WhatsApp');
+        $this->get('/login/whatsapp')->assertNotFound();
+        $this->actingAs($this->admin)->get(route('perfil.edit'))->assertOk()->assertDontSee('Entrar con WhatsApp');
+        $this->actingAs($this->admin)->get(route('whatsapp.conexion'))->assertOk()->assertDontSee('Entrar al sistema con un código por WhatsApp');
+        $this->assertTrue(Acceso::puedeEnviarCodigos()); // sigue sirviendo para verificar registros
     }
 
     // ───────────── CRM

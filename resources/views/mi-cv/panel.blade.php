@@ -5,7 +5,7 @@
     $radio = 34; $circ = 2 * M_PI * $radio; $dash = $circ * $avance / 100;
 @endphp
 <x-layout titulo="Mi panel" activo="mi-panel">
-@if(auth()->user()->telefonoSinCorreo())<p class="border border-amber-200 bg-amber-50 text-amber-800 rounded-lg p-4 text-sm mb-5">Su número de {{ auth()->user()->medioVerificado() }} está verificado. Para usar el correo y recuperar la contraseña por email, <a class="underline" href="{{ route('verificar.mostrar') }}">verifique también su correo</a>. Puede iniciar sesión con su usuario o el número de {{ auth()->user()->medioVerificado() }}@if(auth()->user()->whatsapp_verificado_en), o con un código por WhatsApp @endif.</p>@endif
+@if(auth()->user()->telefonoSinCorreo())<p class="border border-amber-200 bg-amber-50 text-amber-800 rounded-lg p-4 text-sm mb-5">Su número de {{ auth()->user()->medioVerificado() }} está verificado. Para usar el correo y recuperar la contraseña por email, <a class="underline" href="{{ route('verificar.mostrar') }}">verifique también su correo</a>. Puede iniciar sesión con su usuario o el número de {{ auth()->user()->medioVerificado() }}.</p>@endif
 
     {{-- Bienvenida + avance --}}
     <section class="relative overflow-hidden rounded-2xl shadow mb-5 text-white" style="background: linear-gradient(135deg, rgb(var(--jz-azul-800)) 0%, #06264a 100%);">

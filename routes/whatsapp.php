@@ -48,6 +48,5 @@ Route::prefix('whatsapp')->name('whatsapp.')->middleware('rol:admin')->group(fun
     Route::post('conexion/sincronizar', [C::class, 'sincronizar'])->name('conexion.sincronizar');
     Route::post('conexion/probar', [C::class, 'probar'])->name('conexion.probar')->middleware('throttle:10,1');
     Route::post('conexion/limite', [C::class, 'limite'])->name('conexion.limite');
-    Route::post('conexion/acceso', [C::class, 'acceso'])->name('conexion.acceso');
     Route::post('conexion/desconectar', [C::class, 'desconectar'])->name('conexion.desconectar');
 });

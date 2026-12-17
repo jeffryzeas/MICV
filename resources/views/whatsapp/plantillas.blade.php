@@ -15,7 +15,7 @@
     @php
         $sistema = [
             'aviso' => ['Documento listo (CV y tarjeta)', 'file-check-2', 'Le pregunta al cliente «¿Desea recibirlo ahora?» con los botones Sí / No. Al tocar Sí, el sistema le envía el CV o la tarjeta solo.'],
-            'codigo' => ['Código de acceso', 'key-round', 'Manda el código de 6 dígitos con el botón «Copiar código» para entrar al sistema con WhatsApp y verificar números.'],
+            'codigo' => ['Código de acceso', 'key-round', 'Manda el código de 6 dígitos con el botón «Copiar código» para verificar el número de WhatsApp al crear la cuenta.'],
         ];
     @endphp
     <section class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
