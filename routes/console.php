@@ -112,3 +112,32 @@ Artisan::command('whatsapp:estado', function () {
         $this->warn('Alguna sigue en revisión o fue rechazada: toque «Traer de Meta» en Plantillas (o ejecute php artisan whatsapp:plantillas).');
     }
 })->purpose('Muestra qué funciones de WhatsApp están activas y por qué');
+
+// Videos ya subidos: los largos se parten en pedacitos (HLS) para verlos sin cortes.
+Artisan::command('video:pedacitos', function () {
+    $chat = 0;
+    \App\Models\JzMensaje::where('tipo', 'video')->whereNotNull('archivo')->whereNull('eliminado_en')->where('una_vez', false)->orderBy('id')
+        ->chunkById(200, function ($ms) use (&$chat) {
+            foreach ($ms as $m) {
+                $meta = $m->meta ?? [];
+                if (!empty($meta['hls']) || !empty($meta['procesando']) || (float) ($meta['duracion'] ?? 0) < \App\Services\VideoHls::DESDE) {
+                    continue;
+                }
+                $m->update(['meta' => $meta + ['hls_pendiente' => true]]);
+                \App\Services\ChatAdjunto::despacharConversion($m->id);
+                $chat++;
+            }
+        });
+    $driver = 0;
+    \App\Models\Driver\Item::where('clase', 'video')->where('vista_estado', 'lista')->whereNull('eliminado_en')->orderBy('id')
+        ->chunkById(200, function ($items) use (&$driver) {
+            foreach ($items as $i) {
+                if ($i->meta('hls') || (float) $i->meta('duracion') < \App\Services\VideoHls::DESDE) {
+                    continue;
+                }
+                \App\Jobs\ProcesarVistaDriver::dispatch($i->id);
+                $driver++;
+            }
+        });
+    $this->info("En cola: {$chat} video(s) del chat y {$driver} del Driver. Se procesan en el trabajador micv-driver.");
+})->purpose('Parte en pedacitos (HLS) los videos largos que ya estaban subidos');

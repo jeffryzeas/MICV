@@ -2290,6 +2290,7 @@
                 boton("wa-ib", ic("download"), () => descargar(m), "Descargar"),
                 boton("wa-ib", ic("x"), cerrarVisor, "Cerrar"),
             );
+            escena.querySelectorAll("video").forEach((x) => x._hls?.destruir());
             escena.replaceChildren();
             if (m.tipo === "video") {
                 const vid = el("video");
@@ -2298,7 +2299,9 @@
                 vid.playsInline = true;
                 vid.preload = "auto";
                 if (m.miniatura) vid.poster = m.miniatura;
-                vid.src = m.archivo;
+                // Video largo: por pedacitos (HLS), como Netflix; si no, el archivo completo.
+                if (m.hls && window.jzHlsVideo) vid._hls = window.jzHlsVideo(vid, m.hls, m.archivo, { autoplay: true });
+                else vid.src = m.archivo;
                 vid.onerror = () => escena.replaceChildren(el("p", "wa-visor-error", m.meta?.procesando ? "El video se está preparando para reproducirse. Intente en unos minutos o descárguelo." : "Este video no se puede reproducir en el navegador. Descárguelo para verlo."));
                 escena.append(vid);
             } else {
@@ -2357,6 +2360,7 @@
         if (!visor) return;
         visor.v.querySelectorAll("video").forEach((x) => {
             x.pause();
+            x._hls?.destruir();
             x.removeAttribute("src");
             x.load();
         });

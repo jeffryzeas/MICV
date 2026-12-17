@@ -219,7 +219,7 @@ class Vistas
             $meta['reproducir'] = 'original';
             $meta['tipo'] = $i->ext === 'webm' ? 'video/webm' : 'video/mp4';
 
-            return $meta;
+            return $this->pedacitos($i, $meta, $origen, $dir, \App\Services\VideoHls::copiable($v, $a));
         }
 
         // Conversión con avance visible en el reproductor.
@@ -249,6 +249,31 @@ class Vistas
         $meta['tipo'] = 'video/mp4';
         $meta['progreso'] = 100;
         $meta['convertido'] = $remux ? 'reempaquetado' : 'h264';
+
+        // El MP4 convertido ya está derecho y en H.264: partirlo es solo copiar.
+        return $this->pedacitos($i, $meta, $salida, $dir, $remux ? \App\Services\VideoHls::copiable($v, $a) : true);
+    }
+
+    /**
+     * Video largo: además se parte en pedacitos de ~6 s (HLS) para verlo sin cortes, como en Netflix.
+     * Si algo falla, el video se sigue viendo como antes (completo).
+     */
+    private function pedacitos(Item $i, array $meta, string $fuente, string $dir, bool $copiar): array
+    {
+        if (($meta['duracion'] ?? 0) < \App\Services\VideoHls::DESDE) {
+            return $meta;
+        }
+        $i->ponerMeta($meta);
+        $i->vista_estado = 'lista'; // mientras se parte, ya se puede ver completo
+        $i->save();
+        File::deleteDirectory($dir.'/hls');
+        try {
+            $segs = \App\Services\VideoHls::generar($fuente, $dir.'/hls', $copiar, (int) config('driver.tiempo_video'));
+            $meta['hls'] = count($segs);
+        } catch (\Throwable $e) {
+            File::deleteDirectory($dir.'/hls');
+            report($e);
+        }
 
         return $meta;
     }

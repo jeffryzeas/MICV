@@ -145,9 +145,11 @@ class DriverPublicoController extends Controller
             case 'ver':
                 abort_unless($e->descargar || in_array($i->clase, ['imagen', 'video', 'audio'], true), 403, 'Este archivo solo se puede ver en la vista previa.');
 
-                return $this->entrega->ver($i);
+                return in_array($i->clase, ['video', 'audio'], true) ? DriverController::rangoCorto($r, $this->entrega->ver($i)) : $this->entrega->ver($i);
             case 'medio':
-                return $this->entrega->medio($i);
+                return DriverController::rangoCorto($r, $this->entrega->medio($i));
+            case 'hls':
+                return $this->entrega->pedacito($i, (string) $r->query('n', 'lista'), fn (int $n) => route('driver.publico.archivo', ['token' => $token, 'item' => $i->uuid, 'accion' => 'hls', 'n' => $n, 'v' => $i->version_id]));
             case 'mini': case 'previa': case 'sprite':
                 return $this->entrega->derivado($i, $accion);
             case 'pagina':

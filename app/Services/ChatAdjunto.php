@@ -169,6 +169,9 @@ class ChatAdjunto
                     if (!$listo) {
                         $meta['procesando'] = true; // se convierte a MP4 H.264 en segundo plano
                     }
+                    if ($dur >= VideoHls::DESDE) {
+                        $meta['hls_pendiente'] = true; // video largo: también se parte en pedacitos (HLS)
+                    }
                 } else {
                     $mime = ['ogg' => 'audio/ogg', 'opus' => 'audio/ogg', 'm4a' => 'audio/mp4', 'mp3' => 'audio/mpeg', 'wav' => 'audio/wav', 'webm' => 'audio/webm', 'mp4' => 'audio/mp4', '3gp' => 'audio/mp4'][$ext] ?? 'audio/mpeg';
                     if ($voz) {
@@ -317,5 +320,43 @@ class ChatAdjunto
     public static function despacharConversion(int $mensajeId): void
     {
         ConvertirVideoChat::dispatch($mensajeId);
+    }
+
+    /** Todos los archivos en disco de un mensaje (original, miniatura y video por pedacitos). */
+    public static function archivosDe(?string $archivo, ?string $miniatura, ?array $meta): array
+    {
+        return array_values(array_filter([$archivo, $miniatura, $meta['hls']['archivo'] ?? null]));
+    }
+
+    /**
+     * Parte un video del chat en pedacitos (HLS). Los pedacitos se guardan juntos en un solo archivo cifrado;
+     * la lista dice dónde empieza y cuánto mide cada uno, así cada pedido descifra solo su parte.
+     *
+     * @return array{archivo: string, llave: string, seg: array} para meta['hls']
+     */
+    public static function partirVideo(string $mp4, string $tmp, bool $copiar, int $tiempo): array
+    {
+        $dir = $tmp.'/hls';
+        $segs = VideoHls::generar($mp4, $dir, $copiar, $tiempo);
+        $pack = $tmp.'/hls.pack';
+        $out = fopen($pack, 'wb');
+        $lista = [];
+        $pos = 0;
+        try {
+            foreach ($segs as [$dur, $nombre]) {
+                $in = fopen($dir.'/'.$nombre, 'rb');
+                $n = stream_copy_to_stream($in, $out);
+                fclose($in);
+                $lista[] = [$dur, $pos, $n];
+                $pos += $n;
+            }
+        } finally {
+            fclose($out);
+        }
+        File::ensureDirectoryExists(self::raiz().'/c', 0700);
+        $archivo = 'chat/c/'.Str::uuid();
+        $llave = ChatCifrado::cifrar($pack, self::ruta($archivo));
+
+        return ['archivo' => $archivo, 'llave' => \Illuminate\Support\Facades\Crypt::encryptString($llave), 'seg' => $lista];
     }
 }

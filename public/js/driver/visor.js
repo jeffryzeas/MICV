@@ -155,7 +155,7 @@
       if (it.medio) {
         const audio = it.clase === 'audio' || (it.meta && !it.meta.ancho && it.clase !== 'video');
         reproductor = window.Drv.Reproductor(esc_, {
-          src: it.medio, audio, poster: it.mini, sprite: it.sprite, titulo: it.nombre, duracion: it.meta && it.meta.duracion,
+          src: it.medio, hls: it.hls, audio, poster: it.mini, sprite: it.sprite, titulo: it.nombre, duracion: it.meta && it.meta.duracion,
           tituloAudio: it.meta && it.meta.titulo, artista: it.meta && it.meta.artista, recordar: it.id, descarga: it.descarga, autoplay: true,
         });
         reproductor.enfocar();

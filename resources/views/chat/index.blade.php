@@ -126,5 +126,6 @@ $iconos=['arrow-left','search','ellipsis-vertical','message-square-plus','x','pl
 <input id="jzc-camera" type="file" accept="image/*,video/*" capture="environment" hidden>
 <div class="wa-toast" id="jzc-toast" role="status" hidden></div>
 <template id="jzc-icons">@foreach($iconos as $ic)<span data-icon="{{ $ic }}"><x-icono :name="$ic" /></span>@endforeach</template>
+<script src="{{ asset('js/hls-video.js') }}?v={{ filemtime(public_path('js/hls-video.js')) }}" data-hls="{{ asset('vendor/hls.min.js') }}?v=1.7.4"></script>
 <script src="{{ asset('js/chat-jz.js') }}?v={{ filemtime(public_path('js/chat-jz.js')) }}" defer></script>
 </body></html>

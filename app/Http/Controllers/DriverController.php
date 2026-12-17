@@ -682,9 +682,11 @@ class DriverController extends Controller
                     abort(403, 'Este archivo solo se puede ver en la vista previa.');
                 }
 
-                return $this->entrega->ver($i);
+                return in_array($i->clase, ['video', 'audio'], true) ? $this->rangoCorto($r, $this->entrega->ver($i)) : $this->entrega->ver($i);
             case 'medio':
-                return $this->entrega->medio($i);
+                return $this->rangoCorto($r, $this->entrega->medio($i));
+            case 'hls':
+                return $this->entrega->pedacito($i, (string) $r->query('n', 'lista'), fn (int $n) => route('driver.archivo', ['item' => $i->uuid, 'accion' => 'hls', 'n' => $n, 'v' => $i->version_id]));
             case 'mini': case 'previa': case 'sprite':
                 return $this->entrega->derivado($i, $accion);
             case 'pagina':
@@ -693,6 +695,19 @@ class DriverController extends Controller
                 return response()->json($this->entrega->texto($i));
         }
         abort(404);
+    }
+
+    /**
+     * Los reproductores piden «desde aquí hasta el final»: se entrega por partes de 8 MB (el navegador pide la siguiente sola),
+     * así un video largo no queda en un pedido eterno que el servidor termina cortando.
+     */
+    public static function rangoCorto(Request $r, \Symfony\Component\HttpFoundation\BinaryFileResponse $res): \Symfony\Component\HttpFoundation\BinaryFileResponse
+    {
+        if (preg_match('/^bytes=(\d+)-$/D', (string) $r->headers->get('Range'), $m)) {
+            $r->headers->set('Range', 'bytes='.$m[1].'-'.((int) $m[1] + \App\Services\ChatCifrado::PARTE_MEDIO - 1));
+        }
+
+        return $res;
     }
 
     public function zip(Request $r)
