@@ -16,13 +16,14 @@ class PosConfig extends Model
         'cyber_id', 'pais', 'moneda', 'simbolo', 'decimales', 'locale', 'impuesto_nombre', 'impuesto_tasa', 'precios_con_impuesto',
         'nombre_comercial', 'razon_social', 'id_fiscal_tipo', 'id_fiscal', 'telefono', 'correo', 'direccion',
         'pie_tiquete', 'aviso_fiscal', 'ancho_tiquete', 'prefijo', 'siguiente_numero', 'metodos',
-        'prefijo_nota', 'siguiente_nota', 'siguiente_recibo', 'credito_activo', 'credito_limite',
+        'prefijo_nota', 'siguiente_nota', 'siguiente_recibo', 'credito_activo', 'credito_limite', 'usd_activo', 'tasa_usd', 'tasa_usd_en',
     ];
 
     protected function casts(): array
     {
         return ['decimales' => 'integer', 'impuesto_tasa' => 'decimal:2', 'precios_con_impuesto' => 'boolean', 'metodos' => 'array', 'siguiente_numero' => 'integer', 'ancho_tiquete' => 'integer',
-            'siguiente_nota' => 'integer', 'siguiente_recibo' => 'integer', 'credito_activo' => 'boolean', 'credito_limite' => 'decimal:2'];
+            'siguiente_nota' => 'integer', 'siguiente_recibo' => 'integer', 'credito_activo' => 'boolean', 'credito_limite' => 'decimal:2',
+            'usd_activo' => 'boolean', 'tasa_usd' => 'decimal:4', 'tasa_usd_en' => 'datetime'];
     }
 
     public function cyber(): BelongsTo
@@ -71,6 +72,33 @@ class PosConfig extends Model
         return ($monto < 0 ? '-' : '') . $this->simbolo . $txt;
     }
 
+    /** ¿Se cobra también en dólares? (siempre que la moneda local no sea el dólar). */
+    public function aceptaDolares(): bool
+    {
+        return $this->moneda !== 'USD' && $this->usd_activo !== false;
+    }
+
+    /** Tasa lista para cobrar (moneda local por 1 US$), o null si falta ponerla. */
+    public function tasaDolar(): ?float
+    {
+        return $this->aceptaDolares() && (float) $this->tasa_usd > 0 ? (float) $this->tasa_usd : null;
+    }
+
+    /** «US$12.50». */
+    public static function dolares($monto): string
+    {
+        return ($monto < 0 ? '-' : '').'US$'.number_format(abs((float) $monto), 2, '.', ',');
+    }
+
+    /** Tasa con el símbolo local y los decimales que hagan falta (₡505 o ₡36.62). */
+    public function tasaTxt(?float $tasa = null): string
+    {
+        $t = $tasa ?? (float) $this->tasa_usd;
+        $dec = abs($t - round($t)) < 0.00005 ? 0 : (abs($t * 100 - round($t * 100)) < 0.005 ? 2 : 4);
+
+        return $this->simbolo.number_format($t, $dec, '.', ',');
+    }
+
     public function metodosActivos(): array
     {
         return array_values(array_filter($this->metodos ?: PosPaises::metodos(), fn ($m) => !empty($m['activo'])));
@@ -80,6 +108,9 @@ class PosConfig extends Model
     {
         if ($clave === 'credito') {
             return 'Crédito';
+        }
+        if ($clave === 'dolares') {
+            return 'Dólares (US$)';
         }
         foreach ($this->metodos ?: PosPaises::metodos() as $m) {
             if ($m['clave'] === $clave) {
@@ -119,6 +150,7 @@ class PosConfig extends Model
             'tasa' => (float) $this->impuesto_tasa, 'impuesto' => $this->impuesto_nombre, 'incluido' => (bool) $this->precios_con_impuesto,
             'metodos' => $this->metodosActivos(), 'billetes' => PosPaises::denominaciones($this->moneda),
             'credito' => (bool) $this->credito_activo,
+            'usd' => $this->aceptaDolares() ? ['tasa' => $this->tasaDolar(), 'billetes' => PosPaises::denominaciones('USD')] : null,
         ];
     }
 }

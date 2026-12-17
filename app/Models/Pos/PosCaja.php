@@ -12,13 +12,13 @@ class PosCaja extends Model
 {
     protected $table = 'pos_cajas';
 
-    protected $fillable = ['cyber_id', 'user_id', 'abierta_en', 'monto_inicial', 'cerrada_en', 'cerrada_por', 'efectivo_esperado', 'efectivo_contado', 'diferencia', 'conteo', 'notas_cierre', 'estado'];
+    protected $fillable = ['cyber_id', 'user_id', 'abierta_en', 'monto_inicial', 'cerrada_en', 'cerrada_por', 'efectivo_esperado', 'efectivo_contado', 'diferencia', 'conteo', 'notas_cierre', 'estado', 'usd_esperado', 'usd_contado'];
 
     protected function casts(): array
     {
         return [
             'abierta_en' => 'datetime', 'cerrada_en' => 'datetime', 'monto_inicial' => 'decimal:2', 'efectivo_esperado' => 'decimal:2',
-            'efectivo_contado' => 'decimal:2', 'diferencia' => 'decimal:2', 'conteo' => 'array',
+            'efectivo_contado' => 'decimal:2', 'diferencia' => 'decimal:2', 'conteo' => 'array', 'usd_esperado' => 'decimal:2', 'usd_contado' => 'decimal:2',
         ];
     }
 
@@ -44,7 +44,9 @@ class PosCaja extends Model
         $retiros = (float) $this->movimientos()->where('tipo', 'retiro')->sum('monto');
         $abonos = (float) $this->movimientos()->where('tipo', 'abono')->sum('monto');
         $devoluciones = (float) $this->movimientos()->where('tipo', 'devolucion')->sum('monto');
+        // El cambio siempre sale en moneda local, aunque el cliente haya pagado en dólares.
         $efectivoVentas = ($porMetodo['efectivo'] ?? 0) - $cambio;
+        $usd = (float) PosVentaPago::whereIn('venta_id', $ids)->where('metodo', 'dolares')->sum('monto_moneda');
         return [
             'ventas' => $ids->count(),
             'total' => (float) (clone $ventas)->sum('total'),
@@ -56,6 +58,8 @@ class PosCaja extends Model
             'abonos' => $abonos,
             'devoluciones' => $devoluciones,
             'esperado' => round((float) $this->monto_inicial + $efectivoVentas + $ingresos + $abonos - $retiros - $devoluciones, 2),
+            'usd' => round($usd, 2),            // dólares recibidos en el turno (en el cajón)
+            'usd_local' => round((float) ($porMetodo['dolares'] ?? 0), 2), // lo mismo en moneda local
         ];
     }
 }

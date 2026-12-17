@@ -16,11 +16,15 @@
             <div><label class="{{ $lb }}">Fecha</label><input type="date" name="fecha" value="{{ old('fecha', today()->format('Y-m-d')) }}" max="{{ today()->format('Y-m-d') }}" class="{{ $in }}"></div>
         </div>
         <div class="bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5 p-5">
-            <div class="relative max-w-md">
+            <div class="flex max-w-lg gap-2">
+            <div class="relative flex-1">
                 <x-icono name="search" class="size-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input type="search" id="buscaProd" autocomplete="off" placeholder="Buscar producto o escanear código" class="{{ $in }} pl-9">
                 <div id="resProd" class="hidden absolute z-20 left-0 right-0 top-full mt-1 bg-white rounded-xl shadow-lg ring-1 ring-gray-200 max-h-64 overflow-y-auto"></div>
             </div>
+            <button type="button" class="btn btn-sec shrink-0" data-escanear="#buscaProd" data-escanear-enter title="Escanear con la cámara" aria-label="Escanear el código con la cámara"><x-icono name="camera" class="size-4"/></button>
+            </div>
+            @include('pos._escaner')
             <table class="w-full text-sm mt-4">
                 <thead><tr class="text-left text-xs uppercase text-gray-500 border-b"><th class="py-2">Producto</th><th class="py-2 w-28">Cantidad</th><th class="py-2 w-36">Costo unitario</th><th class="py-2 text-right w-32">Subtotal</th><th class="w-8"></th></tr></thead>
                 <tbody id="filas"><tr id="vacioFilas"><td colspan="5" class="py-8 text-center text-gray-400">Busque los productos que compró.</td></tr></tbody>

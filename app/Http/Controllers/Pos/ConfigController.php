@@ -28,6 +28,17 @@ class ConfigController extends PosBase
         return back()->with('mensaje', 'Configuración del punto de venta guardada.');
     }
 
+    /** Cambia solo el tipo de cambio del dólar (desde la caja). */
+    public function tasa(Request $request)
+    {
+        $cfg = $this->config($request);
+        $d = $request->validate(['tasa_usd' => ['required', 'numeric', 'min:0.0001', 'max:1000000']], [], ['tasa_usd' => 'tipo de cambio']);
+        $cfg->update(['tasa_usd' => round((float) $d['tasa_usd'], 4), 'tasa_usd_en' => now(), 'usd_activo' => true]);
+        Actividad::registrar('pos_tasa_usd', $cfg->tasaTxt());
+
+        return response()->json(['ok' => true, 'tasa' => (float) $cfg->tasa_usd, 'texto' => $cfg->tasaTxt()]);
+    }
+
     public function aplicar(Request $request, PosConfig $config): void
     {
         $d = $request->validate([
@@ -54,6 +65,7 @@ class ConfigController extends PosBase
             'metodos.*.nombre' => ['required', 'string', 'max:30'],
             'prefijo_nota' => ['nullable', 'string', 'max:10', 'regex:/^[A-Za-z0-9\-\/]*$/'],
             'credito_limite' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
+            'tasa_usd' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
         ], ['prefijo.regex' => 'El prefijo solo puede tener letras, números, guion o barra.', 'prefijo_nota.regex' => 'El prefijo solo puede tener letras, números, guion o barra.'], ['impuesto_tasa' => 'tasa', 'siguiente_numero' => 'siguiente número']);
 
         $metodos = [];
@@ -63,6 +75,11 @@ class ConfigController extends PosBase
         $d['metodos'] = $metodos;
         $d['precios_con_impuesto'] = $request->boolean('precios_con_impuesto');
         $d['credito_activo'] = $request->boolean('credito_activo');
+        $d['usd_activo'] = $request->has('usd_activo') ? $request->boolean('usd_activo') : ($config->usd_activo ?? true);
+        $d['tasa_usd'] = isset($d['tasa_usd']) && (float) $d['tasa_usd'] > 0 ? round((float) $d['tasa_usd'], 4) : null;
+        if ((float) $d['tasa_usd'] !== (float) $config->tasa_usd) {
+            $d['tasa_usd_en'] = $d['tasa_usd'] ? now() : null;
+        }
         $d['prefijo_nota'] = ($d['prefijo_nota'] ?? null) ?: 'NC-';
         $d['prefijo'] = $d['prefijo'] ?? '';
         $d['locale'] = ($d['locale'] ?? null) ?: (PosPaises::PAISES[$d['pais']][6] ?? 'es');

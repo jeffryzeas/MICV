@@ -790,6 +790,7 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
                         $P . "ConfigController",
                         "actualizar",
                     ])->name("config.actualizar");
+                    Route::post("configuracion/tasa-dolar", [$P . "ConfigController", "tasa"])->name("config.tasa")->middleware("throttle:30,1");
                 });
         });
 

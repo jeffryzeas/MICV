@@ -15,14 +15,14 @@ class PosVenta extends Model
 
     protected $fillable = ['clave_operacion', 
         'cyber_id', 'caja_id', 'user_id', 'cliente_id', 'cliente_nombre', 'consecutivo', 'numero', 'subtotal', 'descuento', 'impuesto',
-        'total', 'pagado', 'cambio', 'costo_total', 'devuelto', 'estado', 'anulada_por', 'anulada_en', 'motivo_anulacion', 'notas',
+        'total', 'pagado', 'cambio', 'costo_total', 'devuelto', 'estado', 'anulada_por', 'anulada_en', 'motivo_anulacion', 'notas', 'tasa_usd',
     ];
 
     protected function casts(): array
     {
         return [
             'subtotal' => 'decimal:2', 'descuento' => 'decimal:2', 'impuesto' => 'decimal:2', 'total' => 'decimal:2', 'pagado' => 'decimal:2',
-            'cambio' => 'decimal:2', 'costo_total' => 'decimal:2', 'devuelto' => 'decimal:2', 'anulada_en' => 'datetime',
+            'cambio' => 'decimal:2', 'costo_total' => 'decimal:2', 'devuelto' => 'decimal:2', 'anulada_en' => 'datetime', 'tasa_usd' => 'decimal:4',
         ];
     }
 

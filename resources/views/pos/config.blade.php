@@ -54,6 +54,18 @@
                     @endforeach
                 </div>
             </section>
+
+            @if($cfg->moneda !== 'USD')
+            <section class="{{ $card }}">
+                <h2 class="font-semibold text-azul-950 mb-1 flex items-center gap-2"><x-icono name="dollar-sign" class="size-[18px] text-emerald-600" /> Dólares (US$)</h2>
+                <p class="text-xs text-gray-500 mb-3">Moneda internacional: el cliente puede pagar en dólares. El cambio y el resto se dan siempre en {{ $cfg->moneda }}.</p>
+                <label class="flex items-start gap-2 text-sm mb-3"><input type="hidden" name="usd_activo" value="0"><input type="checkbox" name="usd_activo" value="1" class="casilla mt-0.5" @checked(old('usd_activo', $cfg->usd_activo ?? true))> Aceptar pagos en dólares</label>
+                <label class="block text-[11px] font-semibold uppercase text-azul-800 mb-1" for="tasaUsd">Tipo de cambio: {{ $cfg->simbolo }} por US$1 (compra)</label>
+                <input type="number" id="tasaUsd" name="tasa_usd" min="0" max="1000000" step="0.0001" value="{{ old('tasa_usd', $cfg->tasa_usd !== null ? rtrim(rtrim(number_format((float) $cfg->tasa_usd, 4, '.', ''), '0'), '.') : '') }}" placeholder="Ej.: 505" class="{{ $in }} max-w-xs">
+                @error('tasa_usd')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                @if($cfg->tasa_usd_en)<p class="mt-1 text-xs text-gray-400">Actualizada el {{ $cfg->tasa_usd_en->timezone('America/Costa_Rica')->format('d/m/Y h:i a') }}. También se cambia desde la caja.</p>@endif
+            </section>
+            @endif
         </div>
 
         <div class="space-y-5">

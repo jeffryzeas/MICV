@@ -1202,6 +1202,29 @@ html.pos-terminal #appMain{padding:12px!important}
  .wab-opcion small{@apply mt-1 block text-xs text-gray-500;}
 }
 @layer components{
+ /* Lector de códigos de barras con cámara */
+ .jz-escaner{@apply m-auto w-[min(560px,96vw)] overflow-hidden rounded-2xl bg-transparent p-0 backdrop:bg-black/70;}
+ .jz-escaner-caja{@apply flex flex-col bg-white;}
+ .jz-escaner-cab{@apply flex items-center gap-2 px-4 py-3;}
+ .jz-escaner-cab strong{@apply text-azul-950;}
+ .jz-escaner-cab [data-estado]{@apply min-w-0 flex-1 truncate text-xs text-gray-500;}
+ .jz-escaner-btn{@apply grid size-9 shrink-0 place-items-center rounded-full text-lg text-gray-500 hover:bg-gray-100;}
+ .jz-escaner-video{@apply relative aspect-[4/3] overflow-hidden bg-black;}
+ .jz-escaner-video video{@apply size-full object-cover;}
+ .jz-escaner-marco{@apply pointer-events-none absolute inset-0 grid place-items-center;}
+ .jz-escaner-marco span{@apply relative block h-1/3 w-4/5 rounded-xl border-4 border-emerald-400 shadow-[0_0_0_999px_rgba(0,0,0,.35)];}
+ .jz-escaner-marco span::after{content:"";@apply absolute left-[10%] right-[10%] top-1/2 h-0.5 bg-red-500/80;}
+ .jz-escaner-pie{@apply flex flex-wrap items-center gap-2 px-4 py-3;}
+ .jz-escaner-pie [data-ultimo]{@apply flex-1 font-mono text-sm font-semibold text-emerald-700;}
+ .jz-escaner-pie form{@apply flex gap-2;}
+ .jz-escaner-pie input{@apply w-44 rounded-lg border border-gray-300 px-3 py-1.5 text-sm;}
+ .jz-escaner-pie button{@apply rounded-lg bg-azul-800 px-3 py-1.5 text-sm font-semibold text-white;}
+ /* Chats de Telegram: mismo diseño que WhatsApp, con el azul de Telegram */
+ .wab.tg .wab-noleidos{@apply bg-sky-500;}
+ .wab.tg .wab-avatar{@apply bg-sky-100 text-sky-700;}
+ .wab.tg .wab-enviar{@apply bg-sky-500 hover:bg-sky-600;}
+ .wab.tg .wab-msg.yo{@apply bg-sky-50;}
+
  /* Bandeja CRM: filtros, etapas, etiquetas, panel del contacto, respuestas rápidas */
  .wab{@apply relative;}
  .wab.con-ficha{@apply xl:grid-cols-[340px_minmax(0,1fr)_330px];}

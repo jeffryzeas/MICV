@@ -21,7 +21,8 @@
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="sm:col-span-2"><label class="{{ $lb }}">Nombre *</label><input type="text" name="nombre" required maxlength="150" value="{{ old('nombre', $p->nombre) }}" autofocus class="{{ $in }}" placeholder="Ej: Tijera escolar Maped"></div>
-            <div><label class="{{ $lb }}">Código de barras</label><input type="text" name="codigo" maxlength="60" value="{{ old('codigo', $p->codigo) }}" class="{{ $in }} font-mono" placeholder="Escanéelo aquí"></div>
+            <div><label class="{{ $lb }}">Código de barras</label><div class="flex gap-2"><input type="text" id="codigoProd" name="codigo" maxlength="60" value="{{ old('codigo', $p->codigo) }}" class="{{ $in }} font-mono" placeholder="Escanéelo aquí con la pistola" autocomplete="off"><button type="button" class="btn btn-sec shrink-0" data-escanear="#codigoProd" title="Escanear con la cámara" aria-label="Escanear el código con la cámara"><x-icono name="camera" class="size-4"/></button></div></div>
+            @include('pos._escaner')
             <div><label class="{{ $lb }}">Precio de venta * ({{ $cfg->precios_con_impuesto ? 'con' : 'sin' }} {{ $cfg->impuesto_nombre }})</label><input type="number" name="precio" required min="0" step="any" value="{{ old('precio', $p->exists ? (float) $p->precio : '') }}" class="{{ $in }} text-right font-semibold"></div>
             <div><label class="{{ $lb }}">Costo (lo que le cuesta)</label><input type="number" name="costo" min="0" step="any" value="{{ old('costo', $p->exists ? (float) $p->costo : '') }}" class="{{ $in }} text-right"></div>
             <div><label class="{{ $lb }}">Ganancia</label><p id="ganancia" class="py-2.5 text-sm font-semibold text-gray-500">—</p></div>
