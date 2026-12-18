@@ -336,16 +336,20 @@ class DriverTest extends TestCase
         (new ProcesarVistaDriver($this->item($id)->id))->handle(app(\App\Services\Driver\Vistas::class));
         $i = $this->item($id);
         $this->assertSame('lista', $i->vista_estado);
-        $this->assertGreaterThanOrEqual(10, (int) $i->meta('hls'));
+        $this->assertSame(1, (int) $i->meta('hls')); // 160x120: una calidad
+        $this->assertSame([120], $i->meta('calidades'));
 
         $hls = $this->actingAs($this->admin)->getJson(route('driver.detalle', $id))->assertOk()->json('item.hls');
         $this->assertNotNull($hls);
-        $lista = $this->actingAs($this->admin)->get($hls)->assertOk()->assertHeader('Content-Type', 'application/vnd.apple.mpegurl')->getContent();
+        $master = $this->actingAs($this->admin)->get($hls)->assertOk()->assertHeader('Content-Type', 'application/vnd.apple.mpegurl')->getContent();
+        $this->assertStringContainsString('#EXT-X-STREAM-INF:', $master);
+        preg_match('/^(http\S+)$/m', $master, $l);
+        $lista = $this->actingAs($this->admin)->get($l[1])->assertOk()->getContent();
         preg_match_all('/^(http\S+)$/m', $lista, $m);
         $this->assertGreaterThanOrEqual(10, count($m[1]));
         $seg = $this->actingAs($this->admin)->get($m[1][2])->assertOk()->assertHeader('Content-Type', 'video/mp2t');
         $this->assertSame("\x47", substr((string) $seg->getFile()->getContent(), 0, 1));
-        $this->actingAs($this->admin)->get(route('driver.archivo', ['item' => $id, 'accion' => 'hls', 'n' => '99999']))->assertNotFound();
+        $this->actingAs($this->admin)->get(route('driver.archivo', ['item' => $id, 'accion' => 'hls', 'n' => '0-99999']))->assertNotFound();
 
         // Un pedido «desde aquí hasta el final» se responde por partes (máximo 8 MB).
         $r = $this->actingAs($this->admin)->get(route('driver.archivo', ['item' => $id, 'accion' => 'medio']), ['Range' => 'bytes=100-']);

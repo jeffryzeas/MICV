@@ -5,7 +5,6 @@ namespace App\Jobs;
 use App\Models\JzMensaje;
 use App\Services\ChatAdjunto;
 use App\Services\ChatCifrado;
-use App\Services\VideoHls;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -93,10 +92,7 @@ class ConvertirVideoChat implements ShouldQueue
     private function partir(JzMensaje $m, string $fuente, string $tmp): void
     {
         try {
-            $p = ChatAdjunto::probar($fuente);
-            $v = collect($p['streams'])->first(fn ($x) => ($x['codec_type'] ?? '') === 'video' && empty($x['disposition']['attached_pic']));
-            $a = collect($p['streams'])->firstWhere('codec_type', 'audio');
-            $hls = ChatAdjunto::partirVideo($fuente, $tmp, VideoHls::copiable($v, $a), $this->timeout - 60);
+            $hls = ChatAdjunto::partirVideo($fuente, $tmp, $this->timeout - 60);
         } catch (\Throwable $e) {
             $meta = $m->refresh()->meta;
             unset($meta['hls_pendiente']); // se sigue viendo como antes (MP4)

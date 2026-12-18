@@ -332,7 +332,7 @@ class ChatController extends Controller
             $d['descarga'] = route('chat.archivo', [$m, 'descargar' => 1]);
             $d['miniatura'] = $m->miniatura ? route('chat.archivo', [$m, 'mini' => 1]) : null;
             // Video largo partido en pedacitos (HLS): se reproduce por partes, como en Netflix.
-            $d['hls'] = !empty($meta['hls']['seg']) ? route('chat.archivo', [$m, 'hls' => 'lista']) : null;
+            $d['hls'] = !empty($meta['hls']['var']) || !empty($meta['hls']['seg']) ? route('chat.archivo', [$m, 'hls' => 'lista']) : null;
         }
         if ($m->una_vez) {
             // Ni miniatura ni enlace: se pide con «abrir» y solo lo puede abrir quien lo recibió, una vez.
@@ -839,18 +839,32 @@ class ChatController extends Controller
         return true;
     }
 
-    /** Lista HLS («lista») o un pedacito (0, 1, 2…) de un video largo: cada pedido descifra solo su parte. */
+    /**
+     * Video por pedacitos: «lista» (las calidades), «l1» (lista de la calidad 1) o «1-23» (pedacito 23 de la calidad 1).
+     * Cada pedido descifra solo su parte del archivo.
+     */
     private function pedacito(JzMensaje $m, string $cual)
     {
         $h = $m->meta['hls'] ?? null;
-        abort_if($m->una_vez || !$h || empty($h['seg']) || !Storage::disk('local')->exists($h['archivo'] ?? ''), 404);
+        abort_if($m->una_vez || !$h || !Storage::disk('local')->exists($h['archivo'] ?? ''), 404);
+        // Formato anterior (una sola calidad): se ve como una calidad más.
+        $vars = $h['var'] ?? (isset($h['seg']) ? [['ancho' => 0, 'alto' => 0, 'banda' => 2000000, 'codecs' => 'avc1.4d4028,mp4a.40.2', 'seg' => $h['seg']]] : []);
+        abort_unless($vars, 404);
+        $V = \App\Services\VideoHls::class;
         if ($cual === 'lista') {
-            $lista = \App\Services\VideoHls::lista(array_column($h['seg'], 0), fn (int $n) => route('chat.archivo', [$m, 'hls' => $n]));
-
-            return response($lista, 200, \App\Services\VideoHls::cabeceras(true));
+            return response($V::maestra($vars, fn (int $k) => route('chat.archivo', [$m, 'hls' => 'l'.$k])), 200, $V::cabeceras(true));
         }
-        abort_unless(ctype_digit($cual) && isset($h['seg'][(int) $cual]), 404);
-        [, $inicio, $largo] = $h['seg'][(int) $cual];
+        if (preg_match('/^l(\d{1,2})$/D', $cual, $x)) {
+            abort_unless(isset($vars[(int) $x[1]]), 404);
+            $k = (int) $x[1];
+
+            return response($V::lista(array_column($vars[$k]['seg'], 0), fn (int $n) => route('chat.archivo', [$m, 'hls' => $k.'-'.$n])), 200, $V::cabeceras(true));
+        }
+        if (ctype_digit($cual)) {
+            $cual = '0-'.$cual; // enlaces del formato anterior
+        }
+        abort_unless(preg_match('/^(\d{1,2})-(\d{1,6})$/D', $cual, $x) && isset($vars[(int) $x[1]]['seg'][(int) $x[2]]), 404);
+        [, $inicio, $largo] = $vars[(int) $x[1]]['seg'][(int) $x[2]];
         $llave = \Illuminate\Support\Facades\Crypt::decryptString($h['llave']);
         $ruta = ChatAdjunto::ruta($h['archivo']);
 
@@ -858,7 +872,7 @@ class ChatController extends Controller
             ChatCifrado::descifrarRango($ruta, $llave, (int) $inicio, (int) $inicio + (int) $largo - 1, function ($d) {
                 echo $d;
             });
-        }, 200, \App\Services\VideoHls::cabeceras(false) + ['Content-Length' => (string) $largo]);
+        }, 200, $V::cabeceras(false) + ['Content-Length' => (string) $largo]);
     }
 
     public function archivo(Request $r, JzMensaje $mensaje)

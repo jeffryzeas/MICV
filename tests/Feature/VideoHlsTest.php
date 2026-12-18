@@ -68,24 +68,34 @@ class VideoHlsTest extends TestCase
         return [$a, $b, JzChat::create(['uno_id' => $ids[0], 'dos_id' => $ids[1]])];
     }
 
-    public function test_partir_un_video_en_pedacitos_de_seis_segundos(): void
+    public function test_partir_en_varias_calidades_para_internet_lento(): void
     {
         $dir = sys_get_temp_dir().'/hls-dir-'.Str::random(6);
         $this->tmp[] = $dir;
-        $segs = VideoHls::generar($this->video(), $dir, true, 120);
-        $this->assertGreaterThanOrEqual(11, count($segs));
-        $this->assertEqualsWithDelta(70, array_sum(array_column($segs, 0)), 1.5);
-        $this->assertSame("\x47", file_get_contents($dir.'/'.$segs[0][1], false, null, 0, 1)); // MPEG-TS
-        $lista = VideoHls::lista(array_column($segs, 0), fn ($n) => '/p/'.$n);
-        $this->assertStringStartsWith("#EXTM3U\n", $lista);
+        $video = $this->video(30, ['-s', '960x540']);
+        $vars = VideoHls::generar($video, $dir, ChatAdjunto::probar($video), 300);
+        // 540p de origen: 240p, 360p y 480p (nunca más grande que el original).
+        $this->assertSame([240, 360, 480], array_map(fn ($v) => min($v['ancho'], $v['alto']), $vars));
+        $this->assertSame([426, 240], [$vars[0]['ancho'], $vars[0]['alto']]);
+        $this->assertLessThan($vars[2]['banda'], $vars[0]['banda']);
+        foreach ($vars as $k => $v) {
+            $this->assertGreaterThanOrEqual(5, count($v['seg']));
+            $this->assertEqualsWithDelta(30, array_sum(array_column($v['seg'], 0)), 1.5);
+            $this->assertSame("\x47", file_get_contents($dir.'/v'.$k.'/'.$v['seg'][0][1], false, null, 0, 1)); // MPEG-TS
+        }
+        $master = VideoHls::maestra($vars, fn ($k) => '/l/'.$k);
+        $this->assertStringStartsWith("#EXTM3U\n", $master);
+        $this->assertSame(3, substr_count($master, '#EXT-X-STREAM-INF:'));
+        $this->assertStringContainsString('RESOLUTION=426x240,CODECS="avc1.4d4028,mp4a.40.2"', $master);
+        $this->assertLessThan(strpos($master, '/l/2'), strpos($master, '/l/0')); // la más liviana primero
+        $lista = VideoHls::lista(array_column($vars[0]['seg'], 0), fn ($n) => '/p/'.$n);
         $this->assertStringContainsString("#EXT-X-PLAYLIST-TYPE:VOD", $lista);
-        $this->assertStringContainsString("\n/p/0\n", $lista);
         $this->assertStringEndsWith("#EXT-X-ENDLIST\n", $lista);
 
-        // Copiar solo si es H.264 4:2:0 sin girar; un video girado se recodifica.
-        $this->assertTrue(VideoHls::copiable(['codec_name' => 'h264', 'pix_fmt' => 'yuv420p'], ['codec_name' => 'aac']));
+        // Video vertical del celular: la calidad se mide por el lado corto.
+        $this->assertSame([240, 360, 480, 720], VideoHls::escalera(1080));
+        $this->assertSame([158], VideoHls::escalera(159));
         $this->assertFalse(VideoHls::copiable(['codec_name' => 'h264', 'pix_fmt' => 'yuv420p', 'side_data_list' => [['rotation' => -90]]], null));
-        $this->assertFalse(VideoHls::copiable(['codec_name' => 'hevc', 'pix_fmt' => 'yuv420p'], null));
     }
 
     public function test_video_largo_del_chat_se_ve_por_pedacitos_cifrados(): void
@@ -97,7 +107,8 @@ class VideoHlsTest extends TestCase
         // La cola en pruebas es inmediata: ya quedó partido.
         $this->assertArrayNotHasKey('hls_pendiente', $m->meta);
         $hls = $m->meta['hls'];
-        $this->assertGreaterThanOrEqual(11, count($hls['seg']));
+        $this->assertCount(1, $hls['var']); // 160x120: una sola calidad, del tamaño original
+        $this->assertGreaterThanOrEqual(11, count($hls['var'][0]['seg']));
         $this->assertTrue(Storage::disk('local')->exists($hls['archivo']));
         // En disco los pedacitos están cifrados (no empiezan con el byte de MPEG-TS) y la llave no queda a la vista.
         $this->assertNotSame("\x47", Storage::disk('local')->get($hls['archivo'])[0] ?? '');
@@ -106,13 +117,16 @@ class VideoHlsTest extends TestCase
         $url = collect($this->actingAs($admin)->getJson(route('chat.historial', $chat))->assertOk()->json('mensajes'))->firstWhere('id', $m->id)['hls'] ?? null;
         $this->assertSame(route('chat.archivo', [$m, 'hls' => 'lista']), $url);
 
-        $lista = $this->actingAs($admin)->get($url)->assertOk()->assertHeader('Content-Type', 'application/vnd.apple.mpegurl')->getContent();
-        $this->assertStringContainsString(route('chat.archivo', [$m, 'hls' => 0]), $lista);
-        $r = $this->actingAs($admin)->get(route('chat.archivo', [$m, 'hls' => 1]))->assertOk()->assertHeader('Content-Type', 'video/mp2t');
+        $master = $this->actingAs($admin)->get($url)->assertOk()->assertHeader('Content-Type', 'application/vnd.apple.mpegurl')->getContent();
+        $this->assertStringContainsString(route('chat.archivo', [$m, 'hls' => 'l0']), $master);
+        $lista = $this->actingAs($admin)->get(route('chat.archivo', [$m, 'hls' => 'l0']))->assertOk()->getContent();
+        $this->assertStringContainsString(route('chat.archivo', [$m, 'hls' => '0-1']), $lista);
+        $r = $this->actingAs($admin)->get(route('chat.archivo', [$m, 'hls' => '0-1']))->assertOk()->assertHeader('Content-Type', 'video/mp2t');
         $cuerpo = $r->streamedContent();
-        $this->assertSame((int) $hls['seg'][1][2], strlen($cuerpo));
+        $this->assertSame((int) $hls['var'][0]['seg'][1][2], strlen($cuerpo));
         $this->assertSame("\x47", $cuerpo[0]);
-        $this->actingAs($admin)->get(route('chat.archivo', [$m, 'hls' => 999]))->assertNotFound();
+        $this->actingAs($admin)->get(route('chat.archivo', [$m, 'hls' => '0-999']))->assertNotFound();
+        $this->actingAs($admin)->get(route('chat.archivo', [$m, 'hls' => 'l7']))->assertNotFound();
         $this->actingAs($admin)->get(route('chat.archivo', [$m, 'hls' => '../x']))->assertNotFound();
 
         // Al eliminarlo para todos, también se borran los pedacitos.
@@ -121,7 +135,7 @@ class VideoHlsTest extends TestCase
         $this->assertFalse(Storage::disk('local')->exists($pack));
     }
 
-    public function test_video_corto_no_se_parte_y_el_completo_se_entrega_por_partes_de_8mb(): void
+    public function test_video_muy_corto_no_se_parte_y_el_completo_se_entrega_por_partes_de_8mb(): void
     {
         [$admin, $cl, $chat] = $this->chat();
         $this->actingAs($cl)->post(route('chat.enviar', $chat), ['clave' => (string) Str::uuid(), 'archivo' => new \Illuminate\Http\UploadedFile($this->video(5), 'corto.mp4', 'video/mp4', null, true)], ['Accept' => 'application/json'])->assertCreated();

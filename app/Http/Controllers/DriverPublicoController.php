@@ -149,7 +149,7 @@ class DriverPublicoController extends Controller
             case 'medio':
                 return DriverController::rangoCorto($r, $this->entrega->medio($i));
             case 'hls':
-                return $this->entrega->pedacito($i, (string) $r->query('n', 'lista'), fn (int $n) => route('driver.publico.archivo', ['token' => $token, 'item' => $i->uuid, 'accion' => 'hls', 'n' => $n, 'v' => $i->version_id]));
+                return $this->entrega->pedacito($i, (string) $r->query('n', 'lista'), fn (string $n) => route('driver.publico.archivo', ['token' => $token, 'item' => $i->uuid, 'accion' => 'hls', 'n' => $n, 'v' => $i->version_id]));
             case 'mini': case 'previa': case 'sprite':
                 return $this->entrega->derivado($i, $accion);
             case 'pagina':

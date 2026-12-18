@@ -61,20 +61,35 @@ class Entrega
         return $r;
     }
 
-    /** Lista HLS («lista») o un pedacito (0, 1, 2…) del video partido. $url(n) arma la dirección de cada pedacito. */
+    /**
+     * Video por pedacitos: «lista» (las calidades), «l1» (lista de la calidad 1) o «1-23» (pedacito 23 de la calidad 1).
+     * $url(x) arma la dirección con n = x.
+     */
     public function pedacito(Item $i, string $cual, callable $url): \Symfony\Component\HttpFoundation\Response
     {
         abort_unless((int) $i->meta('hls') > 0, 404, 'Este video no está partido en pedacitos.');
+        $V = \App\Services\VideoHls::class;
         $dir = $this->almacen->dirVistas($i).'/hls';
-        if ($cual === 'lista') {
-            $segs = \App\Services\VideoHls::leer($dir.'/index.m3u8');
+        if (!is_file($dir.'/master.m3u8')) { // formato anterior: una sola calidad en hls/index.m3u8
+            if ($cual === 'lista') {
+                return response($V::lista(array_column($V::leer($dir.'/index.m3u8'), 0), fn (int $n) => $url((string) $n)), 200, $V::cabeceras(true));
+            }
+            abort_unless(preg_match('/^\d{1,5}$/D', $cual) && is_file($ruta = $dir.'/s'.str_pad($cual, 5, '0', STR_PAD_LEFT).'.ts'), 404);
 
-            return response(\App\Services\VideoHls::lista(array_column($segs, 0), $url), 200, \App\Services\VideoHls::cabeceras(true));
+            return new BinaryFileResponse($ruta, 200, $V::cabeceras(false));
         }
-        abort_unless(preg_match('/^\d{1,5}$/D', $cual) && is_file($ruta = $dir.'/s'.str_pad($cual, 5, '0', STR_PAD_LEFT).'.ts'), 404);
-        $r = new BinaryFileResponse($ruta, 200, \App\Services\VideoHls::cabeceras(false));
+        if ($cual === 'lista') {
+            return response($V::maestra($V::leerMaestra($dir), fn (int $k) => $url('l'.$k)), 200, $V::cabeceras(true));
+        }
+        if (preg_match('/^l(\d{1,2})$/D', $cual, $x)) {
+            abort_unless(is_file($lista = $dir.'/v'.(int) $x[1].'/index.m3u8'), 404);
+            $k = (int) $x[1];
 
-        return $r;
+            return response($V::lista(array_column($V::leer($lista), 0), fn (int $n) => $url($k.'-'.$n)), 200, $V::cabeceras(true));
+        }
+        abort_unless(preg_match('/^(\d{1,2})-(\d{1,5})$/D', $cual, $x) && is_file($ruta = $dir.'/v'.(int) $x[1].'/s'.str_pad($x[2], 5, '0', STR_PAD_LEFT).'.ts'), 404);
+
+        return new BinaryFileResponse($ruta, 200, $V::cabeceras(false));
     }
 
     /** Video o audio listo para reproducir (original o convertido). */
