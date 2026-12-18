@@ -192,3 +192,47 @@ Artisan::command('video:estado', function () {
         $this->info('Todo listo: los videos se ven por pedacitos y cambian de calidad según el internet.');
     }
 })->purpose('Muestra si los videos se están partiendo en pedacitos y qué falta');
+
+// Diagnóstico de un video que no se reproduce: qué trae adentro y dónde está dañado.
+Artisan::command('video:revisar {video : id del Driver (lo que va después de ?f= en la dirección) o ruta del archivo}', function () {
+    $arg = (string) $this->argument('video');
+    $ruta = is_file($arg) ? $arg : null;
+    if (!$ruta && ($i = \App\Models\Driver\Item::where('uuid', $arg)->first()) && $i->version) {
+        $ruta = app(\App\Services\Driver\Almacen::class)->absoluta($i->version->ruta);
+        $this->line('Driver: '.$i->nombre.'  ·  vista: '.$i->vista_estado.'  ·  calidades: '.json_encode($i->meta('calidades')));
+    }
+    if (!$ruta || !is_file($ruta)) {
+        $this->error('No encontré ese video.');
+
+        return 1;
+    }
+    $ff = (string) config('driver.ffmpeg');
+    $fp = (string) config('driver.ffprobe');
+    $this->line('Archivo: '.$ruta.' ('.round(filesize($ruta) / 1048576, 1).' MB)');
+    $p = new \Symfony\Component\Process\Process([$fp, '-v', 'error', '-show_entries',
+        'format=format_name,duration,bit_rate:stream=index,codec_type,codec_name,codec_tag_string,profile,width,height,pix_fmt,avg_frame_rate,sample_rate,channels,duration,nb_frames',
+        '-of', 'json', $ruta]);
+    $p->run();
+    $d = json_decode($p->getOutput(), true) ?: [];
+    $this->line('Formato: '.($d['format']['format_name'] ?? '?').' · '.round((float) ($d['format']['duration'] ?? 0)).' s');
+    foreach ($d['streams'] ?? [] as $s) {
+        $this->line(sprintf('  #%d %s: %s (%s) %s %s', $s['index'], $s['codec_type'] ?? '?', $s['codec_name'] ?? '?', $s['profile'] ?? '-',
+            isset($s['width']) ? $s['width'].'x'.$s['height'].' '.($s['pix_fmt'] ?? '').' '.($s['avg_frame_rate'] ?? '') : (($s['sample_rate'] ?? '').' Hz '.($s['channels'] ?? '').' canales'),
+            isset($s['duration']) ? round((float) $s['duration']).' s' : ''));
+    }
+    if ($p->getErrorOutput()) {
+        $this->warn('ffprobe: '.mb_substr(trim($p->getErrorOutput()), 0, 300));
+    }
+    foreach (['v' => 'video', 'a' => 'audio'] as $t => $nombre) {
+        $q = new \Symfony\Component\Process\Process([$ff, '-hide_banner', '-v', 'error', '-nostdin', '-i', $ruta, '-map', "0:$t:0?", '-f', 'null', '-'], null, null, null, 1800);
+        $q->run();
+        $err = preg_split('/\R/', trim($q->getErrorOutput()), -1, PREG_SPLIT_NO_EMPTY);
+        $tipos = collect($err)->map(fn ($l) => preg_replace('/^\[[^\]]+\]\s*|\(.*?\)|\d+/', '', $l))->countBy()->sortDesc()->take(4);
+        $this->line("Decodificar el $nombre: ".(count($err) ? count($err).' errores' : 'sin errores').' (código '.$q->getExitCode().')');
+        foreach ($tipos as $l => $n) {
+            $this->line('    '.$n.' × '.trim($l));
+        }
+    }
+    $this->newLine();
+    $this->line('Copie todo esto y envíelo para revisar el video.');
+})->purpose('Revisa un video que no se reproduce: qué trae y dónde está dañado');
