@@ -329,26 +329,29 @@ class ChatAdjunto
     }
 
     /**
-     * Parte un video del chat en pedacitos (HLS). Los pedacitos se guardan juntos en un solo archivo cifrado;
-     * la lista dice dónde empieza y cuánto mide cada uno, así cada pedido descifra solo su parte.
+     * Parte un video del chat en pedacitos (HLS) en varias calidades. Todos los pedacitos se guardan juntos en un solo
+     * archivo cifrado; la lista dice dónde empieza y cuánto mide cada uno, así cada pedido descifra solo su parte.
      *
-     * @return array{archivo: string, llave: string, seg: array} para meta['hls']
+     * @return array{archivo: string, llave: string, var: array} para meta['hls']
      */
-    public static function partirVideo(string $mp4, string $tmp, bool $copiar, int $tiempo): array
+    public static function partirVideo(string $fuente, string $tmp, int $tiempo): array
     {
         $dir = $tmp.'/hls';
-        $segs = VideoHls::generar($mp4, $dir, $copiar, $tiempo);
+        $vars = VideoHls::generar($fuente, $dir, self::probar($fuente), $tiempo);
         $pack = $tmp.'/hls.pack';
         $out = fopen($pack, 'wb');
-        $lista = [];
         $pos = 0;
         try {
-            foreach ($segs as [$dur, $nombre]) {
-                $in = fopen($dir.'/'.$nombre, 'rb');
-                $n = stream_copy_to_stream($in, $out);
-                fclose($in);
-                $lista[] = [$dur, $pos, $n];
-                $pos += $n;
+            foreach ($vars as $k => $v) {
+                $lista = [];
+                foreach ($v['seg'] as [$dur, $nombre]) {
+                    $in = fopen($dir.'/v'.$k.'/'.$nombre, 'rb');
+                    $n = stream_copy_to_stream($in, $out);
+                    fclose($in);
+                    $lista[] = [$dur, $pos, $n];
+                    $pos += $n;
+                }
+                $vars[$k]['seg'] = $lista;
             }
         } finally {
             fclose($out);
@@ -357,6 +360,6 @@ class ChatAdjunto
         $archivo = 'chat/c/'.Str::uuid();
         $llave = ChatCifrado::cifrar($pack, self::ruta($archivo));
 
-        return ['archivo' => $archivo, 'llave' => \Illuminate\Support\Facades\Crypt::encryptString($llave), 'seg' => $lista];
+        return ['archivo' => $archivo, 'llave' => \Illuminate\Support\Facades\Crypt::encryptString($llave), 'var' => $vars];
     }
 }

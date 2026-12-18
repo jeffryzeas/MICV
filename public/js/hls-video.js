@@ -1,6 +1,6 @@
 /*
  * Reproduce un video partido en pedacitos (HLS), como Netflix: el navegador pide cada pedacito de ~6 s
- * a medida que avanza. Safari/iPhone lo hacen solos; en los demás se usa hls.js (local, se carga al necesitarlo).
+ * a medida que avanza y elige la calidad (240p…720p) según la velocidad del internet. Safari/iPhone lo hacen solos; en los demás se usa hls.js (local, se carga al necesitarlo).
  * Si algo falla, vuelve al archivo completo ($alterno).
  * Uso: const c = jzHlsVideo(video, urlLista, urlCompleto, { autoplay: true });  …  c.destruir();
  */
@@ -41,8 +41,10 @@
         cargarHls().then(Hls => {
             if (!vivo) return;
             if (!Hls || !Hls.isSupported()) { usarAlterno(); return; }
+            // Arranca en calidad baja (rápido aunque el internet sea lento) y sube o baja sola según la velocidad.
             hls = new Hls({ enableWorker: false, maxBufferLength: 30, maxMaxBufferLength: 60, backBufferLength: 30,
-                fragLoadingMaxRetry: 4, manifestLoadingMaxRetry: 2, levelLoadingMaxRetry: 2 });
+                startLevel: -1, abrEwmaDefaultEstimate: 400000, capLevelToPlayerSize: true, testBandwidth: true,
+                fragLoadingMaxRetry: 6, fragLoadingRetryDelay: 1000, manifestLoadingMaxRetry: 3, levelLoadingMaxRetry: 3 });
             hls.on(Hls.Events.ERROR, (_, d) => {
                 if (!d.fatal) return;
                 if (d.type === Hls.ErrorTypes.NETWORK_ERROR && redes < 3) { redes++; setTimeout(() => hls && hls.startLoad(), 1000 * redes); return; }

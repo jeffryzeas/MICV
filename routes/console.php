@@ -113,31 +113,80 @@ Artisan::command('whatsapp:estado', function () {
     }
 })->purpose('Muestra qué funciones de WhatsApp están activas y por qué');
 
-// Videos ya subidos: los largos se parten en pedacitos (HLS) para verlos sin cortes.
-Artisan::command('video:pedacitos', function () {
+// Videos ya subidos: se parten en pedacitos (HLS) en varias calidades. --todos rehace también los de una sola calidad.
+Artisan::command('video:pedacitos {--todos : Rehacer también los que ya estaban partidos en una sola calidad}', function () {
+    $rehacer = (bool) $this->option('todos');
     $chat = 0;
     \App\Models\JzMensaje::where('tipo', 'video')->whereNotNull('archivo')->whereNull('eliminado_en')->where('una_vez', false)->orderBy('id')
-        ->chunkById(200, function ($ms) use (&$chat) {
+        ->chunkById(200, function ($ms) use (&$chat, $rehacer) {
             foreach ($ms as $m) {
                 $meta = $m->meta ?? [];
-                if (!empty($meta['hls']) || !empty($meta['procesando']) || (float) ($meta['duracion'] ?? 0) < \App\Services\VideoHls::DESDE) {
+                $listo = !empty($meta['hls']['var']) || (!$rehacer && !empty($meta['hls']));
+                if ($listo || !empty($meta['procesando']) || (float) ($meta['duracion'] ?? 0) < \App\Services\VideoHls::DESDE) {
                     continue;
                 }
-                $m->update(['meta' => $meta + ['hls_pendiente' => true]]);
+                $m->update(['meta' => array_merge($meta, ['hls_pendiente' => true])]);
                 \App\Services\ChatAdjunto::despacharConversion($m->id);
                 $chat++;
             }
         });
     $driver = 0;
     \App\Models\Driver\Item::where('clase', 'video')->where('vista_estado', 'lista')->whereNull('eliminado_en')->orderBy('id')
-        ->chunkById(200, function ($items) use (&$driver) {
+        ->chunkById(200, function ($items) use (&$driver, $rehacer) {
             foreach ($items as $i) {
-                if ($i->meta('hls') || (float) $i->meta('duracion') < \App\Services\VideoHls::DESDE) {
+                $listo = $i->meta('calidades') || (!$rehacer && $i->meta('hls'));
+                if ($listo || (float) $i->meta('duracion') < \App\Services\VideoHls::DESDE) {
                     continue;
                 }
                 \App\Jobs\ProcesarVistaDriver::dispatch($i->id);
                 $driver++;
             }
         });
-    $this->info("En cola: {$chat} video(s) del chat y {$driver} del Driver. Se procesan en el trabajador micv-driver.");
-})->purpose('Parte en pedacitos (HLS) los videos largos que ya estaban subidos');
+    $sync = config('queue.connections.driver.driver') === 'sync';
+    $this->info("Listos para partir: {$chat} video(s) del chat y {$driver} del Driver.".($sync ? ' (Se procesaron aquí mismo.)' : ' Los procesa el trabajador micv-driver.'));
+})->purpose('Parte en pedacitos (HLS, varias calidades) los videos que ya estaban subidos');
+
+// Diagnóstico: ¿por qué un video no se ve por pedacitos?
+Artisan::command('video:estado', function () {
+    $ok = fn (bool $b) => $b ? 'SÍ' : 'NO';
+    $ff = (string) config('driver.ffmpeg');
+    $fp = (string) config('driver.ffprobe');
+    $cola = (string) config('queue.connections.driver.driver');
+    $this->line('ffmpeg ('.$ff.') ....................... '.$ok(is_executable($ff)));
+    $this->line('ffprobe ('.$fp.') ..................... '.$ok(is_executable($fp)));
+    $trabajador = null;
+    if ($cola === 'sync') {
+        $this->line('Cola de videos ................................ sync (se procesan al subir, sin trabajador)');
+    } else {
+        $p = new \Symfony\Component\Process\Process(['pgrep', '-f', 'queue:work driver']);
+        $p->run();
+        $trabajador = trim($p->getOutput()) !== '';
+        $pend = \Illuminate\Support\Facades\Schema::hasTable('jobs') ? \Illuminate\Support\Facades\DB::table('jobs')->where('queue', 'driver')->count() : 0;
+        $fall = \Illuminate\Support\Facades\Schema::hasTable('failed_jobs') ? \Illuminate\Support\Facades\DB::table('failed_jobs')->where('queue', 'driver')->where('failed_at', '>=', now()->subDays(7))->count() : 0;
+        $this->line('Trabajador micv-driver funcionando ............ '.$ok($trabajador));
+        $this->line('Trabajos de video en espera ................... '.$pend);
+        $this->line('Trabajos de video fallidos (7 días) ........... '.$fall);
+    }
+    $this->newLine();
+    $desde = \App\Services\VideoHls::DESDE;
+    $chat = \App\Models\JzMensaje::where('tipo', 'video')->whereNotNull('archivo')->whereNull('eliminado_en')->get(['id', 'meta'])
+        ->filter(fn ($m) => (float) ($m->meta['duracion'] ?? 0) >= $desde);
+    $this->line("Chat · videos de {$desde} s o más ............... ".$chat->count());
+    $this->line('   por pedacitos con varias calidades ........ '.$chat->filter(fn ($m) => !empty($m->meta['hls']['var']))->count());
+    $this->line('   preparándose ............................... '.$chat->filter(fn ($m) => !empty($m->meta['hls_pendiente']) || !empty($m->meta['procesando']))->count());
+    $this->line('   sin partir ................................. '.$chat->filter(fn ($m) => empty($m->meta['hls']) && empty($m->meta['hls_pendiente']))->count());
+    $drv = \App\Models\Driver\Item::where('clase', 'video')->whereNull('eliminado_en')->get()->filter(fn ($i) => (float) $i->meta('duracion') >= $desde);
+    $this->line("Driver · videos de {$desde} s o más ............. ".$drv->count());
+    $this->line('   por pedacitos con varias calidades ........ '.$drv->filter(fn ($i) => (bool) $i->meta('calidades'))->count());
+    $this->line('   preparándose ............................... '.$drv->filter(fn ($i) => in_array($i->vista_estado, ['pendiente', 'procesando'], true))->count());
+    $this->newLine();
+    if (!is_executable($ff) || !is_executable($fp)) {
+        $this->warn('Falta ffmpeg: sudo apt install ffmpeg');
+    } elseif ($trabajador === false) {
+        $this->warn('El trabajador no está corriendo: sudo systemctl restart micv-driver (o instálelo con sudo bash bin/instalar-driver.sh).');
+    } elseif ($chat->filter(fn ($m) => empty($m->meta['hls']['var']))->count() || $drv->filter(fn ($i) => !$i->meta('calidades'))->count()) {
+        $this->warn('Hay videos sin las calidades nuevas: sudo -u www-data php artisan video:pedacitos --todos');
+    } else {
+        $this->info('Todo listo: los videos se ven por pedacitos y cambian de calidad según el internet.');
+    }
+})->purpose('Muestra si los videos se están partiendo en pedacitos y qué falta');
