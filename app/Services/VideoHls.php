@@ -61,13 +61,15 @@ class VideoHls
      * @param  array  $sondeo  salida de ffprobe (streams)
      * @return array<int, array{ancho: int, alto: int, banda: int, codecs: string, seg: array<int, array{0: float, 1: string}>}>
      */
-    public static function generar(string $entrada, string $dir, array $sondeo, int $tiempo, ?callable $avance = null, bool $rescate = false): array
+    public static function generar(string $entrada, string $dir, array $sondeo, int $tiempo, ?callable $avance = null, ?bool $rescate = false): array
     {
         $v = collect($sondeo['streams'] ?? [])->first(fn ($x) => ($x['codec_type'] ?? '') === 'video' && empty($x['disposition']['attached_pic']));
         if (!$v) {
             throw new RuntimeException('El archivo no tiene video.');
         }
-        $audio = collect($sondeo['streams'] ?? [])->contains(fn ($x) => ($x['codec_type'] ?? '') === 'audio');
+        $a = collect($sondeo['streams'] ?? [])->first(fn ($x) => ($x['codec_type'] ?? '') === 'audio');
+        $audio = (bool) $a;
+        $aacLc = $a && ($a['codec_name'] ?? '') === 'aac' && in_array($a['profile'] ?? 'LC', ['LC', 'HE-AAC', 'HE-AACv2'], true);
         [$w, $h] = [(int) ($v['width'] ?? 0), (int) ($v['height'] ?? 0)];
         if (abs(self::giro($v)) % 180 === 90) {
             [$w, $h] = [$h, $w];
@@ -103,11 +105,26 @@ class VideoHls
         // 1.º intento normal. Si el archivo viene dañado (p. ej. «Invalid NAL unit size», descargas cortadas o mal armadas),
         // 2.º intento tolerante: se saltan los cuadros rotos y se rescata todo lo que se pueda ver, en vez de rendirse.
         $error = '';
-        foreach ([[], ['-err_detect', 'ignore_err', '-fflags', '+discardcorrupt+genpts', '-max_error_rate', '1']] as $tolerante) {
+        // 3.º el audio no se puede decodificar (p. ej. «Dependent coupling is not supported»): se copia tal cual sin decodificarlo.
+        // 4.º (último recurso) sin el audio dañado: al menos se ve el video.
+        $tol = ['-err_detect', 'ignore_err', '-fflags', '+discardcorrupt+genpts', '-max_error_rate', '1'];
+        $intentos = [[[], null], [$tol, null]];
+        if ($audio && $aacLc) {
+            $intentos[] = [$tol, 'copiar'];
+        }
+        if ($audio && $rescate === null) {
+            $intentos[] = [$tol, 'quitar'];
+        }
+        foreach ($intentos as [$tolerante, $modoAudio]) {
             File::deleteDirectory($dir);
             File::ensureDirectoryExists($dir, 0700);
             $pos = array_search(self::ENTRADA, $args, true);
             $cmd = array_merge(array_slice($args, 0, $pos), $tolerante, ['-i'], array_slice($args, $pos + 1));
+            if ($modoAudio === 'copiar') {
+                $cmd = self::audioCopiado($cmd);
+            } elseif ($modoAudio === 'quitar') {
+                $cmd = self::sinAudio($cmd, $flujos);
+            }
             $proc = new Process($cmd, null, null, null, $tiempo);
             $proc->run(function ($tipo, $buffer) use ($avance) {
                 if ($avance && $tipo === Process::OUT && preg_match_all('/out_time_us=(\d+)/', $buffer, $m)) {
@@ -116,6 +133,10 @@ class VideoHls
             });
             if ($proc->isSuccessful() && is_file($dir.'/master.m3u8')) {
                 if ($vars = self::leerMaestra($dir)) {
+                    if ($modoAudio) {
+                        \Illuminate\Support\Facades\Log::info('Video con audio dañado: '.($modoAudio === 'copiar' ? 'audio copiado sin decodificar' : 'se partió sin audio'));
+                    }
+
                     return $vars;
                 }
             }
@@ -128,11 +149,15 @@ class VideoHls
 
         // 3.er intento: el archivo trae los cuadros en otro formato del que dice (lo típico de videos bajados de páginas
         // de novelas). Python averigua el formato real, arma un MP4 sano y se parte ese.
-        if (!$rescate && str_contains($error, 'dañado') && ($sano = self::rescatar($entrada, $dir.'-sano.mp4', $tiempo))) {
+        if ($rescate === false && str_contains($error, 'dañado')) {
+            $sano = self::rescatar($entrada, $dir.'-sano.mp4', $tiempo);
             try {
-                return self::generar($sano, $dir, $sondeo, $tiempo, $avance, true);
+                // Con el video reparado (o el mismo si no se pudo reparar), ahora sí se permite quitar el audio como último recurso.
+                return self::generar($sano ?: $entrada, $dir, $sondeo, $tiempo, $avance, null);
             } finally {
-                @unlink($sano);
+                if ($sano) {
+                    @unlink($sano);
+                }
             }
         }
 
@@ -168,6 +193,44 @@ class VideoHls
         \Illuminate\Support\Facades\Log::info('Video dañado reparado: '.$r['metodo']);
 
         return $salida;
+    }
+
+    /** Copia el audio AAC tal cual (sin decodificar): evita los errores de audios raros o dañados. */
+    private static function audioCopiado(array $cmd): array
+    {
+        $out = [];
+        for ($k = 0; $k < count($cmd); $k++) {
+            if (in_array($cmd[$k], ['-ac', '-ar'], true) || preg_match('/^-b:a:\d+$/', $cmd[$k])) {
+                $k++;
+
+                continue;
+            }
+            $out[] = $cmd[$k] === '-c:a' ? '-c:a' : $cmd[$k];
+            if ($cmd[$k] === '-c:a') {
+                $out[] = 'copy';
+                $k++;
+            }
+        }
+
+        return $out;
+    }
+
+    /** Sin audio: se quitan los -map 0:a:0, las opciones de audio y «,a:k» del var_stream_map. */
+    private static function sinAudio(array $cmd, array $flujos): array
+    {
+        $out = [];
+        for ($k = 0; $k < count($cmd); $k++) {
+            if (($cmd[$k] === '-map' && ($cmd[$k + 1] ?? '') === '0:a:0') || in_array($cmd[$k], ['-c:a', '-ac', '-ar'], true) || preg_match('/^-b:a:\d+$/', $cmd[$k])) {
+                $k++;
+
+                continue;
+            }
+            $out[] = $cmd[$k] === implode(' ', $flujos) ? preg_replace('/,a:\d+/', '', $cmd[$k]) : $cmd[$k];
+        }
+        $pos = array_search('-filter_complex', $out, true);
+        array_splice($out, $pos, 0, ['-an']);
+
+        return $out;
     }
 
     /** Marca dónde va el archivo de entrada (las opciones tolerantes van antes de -i). */
