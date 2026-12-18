@@ -178,6 +178,25 @@ class VideoHlsTest extends TestCase
         $this->assertFileDoesNotExist($dir.'-sano.mp4');
     }
 
+    public function test_video_con_indice_corrido_se_repara_imagen_y_audio(): void
+    {
+        // Se meten bytes al inicio sin corregir el índice: imagen y audio salen rotos («Invalid NAL unit size»,
+        // «channel element is not allocated», «Reserved bit set»), como los videos bajados de páginas de novelas.
+        $video = $this->video(30);
+        $b = file_get_contents($video);
+        $ftyp = unpack('N', substr($b, 0, 4))[1];
+        file_put_contents($video, substr($b, 0, $ftyp).pack('N', 1234).'free'.str_repeat("\0", 1226).substr($b, $ftyp));
+
+        $dir = sys_get_temp_dir().'/hls-corrido-'.Str::random(6);
+        $this->tmp[] = $dir;
+        $vars = VideoHls::generar($video, $dir, ChatAdjunto::probar($video), 300);
+        $this->assertEqualsWithDelta(30, array_sum(array_column($vars[0]['seg'], 0)), 1.5);
+        $p = new Process([(string) config('driver.ffmpeg'), '-v', 'error', '-nostdin', '-i', $dir.'/v0/index.m3u8', '-f', 'null', '-']);
+        $p->run();
+        $this->assertSame('', trim($p->getErrorOutput())); // imagen y sonido sanos
+        $this->assertSame(['video', 'audio'], array_column(ChatAdjunto::probar($dir.'/v0/'.$vars[0]['seg'][0][1])['streams'], 'codec_type'));
+    }
+
     public function test_si_partir_falla_se_sigue_viendo_completo(): void
     {
         [, $cl, $chat] = $this->chat();

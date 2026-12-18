@@ -61,7 +61,7 @@ class VideoHls
      * @param  array  $sondeo  salida de ffprobe (streams)
      * @return array<int, array{ancho: int, alto: int, banda: int, codecs: string, seg: array<int, array{0: float, 1: string}>}>
      */
-    public static function generar(string $entrada, string $dir, array $sondeo, int $tiempo, ?callable $avance = null, ?bool $rescate = false): array
+    public static function generar(string $entrada, string $dir, array $sondeo, int $tiempo, ?callable $avance = null, ?bool $rescate = false, bool $reparado = false): array
     {
         $v = collect($sondeo['streams'] ?? [])->first(fn ($x) => ($x['codec_type'] ?? '') === 'video' && empty($x['disposition']['attached_pic']));
         if (!$v) {
@@ -108,13 +108,14 @@ class VideoHls
         // 3.º el audio no se puede decodificar (p. ej. «Dependent coupling is not supported»): se copia tal cual sin decodificarlo.
         // 4.º (último recurso) sin el audio dañado: al menos se ve el video.
         $tol = ['-err_detect', 'ignore_err', '-fflags', '+discardcorrupt+genpts', '-max_error_rate', '1'];
-        $intentos = [[[], null], [$tol, null]];
-        if ($audio && $aacLc) {
-            $intentos[] = [$tol, 'copiar'];
-        }
-        if ($audio && $rescate === null) {
-            $intentos[] = [$tol, 'quitar'];
-        }
+        // Primera pasada ($rescate === false): solo el intento normal. Si el archivo viene dañado se repara ANTES de probar
+        // los modos tolerantes (si no, saldría un video lleno de cuadros grises). Segunda pasada ($rescate === null): todo.
+        $intentos = $rescate === false ? [[[], null]] : array_values(array_filter([
+            $reparado ? [[], null] : null,
+            [$tol, null],
+            $audio && $aacLc ? [$tol, 'copiar'] : null,
+            $audio ? [$tol, 'quitar'] : null,
+        ]));
         foreach ($intentos as [$tolerante, $modoAudio]) {
             File::deleteDirectory($dir);
             File::ensureDirectoryExists($dir, 0700);
@@ -149,11 +150,10 @@ class VideoHls
 
         // 3.er intento: el archivo trae los cuadros en otro formato del que dice (lo típico de videos bajados de páginas
         // de novelas). Python averigua el formato real, arma un MP4 sano y se parte ese.
-        if ($rescate === false && str_contains($error, 'dañado')) {
-            $sano = self::rescatar($entrada, $dir.'-sano.mp4', $tiempo);
+        if ($rescate === false) {
+            $sano = str_contains($error, 'dañado') ? self::rescatar($entrada, $dir.'-sano.mp4', $tiempo) : null;
             try {
-                // Con el video reparado (o el mismo si no se pudo reparar), ahora sí se permite quitar el audio como último recurso.
-                return self::generar($sano ?: $entrada, $dir, $sondeo, $tiempo, $avance, null);
+                return self::generar($sano ?: $entrada, $dir, $sano ? self::sondeoDe($sano, $sondeo) : $sondeo, $tiempo, $avance, null, (bool) $sano);
             } finally {
                 if ($sano) {
                     @unlink($sano);
@@ -193,6 +193,16 @@ class VideoHls
         \Illuminate\Support\Facades\Log::info('Video dañado reparado: '.$r['metodo']);
 
         return $salida;
+    }
+
+    /** ffprobe del archivo reparado (si falla, el del original). */
+    private static function sondeoDe(string $archivo, array $antes): array
+    {
+        try {
+            return \App\Services\ChatAdjunto::probar($archivo);
+        } catch (\Throwable) {
+            return $antes;
+        }
     }
 
     /** Copia el audio AAC tal cual (sin decodificar): evita los errores de audios raros o dañados. */
