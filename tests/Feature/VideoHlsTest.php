@@ -157,6 +157,27 @@ class VideoHlsTest extends TestCase
         $this->assertSame('bytes '.ChatCifrado::PARTE_MEDIO.'-'.(10 * 1024 * 1024 - 1).'/'.(10 * 1024 * 1024), $r->headers->get('Content-Range'));
     }
 
+    public function test_video_danado_de_paginas_de_novelas_se_repara_y_se_parte(): void
+    {
+        // El MP4 dice que cada cuadro empieza con un largo de 2 bytes pero usa 4: ffmpeg y el navegador dicen
+        // «Invalid NAL unit size» y no lo pueden ver. Python averigua el formato real y se parte el video reparado.
+        $video = $this->video(30);
+        $b = file_get_contents($video);
+        $p = strpos($b, 'avcC') + 8;
+        $b[$p] = chr((ord($b[$p]) & 0xFC) | 1);
+        file_put_contents($video, $b);
+        $error = (new Process([(string) config('driver.ffmpeg'), '-v', 'error', '-nostdin', '-i', $video, '-f', 'null', '-']));
+        $error->run();
+        $this->assertStringContainsString('Invalid NAL unit size', $error->getErrorOutput());
+
+        $dir = sys_get_temp_dir().'/hls-danado-'.Str::random(6);
+        $this->tmp[] = $dir;
+        $vars = VideoHls::generar($video, $dir, ChatAdjunto::probar($video), 300);
+        $this->assertCount(1, $vars);
+        $this->assertEqualsWithDelta(30, array_sum(array_column($vars[0]['seg'], 0)), 1.5);
+        $this->assertFileDoesNotExist($dir.'-sano.mp4');
+    }
+
     public function test_si_partir_falla_se_sigue_viendo_completo(): void
     {
         [, $cl, $chat] = $this->chat();

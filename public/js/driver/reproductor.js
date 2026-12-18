@@ -233,6 +233,8 @@
       seeked: () => raiz.classList.remove('esperando'),
       volumechange: () => { pintarVolumen(); guardar('jzp:volumen', m.volume); guardar('jzp:mudo', m.muted); },
       error: () => {
+        // Si falló la versión por pedacitos, se pasa sola al archivo completo: no se muestra error todavía.
+        if (!m.error || (pedacitos && !pedacitos.final())) return;
         raiz.classList.remove('esperando');
         const a = q('.jzp-aviso');
         a.innerHTML = 'No se pudo reproducir este archivo.' + (o.descarga ? ' <a class="underline" href="' + esc(o.descarga) + '">Descargarlo</a>' : '');
