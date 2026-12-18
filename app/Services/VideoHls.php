@@ -61,7 +61,7 @@ class VideoHls
      * @param  array  $sondeo  salida de ffprobe (streams)
      * @return array<int, array{ancho: int, alto: int, banda: int, codecs: string, seg: array<int, array{0: float, 1: string}>}>
      */
-    public static function generar(string $entrada, string $dir, array $sondeo, int $tiempo, ?callable $avance = null): array
+    public static function generar(string $entrada, string $dir, array $sondeo, int $tiempo, ?callable $avance = null, bool $rescate = false): array
     {
         $v = collect($sondeo['streams'] ?? [])->first(fn ($x) => ($x['codec_type'] ?? '') === 'video' && empty($x['disposition']['attached_pic']));
         if (!$v) {
@@ -79,7 +79,7 @@ class VideoHls
         }
         $n = count($calidades);
         $filtro = '[0:v]split='.$n.implode('', array_map(fn ($k) => "[s$k]", range(0, $n - 1)));
-        $args = [(string) config('driver.ffmpeg'), '-hide_banner', '-loglevel', 'error', '-y', '-nostdin', '-progress', 'pipe:1', '-i', $entrada];
+        $args = [(string) config('driver.ffmpeg'), '-hide_banner', '-loglevel', 'error', '-y', '-nostdin', '-progress', 'pipe:1', self::ENTRADA, $entrada];
         $mapas = [];
         $codec = ['-c:v', 'libx264', '-preset', 'veryfast', '-profile:v', 'main', '-level:v', '4.0', '-sc_threshold', '0',
             '-force_key_frames', 'expr:gte(t,n_forced*'.self::SEGUNDOS.')'];
@@ -95,23 +95,92 @@ class VideoHls
         if ($audio) {
             $codec = array_merge($codec, ['-c:a', 'aac', '-ac', '2', '-ar', '44100']);
         }
-        File::deleteDirectory($dir);
-        File::ensureDirectoryExists($dir, 0700);
         $args = array_merge($args, ['-filter_complex', $filtro], $mapas, $codec, ['-map_metadata', '-1', '-sn', '-dn',
             '-f', 'hls', '-hls_time', (string) self::SEGUNDOS, '-hls_playlist_type', 'vod', '-hls_list_size', '0',
             '-hls_segment_type', 'mpegts', '-hls_flags', 'independent_segments', '-master_pl_name', 'master.m3u8',
             '-hls_segment_filename', $dir.'/v%v/s%05d.ts', '-var_stream_map', implode(' ', $flujos), $dir.'/v%v/index.m3u8']);
-        $proc = new Process($args, null, null, null, $tiempo);
-        $proc->run(function ($tipo, $buffer) use ($avance) {
-            if ($avance && $tipo === Process::OUT && preg_match_all('/out_time_us=(\d+)/', $buffer, $m)) {
-                $avance((int) end($m[1]) / 1e6);
+
+        // 1.º intento normal. Si el archivo viene dañado (p. ej. «Invalid NAL unit size», descargas cortadas o mal armadas),
+        // 2.º intento tolerante: se saltan los cuadros rotos y se rescata todo lo que se pueda ver, en vez de rendirse.
+        $error = '';
+        foreach ([[], ['-err_detect', 'ignore_err', '-fflags', '+discardcorrupt+genpts', '-max_error_rate', '1']] as $tolerante) {
+            File::deleteDirectory($dir);
+            File::ensureDirectoryExists($dir, 0700);
+            $pos = array_search(self::ENTRADA, $args, true);
+            $cmd = array_merge(array_slice($args, 0, $pos), $tolerante, ['-i'], array_slice($args, $pos + 1));
+            $proc = new Process($cmd, null, null, null, $tiempo);
+            $proc->run(function ($tipo, $buffer) use ($avance) {
+                if ($avance && $tipo === Process::OUT && preg_match_all('/out_time_us=(\d+)/', $buffer, $m)) {
+                    $avance((int) end($m[1]) / 1e6);
+                }
+            });
+            if ($proc->isSuccessful() && is_file($dir.'/master.m3u8')) {
+                if ($vars = self::leerMaestra($dir)) {
+                    return $vars;
+                }
             }
-        });
-        if (!$proc->isSuccessful()) {
-            throw new RuntimeException('No se pudo partir el video: '.mb_substr(trim($proc->getErrorOutput()), 0, 300));
+            $error = self::resumenError($proc->getErrorOutput(), $proc->getExitCode());
+            if ($proc->getExitCode() === null || str_contains($error, 'timed out')) {
+                break; // se acabó el tiempo: no tiene caso repetir
+            }
+        }
+        File::deleteDirectory($dir);
+
+        // 3.er intento: el archivo trae los cuadros en otro formato del que dice (lo típico de videos bajados de páginas
+        // de novelas). Python averigua el formato real, arma un MP4 sano y se parte ese.
+        if (!$rescate && str_contains($error, 'dañado') && ($sano = self::rescatar($entrada, $dir.'-sano.mp4', $tiempo))) {
+            try {
+                return self::generar($sano, $dir, $sondeo, $tiempo, $avance, true);
+            } finally {
+                @unlink($sano);
+            }
         }
 
-        return self::leerMaestra($dir);
+        throw new RuntimeException('No se pudo partir el video: '.$error);
+    }
+
+    /**
+     * Repara un video H.264 dañado con resources/video/rescatar.py. Devuelve la ruta del MP4 sano o null.
+     */
+    public static function rescatar(string $entrada, string $salida, int $tiempo = 1800): ?string
+    {
+        $python = (new \Symfony\Component\Process\ExecutableFinder)->find('python3') ?: (string) config('driver.python');
+        if (!$python || !is_executable($python)) {
+            return null;
+        }
+        @unlink($salida);
+        $p = new Process([$python, '-I', resource_path('video/rescatar.py'), $entrada, $salida, (string) config('driver.ffmpeg')], base_path(),
+            ['PYTHONIOENCODING' => 'utf-8', 'PYTHONDONTWRITEBYTECODE' => '1'], null, $tiempo);
+        try {
+            $p->run();
+        } catch (\Throwable) {
+            @unlink($salida);
+
+            return null;
+        }
+        $r = json_decode(trim((string) strrchr("\n".trim($p->getOutput()), "\n")), true);
+        if (!($r['ok'] ?? false) || !is_file($salida) || filesize($salida) === 0) {
+            @unlink($salida);
+            \Illuminate\Support\Facades\Log::info('Video dañado sin reparar: '.($r['error'] ?? trim($p->getErrorOutput())));
+
+            return null;
+        }
+        \Illuminate\Support\Facades\Log::info('Video dañado reparado: '.$r['metodo']);
+
+        return $salida;
+    }
+
+    /** Marca dónde va el archivo de entrada (las opciones tolerantes van antes de -i). */
+    private const ENTRADA = '__entrada__';
+
+    /** Error legible: sin las miles de líneas repetidas de cuadros rotos y con el final, que es donde ffmpeg dice por qué paró. */
+    private static function resumenError(string $salida, ?int $codigo): string
+    {
+        $lineas = array_values(array_unique(array_map(fn ($l) => preg_replace('/0x[0-9a-f]+|\d+/i', '#', trim($l)), preg_split('/\R/', trim($salida)))));
+        $cuadrosRotos = preg_match('/Invalid NAL|missing picture|error while decoding|corrupt|non-existing PPS|decode_slice/i', $salida) === 1;
+
+        return ($cuadrosRotos ? 'el archivo de video viene dañado (cuadros rotos). ' : '').'código '.($codigo ?? '—').': '
+            .mb_substr(implode(' | ', array_slice($lineas, -6)), 0, 600);
     }
 
     /** Lee master.m3u8 y las listas de cada calidad. */

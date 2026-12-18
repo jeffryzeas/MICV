@@ -30,9 +30,13 @@
         };
         if (!lista) { if (alterno) video.src = alterno; jugar(); return { destruir() { vivo = false; }, modo: 'completo' }; }
 
+        // hls.js primero en todo navegador que lo soporte: reintenta los pedacitos que tardan y baja de calidad si el internet está lento.
+        // El reproductor propio del navegador (Chrome nuevo, Safari) se rinde al primer pedacito lento; solo se usa si no hay otra opción (iPhone viejo).
+        const mse = !!(window.MediaSource || window.ManagedMediaSource);
         const nativo = video.canPlayType('application/vnd.apple.mpegurl');
-        const control = { destruir() { vivo = false; if (hls) { hls.destroy(); hls = null; } }, modo: 'hls' };
-        if (nativo && !(window.MediaSource && /Android/i.test(navigator.userAgent))) {
+        // «final()»: ya no queda otra forma de verlo; antes de eso los errores del <video> no se le muestran a la persona.
+        const control = { destruir() { vivo = false; if (hls) { hls.destroy(); hls = null; } }, modo: 'hls', final: () => alternoPuesto };
+        if (nativo && !mse) {
             video.src = lista;
             video.addEventListener('error', usarAlterno, { once: true });
             jugar();
@@ -40,14 +44,17 @@
         }
         cargarHls().then(Hls => {
             if (!vivo) return;
-            if (!Hls || !Hls.isSupported()) { usarAlterno(); return; }
+            if (!Hls || !Hls.isSupported()) {
+                if (nativo) { video.src = lista; video.addEventListener('error', usarAlterno, { once: true }); jugar(); } else usarAlterno();
+                return;
+            }
             // Arranca en calidad baja (rápido aunque el internet sea lento) y sube o baja sola según la velocidad.
             hls = new Hls({ enableWorker: false, maxBufferLength: 30, maxMaxBufferLength: 60, backBufferLength: 30,
                 startLevel: -1, abrEwmaDefaultEstimate: 400000, capLevelToPlayerSize: true, testBandwidth: true,
-                fragLoadingMaxRetry: 6, fragLoadingRetryDelay: 1000, manifestLoadingMaxRetry: 3, levelLoadingMaxRetry: 3 });
+                fragLoadingMaxRetry: 8, fragLoadingRetryDelay: 1000, fragLoadingMaxRetryTimeout: 16000, manifestLoadingMaxRetry: 4, levelLoadingMaxRetry: 4 });
             hls.on(Hls.Events.ERROR, (_, d) => {
                 if (!d.fatal) return;
-                if (d.type === Hls.ErrorTypes.NETWORK_ERROR && redes < 3) { redes++; setTimeout(() => hls && hls.startLoad(), 1000 * redes); return; }
+                if (d.type === Hls.ErrorTypes.NETWORK_ERROR && redes < 5) { redes++; setTimeout(() => hls && hls.startLoad(), 1000 * redes); return; }
                 if (d.type === Hls.ErrorTypes.MEDIA_ERROR && redes < 3) { redes++; hls.recoverMediaError(); return; }
                 usarAlterno();
             });

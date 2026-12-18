@@ -2302,7 +2302,7 @@
                 // Video largo: por pedacitos (HLS), como Netflix; si no, el archivo completo.
                 if (m.hls && window.jzHlsVideo) vid._hls = window.jzHlsVideo(vid, m.hls, m.archivo, { autoplay: true });
                 else vid.src = m.archivo;
-                vid.onerror = () => escena.replaceChildren(el("p", "wa-visor-error", m.meta?.procesando ? "El video se está preparando para reproducirse. Intente en unos minutos o descárguelo." : "Este video no se puede reproducir en el navegador. Descárguelo para verlo."));
+                vid.onerror = () => (!vid.error || (vid._hls && !vid._hls.final())) ? null : escena.replaceChildren(el("p", "wa-visor-error", m.meta?.procesando ? "El video se está preparando para reproducirse. Intente en unos minutos o descárguelo." : "Este video no se puede reproducir en el navegador. Descárguelo para verlo."));
                 escena.append(vid);
             } else {
                 const img = new Image();

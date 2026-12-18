@@ -154,6 +154,8 @@ Artisan::command('video:estado', function () {
     $cola = (string) config('queue.connections.driver.driver');
     $this->line('ffmpeg ('.$ff.') ....................... '.$ok(is_executable($ff)));
     $this->line('ffprobe ('.$fp.') ..................... '.$ok(is_executable($fp)));
+    $py = (new \Symfony\Component\Process\ExecutableFinder)->find('python3');
+    $this->line('python3 (repara videos dañados) ............... '.$ok((bool) $py));
     $trabajador = null;
     if ($cola === 'sync') {
         $this->line('Cola de videos ................................ sync (se procesan al subir, sin trabajador)');
