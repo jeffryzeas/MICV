@@ -55,6 +55,9 @@ class MigasTest extends TestCase
         $this->assertStringContainsString('<a href="'.route('clientes.show', $this->c).'">Ana López</a>', $html);
         $this->assertStringContainsString('aria-current="page"', $html);
 
+        // Página de detalle sin registro con nombre (solicitudes, envíos): igual muestra su título.
+        $this->assertSame('Inicio › *Términos y condiciones', $this->migas(route('legal.ver', 'terminos')));
+
         // También en los demás módulos y en el chat.
         $this->assertSame('Inicio › *Usuarios', $this->migas(route('admin.usuarios.index')));
         $this->assertMatchesRegularExpression('/^Inicio › Usuarios › Admin › \*Editar usuario$/', $this->migas(route('admin.usuarios.edit', $this->admin)));
