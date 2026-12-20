@@ -80,7 +80,7 @@ class Migas
         // Registro que se está viendo (cliente, producto, usuario…): enlaza a su ficha si la tiene.
         // No se pone si la página es un destino del menú (p. ej. «Mi tarjeta»: es la de uno mismo).
         $registro = collect($params)->first(fn ($v) => $v instanceof Model);
-        $esFicha = in_array($accion, ['show', 'ver'], true);
+        $esFicha = $registro && in_array($accion, ['show', 'ver'], true); // ficha con el nombre del registro como última miga
         $destinoMenu = $item && ($limpia($item['url']) === $aqui || mb_strtolower(trim($item['label'])) === mb_strtolower(trim($titulo)));
         if ($registro && !in_array($accion, self::SIN_REGISTRO, true) && !$destinoMenu) {
             $etiqueta = self::nombre($registro);
@@ -175,7 +175,7 @@ class Migas
                 }
             }
         }
-        foreach (['nombre', 'name', 'titulo', 'asunto', 'numero', 'consecutivo', 'codigo', 'usuario'] as $a) {
+        foreach (['nombre', 'name', 'titulo', 'asunto', 'numero', 'consecutivo', 'codigo', 'usuario', 'correo', 'email'] as $a) {
             $v = $m->getAttribute($a);
             $v = is_scalar($v) ? trim((string) $v) : ''; // «usuario» puede ser una relación
             if ($v !== '') {
