@@ -92,7 +92,7 @@ class AvisoController extends Controller
         abort_unless($r->user()->esAdmin(), 403);
         $hechas = [];
         try {
-            foreach (['rec_resumen', 'rec_cumple'] as $cual) {
+            foreach (['rec_resumen'] as $cual) {
                 if (!\App\Models\WhatsApp\Plantilla::where('nombre', \App\Models\WhatsApp\Plantilla::SISTEMA[$cual])->whereNotIn('estado', ['REJECTED', 'DISABLED'])->exists()) {
                     $plantillas->crearDelSistema($cual);
                     $hechas[] = \App\Models\WhatsApp\Plantilla::SISTEMA[$cual];

@@ -21,7 +21,6 @@
     .chip{display:inline-block;background:#ecfdf5;color:#047857;border-radius:10px;padding:2px 8px;margin:2px 4px 2px 0;font-size:9px;font-weight:bold}
     .chip.nuevo{background:#eff6ff;color:#1d4ed8}.chip.fin{background:#fef3c7;color:#92400e}
     .alerta{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:6px;padding:6px 9px;margin:3px 0;font-size:9px}
-    .cumple{background:#fdf4ff;border:1px solid #f5d0fe;color:#86198f;border-radius:6px;padding:7px 9px;font-size:10px;font-weight:bold}
     .vacio{color:#94a3b8;font-style:italic;text-align:center;padding:14px}
     .lema{text-align:center;color:{{ $azul }};font-style:italic;font-size:8.5px;margin-top:16px}
 </style>
@@ -40,9 +39,6 @@
     @isset($d['desechos'])<div class="kpi rojo"><div class="k">Desechos</div><div class="v">{{ $n($d['desechos']['peso']) }} kg</div></div>@endisset
 </div>
 
-@if($d['cumpleanos'])
-    <div class="cumple">🎂 Hoy cumple años: {{ implode(', ', $d['cumpleanos']) }}</div>
-@endif
 
 @if(!empty($d['pichingas']['tipos_nuevos']) || !empty($d['solventes']['nuevos']) || !empty($d['solventes']['terminados']))
     <h2>Novedades</h2>

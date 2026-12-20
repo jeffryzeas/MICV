@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
-/** Reciclaje: Excel de boletas, reporte diario al jefe por WhatsApp (los textos de «Mensajes / SMS») y cumpleaños. */
+/** Reciclaje: Excel de boletas, reporte diario al jefe por WhatsApp (los textos de «Mensajes / SMS»). */
 class ReciclajeAvisosTest extends TestCase
 {
     use RefreshDatabase;
@@ -60,8 +60,6 @@ class ReciclajeAvisosTest extends TestCase
         Plantilla::create(['nombre' => Plantilla::SISTEMA['rec_resumen'], 'idioma' => 'es', 'categoria' => 'UTILITY', 'estado' => 'APPROVED',
             'cuerpo' => 'Buenas tardes {{1}}. Ya están listos los mensajes del día {{2}} de {{3}}. Toque «Ver mensajes» y se los enviamos por este chat.',
             'botones' => [['type' => 'QUICK_REPLY', 'text' => 'Ver mensajes']], 'variables' => [1 => 'libre', 2 => 'libre', 3 => 'libre']]);
-        Plantilla::create(['nombre' => Plantilla::SISTEMA['rec_cumple'], 'idioma' => 'es', 'categoria' => 'MARKETING', 'estado' => 'APPROVED',
-            'cuerpo' => '¡Feliz cumpleaños, {{1}}! De parte de {{2}}.', 'variables' => [1 => 'libre', 2 => 'libre']]);
         Http::fake(['graph.facebook.com/*/messages' => function (Peticion $r) {
             $this->enviados[] = $r->data();
 
@@ -171,32 +169,5 @@ class ReciclajeAvisosTest extends TestCase
         Carbon::setTestNow(Carbon::parse('2026-12-22 16:00:00', 'America/Costa_Rica'));
         $this->artisan('reciclaje:avisos')->assertSuccessful();
         $this->assertSame(1, Aviso::withoutGlobalScopes()->where('tipo', 'resumen')->count());
-    }
-
-    public function test_cumpleanos_con_felicitacion_por_whatsapp_una_vez_por_ano(): void
-    {
-        $this->whatsapp();
-        Reciclaje::usar($this->rec);
-        $ana = Personal::create(['nombre' => 'Ana Mora', 'telefono' => '8888 2222', 'activo' => true, 'puestos' => ['operario'], 'fecha_nacimiento' => '1990-12-21']);
-        Personal::create(['nombre' => 'Luis Brenes', 'telefono' => '8888 3333', 'activo' => true, 'puestos' => ['chofer'], 'fecha_nacimiento' => '1985-12-28']);
-        Reciclaje::usar(null);
-
-        $this->actingAs($this->jefe)->get(route('reciclaje.cumpleanos.index'))->assertOk()
-            ->assertSee('Hoy cumplen años')->assertSee('Ana Mora')->assertSee('En 7 días')->assertSee('cumple 36');
-        $this->actingAs($this->jefe)->get(route('reciclaje.inicio'))->assertSee('Hoy cumple años');
-
-        $this->actingAs($this->jefe)->post(route('reciclaje.cumpleanos.felicitar'), ['tipo' => 'personal', 'id' => $ana->id])->assertSessionHas('ok');
-        $this->assertSame(Plantilla::SISTEMA['rec_cumple'], $this->enviados[0]['template']['name']);
-        $this->assertSame(['Ana', 'Reciclaje de Envases'], array_column($this->enviados[0]['template']['components'][0]['parameters'], 'text'));
-        $this->actingAs($this->jefe)->post(route('reciclaje.cumpleanos.felicitar'), ['tipo' => 'personal', 'id' => $ana->id])->assertSessionHas('ok');
-        $this->assertCount(1, $this->enviados); // «Ya se le felicitó este año»
-
-        // Automático: no la repite; el texto para SMS usa el nombre y el negocio.
-        Reciclaje::usar($this->rec);
-        \App\Models\Reciclaje\PerfilNegocio::firstOrFail()->update(['cumple_activo' => true, 'cumple_hora' => '08:00', 'cumple_mensaje' => 'Feliz día {nombre}, de {negocio}']);
-        $this->assertSame('Feliz día Ana, de Reciclaje de Envases', \App\Services\Reciclaje\Avisos::textoCumple('Ana Mora'));
-        Reciclaje::usar(null);
-        $this->artisan('reciclaje:avisos')->assertSuccessful();
-        $this->assertCount(1, $this->enviados);
     }
 }

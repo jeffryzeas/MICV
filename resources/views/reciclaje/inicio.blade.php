@@ -14,13 +14,6 @@
             @endif
         </div>
     </x-slot>
-    @if(!empty($cumpleHoy))
-        <a href="{{ route('reciclaje.cumpleanos.index') }}" class="flex items-center gap-3 rounded-xl border-2 border-pink-200 bg-pink-50 px-4 py-3 text-sm text-pink-900 hover:bg-pink-100">
-            <i data-lucide="party-popper" class="size-5 shrink-0 text-pink-500"></i>
-            <span><b>Hoy cumple años:</b> {{ collect($cumpleHoy)->pluck('nombre')->implode(', ') }} · <span class="underline">Felicitar</span></span>
-        </a>
-    @endif
-
 
     {{-- Tarjetas de conteo (solo de los módulos que el usuario tiene) --}}
         @php

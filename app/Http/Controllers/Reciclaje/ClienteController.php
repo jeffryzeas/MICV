@@ -141,7 +141,6 @@ class ClienteController extends Controller
             'contactos.*.cargo' => 'nullable|string|max:120',
             'contactos.*.telefono' => 'nullable|string|max:50',
             'contactos.*.email' => 'nullable|email|max:255',
-            'contactos.*.fecha_nacimiento' => 'nullable|date|before:today|after:1900-01-01',
             'contactos.*.puede_recibir' => 'nullable|boolean',
             'contactos.*.activo' => 'nullable|boolean',
         ]);
@@ -186,7 +185,6 @@ class ClienteController extends Controller
                 'cargo' => trim((string) ($fila['cargo'] ?? '')) ?: null,
                 'telefono' => trim((string) ($fila['telefono'] ?? '')) ?: null,
                 'email' => trim((string) ($fila['email'] ?? '')) ?: null,
-                'fecha_nacimiento' => ($fila['fecha_nacimiento'] ?? null) ?: null,
                 'es_principal' => false,
                 'puede_recibir' => !empty($fila['puede_recibir']),
                 'activo' => !empty($fila['activo']),

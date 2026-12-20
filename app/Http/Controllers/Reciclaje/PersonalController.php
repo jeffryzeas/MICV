@@ -141,7 +141,6 @@ class PersonalController extends Controller
             'puestos.*' => ['string', Rule::in(array_keys(Personal::puestos()))],
             'telefono' => 'nullable|string|max:50',
             'email'    => 'nullable|email|max:255',
-            'fecha_nacimiento' => 'nullable|date|before:today|after:1900-01-01',
             'activo'   => 'nullable|boolean',
         ], [
             'cedula.unique' => 'Ya existe otra persona registrada con esa cédula.',

@@ -122,7 +122,7 @@ class Navegacion
             'admin.video-promocional.' => 'admin.video-promocional.index', 'chat.' => 'chat.index',
             'autoservicio.' => 'autoservicio.panel', 'contabilidad.' => 'contabilidad.index',
             'correos.' => 'correos.index', 'clientes.' => 'clientes.index', 'cv.' => 'clientes.index',
-            'tarjetas.' => 'tarjetas.index', 'cartas.' => 'cartas.index', 'fotos.' => 'fotos.index',
+            'tarjetas.' => 'tarjetas.index', 'cumpleanos.' => 'cumpleanos.index', 'cartas.' => 'cartas.index', 'fotos.' => 'fotos.index',
         ];
         if ($r->routeIs('cv-enlace.*') && $r->route('token')) {
             return route('cv-enlace.abrir', $r->route('token'));
