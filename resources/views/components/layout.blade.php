@@ -222,14 +222,14 @@
         </header>
 
         <main id="appMain" class="flex-1 p-5">
-            @if(count($migasPagina) > 1)
+            @if(count($migasPagina) >= 1)
                 <nav class="jz-migas" aria-label="Ruta de navegación">
                     @foreach($migasPagina as $k => [$etq, $url])
                         @if($k > 0)<svg class="sep" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>@endif
                         @if($url)
                             <a href="{{ $url }}">@if($k === 0)<svg class="casa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>@endif{{ $etq }}</a>
                         @elseif($loop->last)
-                            <span class="actual" aria-current="page" title="{{ $etq }}">{{ $etq }}</span>
+                            <span class="actual" aria-current="page" title="{{ $etq }}">@if($k === 0)<svg class="casa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline;vertical-align:-3px;margin-right:5px"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>@endif{{ $etq }}</span>
                         @else
                             <span>{{ $etq }}</span>
                         @endif
