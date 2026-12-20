@@ -1,6 +1,7 @@
 @props([
     'titulo' => 'Mi CV',
     'activo' => '',
+    'migas' => null, // ruta de navegación a mano: [['Clientes', url], ['Juan', null]]; si no, se arma sola
 ])
 @php
     $configuracionSistema = \App\Models\Configuracion::actualSegura();
@@ -9,6 +10,12 @@
     $rolBadge = $yo?->esAdmin() ? 'Admin' : ($yo?->esCliente() ? 'Mi cuenta' : ($miCyber?->nombre ?? 'Negocio'));
     $usuarioNombre = $yo?->name;
     $menuItems = \App\Support\Menu::para($yo);
+    try {
+        $migasPagina = is_array($migas) ? $migas : \App\Support\Migas::armar($menuItems, (string) $activo, (string) $titulo);
+    } catch (\Throwable $e) {
+        report($e);
+        $migasPagina = [];
+    }
     $logoutUrl = route('logout');
     $logoUrl = $miCyber?->logoUrl();
     $colorPrimario = $miCyber?->color_primario ?? $configuracionSistema?->color_primario ?? '#0B3C74';
@@ -55,6 +62,18 @@
 .cedula-box input { border:1.5px solid #d7dee6; border-radius:8px; padding:10px; font-size:16px; text-align:center; }
 .cedula-box input:focus { outline:none; border-color:#c9971f; box-shadow:0 0 0 3px rgba(201,151,31,.2); }
 .cedula-box .sep { color:#9aa7b5; font-weight:700; }
+
+/* ===== Ruta de navegación (Inicio › Clientes › Juan › Editar) ===== */
+.jz-migas { display:flex; align-items:center; flex-wrap:wrap; gap:2px 6px; margin:-4px 0 14px; font-size:14px; line-height:1.4; color:#6b7280; }
+.jz-migas a { display:inline-flex; align-items:center; gap:5px; color:#6b7280; text-decoration:none; border-radius:6px; padding:2px 4px; margin:0 -4px; transition:color .15s, background-color .15s; }
+.jz-migas a:hover { color: rgb(var(--jz-azul-800)); background:rgba(0,0,0,.04); }
+.jz-migas .sep { width:15px; height:15px; color:#9ca3af; flex-shrink:0; }
+.jz-migas .actual { color:#111827; font-weight:700; max-width:40ch; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.jz-migas svg.casa { width:16px; height:16px; }
+.dark .jz-migas, .dark .jz-migas a { color:#8b96a8; }
+.dark .jz-migas a:hover { color:#eef3fb; background:rgba(255,255,255,.06); }
+.dark .jz-migas .actual { color:#eef3fb; }
+@media print { .jz-migas { display:none; } }
 
 /* ===== MODO OSCURO ===== */
 /* Overrides centralizados sobre las clases que ya usa TODO el sistema —
@@ -203,6 +222,20 @@
         </header>
 
         <main id="appMain" class="flex-1 p-5">
+            @if(count($migasPagina) > 1)
+                <nav class="jz-migas" aria-label="Ruta de navegación">
+                    @foreach($migasPagina as $k => [$etq, $url])
+                        @if($k > 0)<svg class="sep" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>@endif
+                        @if($url)
+                            <a href="{{ $url }}">@if($k === 0)<svg class="casa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>@endif{{ $etq }}</a>
+                        @elseif($loop->last)
+                            <span class="actual" aria-current="page" title="{{ $etq }}">{{ $etq }}</span>
+                        @else
+                            <span>{{ $etq }}</span>
+                        @endif
+                    @endforeach
+                </nav>
+            @endif
             @if(session('mensaje'))
                 <div class="mb-4 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 text-sm">
                     {{ session('mensaje') }}
