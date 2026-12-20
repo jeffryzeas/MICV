@@ -170,4 +170,40 @@ class ReciclajeAvisosTest extends TestCase
         $this->artisan('reciclaje:avisos')->assertSuccessful();
         $this->assertSame(1, Aviso::withoutGlobalScopes()->where('tipo', 'resumen')->count());
     }
+
+    public function test_mensajes_sms_se_envian_por_api_tal_cual(): void
+    {
+        $this->dia();
+        // Sin números configurados: el módulo avisa dónde agregarlos.
+        $this->actingAs($this->jefe)->get(route('reciclaje.mensajes.index'))->assertOk()->assertSee('Configurar números')->assertDontSee('Enviar por API</button>', false);
+
+        $this->whatsapp();
+        $this->actingAs($this->jefe)->put(route('reciclaje.avisos.guardar'), ['aviso_hora' => '17:00',
+            'destinos' => [['nombre' => 'Berny', 'telefono' => '8888 1111'], ['nombre' => 'Ana', 'telefono' => '8888 2222']], 'incluir' => ['resumen']])->assertSessionHasNoErrors();
+        $this->actingAs($this->jefe)->get(route('reciclaje.mensajes.index'))->assertOk()->assertSee('Enviar por API')->assertSee('Todos (2)');
+
+        Reciclaje::usar($this->rec);
+        $texto = Sms::pichingas(now(), null);
+        Reciclaje::usar(null);
+
+        // Solo a Berny (índice 0); no ha escrito en 24 h → plantilla con «Ver mensajes».
+        $this->actingAs($this->jefe)->postJson(route('reciclaje.mensajes.whatsapp'), ['texto' => $texto, 'fecha' => now()->toDateString(), 'destino' => 0])->assertOk()->assertJson(['ok' => true]);
+        $this->assertCount(1, $this->enviados);
+        $this->assertSame('50688881111', $this->enviados[0]['to']);
+        $this->assertSame(Plantilla::SISTEMA['rec_resumen'], $this->enviados[0]['template']['name']);
+        // Y el reporte del día también queda esperando: al tocar el botón llegan los dos, en orden.
+        $this->actingAs($this->jefe)->post(route('reciclaje.avisos.enviar'))->assertSessionHas('ok');
+        $primero = Aviso::withoutGlobalScopes()->orderBy('id')->firstOrFail();
+        $this->webhook(['type' => 'button', 'button' => ['text' => 'Ver mensajes', 'payload' => 'rec:'.$primero->id]])->assertOk();
+        $textos = collect($this->enviados)->where('type', 'text')->where('to', '50688881111')->pluck('text.body')->all();
+        Reciclaje::usar($this->rec);
+        $this->assertSame([$texto, Sms::resumenDia(now())], $textos);
+        Reciclaje::usar(null);
+
+        // Ventana abierta: el texto (aunque lo hayan editado en pantalla) sale directo.
+        $this->enviados = [];
+        $this->actingAs($this->jefe)->postJson(route('reciclaje.mensajes.whatsapp'), ['texto' => "Editado a mano\nlínea 2", 'destino' => 0])->assertOk();
+        $this->assertSame([['text', "Editado a mano\nlínea 2"]], array_map(fn ($x) => [$x['type'], $x['text']['body'] ?? null], $this->enviados));
+        $this->actingAs($this->jefe)->postJson(route('reciclaje.mensajes.whatsapp'), ['texto' => 'x', 'destino' => 4])->assertStatus(422);
+    }
 }

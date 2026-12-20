@@ -115,11 +115,41 @@ class Avisos
         if (!$textos) {
             throw new RuntimeException('No hay mensajes para enviar (revise qué mensajes incluir).');
         }
+
+        return $this->enviarTextos($c, $fecha, $textos, $u, null, false);
+    }
+
+    /** Números del reporte diario (los que tienen teléfono). */
+    public static function destinos(): array
+    {
+        return array_values(array_filter((array) PerfilNegocio::actual()->aviso_destinos, fn ($x) => trim((string) ($x['telefono'] ?? '')) !== ''));
+    }
+
+    /**
+     * Manda textos (tal cual) por WhatsApp a los números del reporte diario, o a uno solo ($indice).
+     * Si la persona no escribió en 24 h, primero va la plantilla con «Ver mensajes» y los textos salen al tocarlo.
+     *
+     * @return array<int, array{nombre:string, ok:bool, detalle:string}>
+     */
+    public function enviarTextos(Cyber $c, Carbon $fecha, array $textos, ?User $u = null, ?int $indice = null, bool $guardarTextos = true): array
+    {
+        $perfil = PerfilNegocio::actual();
+        $destinos = self::destinos();
+        if ($indice !== null) {
+            $destinos = isset($destinos[$indice]) ? [$destinos[$indice]] : [];
+        }
+        if (!$destinos) {
+            throw new RuntimeException('Agregue los números en «Reporte diario por WhatsApp».');
+        }
+        $textos = array_values(array_filter(array_map(fn ($x) => mb_substr(trim((string) $x), 0, 4096), $textos)));
+        if (!$textos) {
+            throw new RuntimeException('El mensaje está vacío.');
+        }
         $res = [];
         foreach ($destinos as $x) {
             $nom = trim((string) ($x['nombre'] ?? '')) ?: 'Jefe';
             $aviso = Aviso::create(['tipo' => 'resumen', 'fecha' => $fecha->toDateString(), 'nombre' => $nom, 'telefono' => $x['telefono'], 'user_id' => $u?->id,
-                'canal' => 'whatsapp', 'estado' => 'pendiente']);
+                'canal' => 'whatsapp', 'estado' => 'pendiente', 'textos' => $guardarTextos ? $textos : null]);
             try {
                 $k = $this->wa->contactoDeNumero((string) $x['telefono'], $this->codigoPais($c));
                 $aviso->update(['referencia' => 'wa:'.$k->wa_id]);
@@ -132,8 +162,8 @@ class Avisos
                 if (!$listo) {
                     throw new RuntimeException($motivo.' (el jefe no ha escrito en las últimas 24 h; sin la plantilla Meta no deja mandarle mensajes).');
                 }
-                // Avisos viejos que seguían esperando quedan vencidos.
-                Aviso::where('tipo', 'resumen')->where('referencia', 'wa:'.$k->wa_id)->where('estado', 'esperando')->whereKeyNot($aviso->id)->update(['estado' => 'vencido']);
+                // Avisos de hace más de 3 días que seguían esperando quedan vencidos (los recientes salen todos juntos al tocar el botón).
+                Aviso::where('tipo', 'resumen')->where('referencia', 'wa:'.$k->wa_id)->where('estado', 'esperando')->where('created_at', '<', now()->subDays(3))->update(['estado' => 'vencido']);
                 $m = $this->wa->enviarPlantilla($k, Plantilla::delSistema('rec_resumen'), [
                     1 => explode(' ', $nom)[0],
                     2 => $fecha->locale('es')->isoFormat('dddd D [de] MMMM'),
@@ -185,8 +215,12 @@ class Avisos
         }
         Reciclaje::usar($c);
         try {
-            $aviso->update(['estado' => 'enviando']);
-            $this->mandarTextos($aviso, $k, $this->textos($aviso->fecha, PerfilNegocio::actual()->aviso_incluir), $this->remitente($c, null));
+            // Todo lo que esperaba a esa persona en esa recicladora, en orden (reporte del día y mensajes mandados desde «Mensajes / SMS»).
+            $pendientes = (clone $q)->where('cyber_id', $c->id)->where('referencia', $aviso->referencia)->orderBy('id')->get();
+            foreach ($pendientes as $a) {
+                $a->update(['estado' => 'enviando']);
+                $this->mandarTextos($a, $k, $a->textos ?: $this->textos($a->fecha, PerfilNegocio::actual()->aviso_incluir), $this->remitente($c, null));
+            }
         } finally {
             Reciclaje::usar(null);
         }
