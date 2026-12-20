@@ -1,0 +1,1 @@
+{{-- Vista antigua conservada por compatibilidad. El controlador actual genera las páginas con informe_pichingas_pagina. --}}

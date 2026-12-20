@@ -42,6 +42,7 @@ class Permisos
         "pos.config" => "Configurar POS",
         "marca" => "Marca del negocio",
         "personal" => "Administrar usuarios del negocio",
+        ...Reciclaje::MODULOS, // módulos de reciclaje (si el administrador los activa al negocio)
     ];
 
     public const PRESETS = [

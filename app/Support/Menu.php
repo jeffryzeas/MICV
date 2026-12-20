@@ -375,6 +375,7 @@ class Menu
         if ($u->esAdmin()) $items[]=['id'=>'whatsapp','url'=>route('whatsapp.index'),'icon'=>'message-circle','label'=>'WhatsApp','badge'=>\App\Models\WhatsApp\Contacto::where('no_leidos','>',0)->count() ?: null];
         if ($u->esAdmin()) $items[]=['id'=>'telegram-chat','url'=>route('admin.telegram-cv.chat'),'icon'=>'send','label'=>'Telegram (chats)'];
         if ($u->tienePermiso('contabilidad.ver')) $items[]=['id'=>'contabilidad','url'=>route('contabilidad.index'),'icon'=>'calculator','label'=>'Ingresos y gastos'];
+        if ($rec = \App\Support\Reciclaje::menu()) $items[] = $rec; // recicladoras (módulos de REI)
         $mapa = [
             'contabilidad'=>'contabilidad.ver',
             'postulaciones'=>'cv', 'postulaciones-envios'=>'cv', 'postulaciones-nuevo'=>'cv', 'postulaciones-empresas'=>'cv', 'postulaciones-gmail'=>'cv',
@@ -418,7 +419,7 @@ class Menu
         }
         unset($item);
         // Daily work first, administrative settings last; permission filtering stays below.
-        $orden = array_flip(['dashboard', 'clientes', 'clientes-nuevo', 'clientes-importar', 'autoservicio', 'solicitudes-cv', 'pos', 'contabilidad', 'driver', 'documentos', 'pdf', 'nasa', 'fotos', 'tarjetas', 'cartas', 'postulaciones', 'correos', 'whatsapp', 'telegram-chat', 'chat', 'equipo', 'marca', 'cybers', 'usuarios', 'configuracion', 'seguridad', 'perfil']);
+        $orden = array_flip(['dashboard', 'reciclaje', 'clientes', 'clientes-nuevo', 'clientes-importar', 'autoservicio', 'solicitudes-cv', 'pos', 'contabilidad', 'driver', 'documentos', 'pdf', 'nasa', 'fotos', 'tarjetas', 'cartas', 'postulaciones', 'correos', 'whatsapp', 'telegram-chat', 'chat', 'equipo', 'marca', 'cybers', 'usuarios', 'configuracion', 'seguridad', 'perfil']);
         usort($items, fn ($a, $b) => ($orden[$a['id']] ?? 16) <=> ($orden[$b['id']] ?? 16));
 
         return array_values(

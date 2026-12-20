@@ -11,13 +11,21 @@ export default {
       colors: {
         azul: {
           950: '#061a33',
+          900: '#082a52',
           800: 'rgb(var(--jz-azul-800) / <alpha-value>)',
+          700: '#0a4a86',
           600: '#145ca6',
+          500: '#1c6fc0',
           400: '#3d84cf',
+          200: '#b3ccec',
+          100: '#d7e5f5',
+          50: '#eef3fb',
         },
         oro: {
           700: 'rgb(var(--jz-oro-700) / <alpha-value>)',
+          600: '#b8871d',
           500: 'rgb(var(--jz-oro-500) / <alpha-value>)',
+          400: '#ddb13f',
           300: '#e8c766',
         },
       },

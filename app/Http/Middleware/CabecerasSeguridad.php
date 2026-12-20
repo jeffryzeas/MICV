@@ -49,7 +49,8 @@ class CabecerasSeguridad
                 "Content-Security-Policy",
                 implode("; ", [
                     "default-src 'self'",
-                    "script-src 'self' 'unsafe-inline' https://www.google.com https://www.gstatic.com https://www.recaptcha.net" . ($meta ? " https://connect.facebook.net" : ""),
+                    // Reciclaje (pantallas de REI): Alpine.js (copia local) evalúa sus expresiones en la página.
+                    "script-src 'self' 'unsafe-inline'" . ($request->routeIs('reciclaje.*') ? " 'unsafe-eval'" : "") . " https://www.google.com https://www.gstatic.com https://www.recaptcha.net" . ($meta ? " https://connect.facebook.net" : ""),
                     "style-src 'self' 'unsafe-inline'",
                     "img-src 'self' data: blob:" . $imgNasa . ($meta ? " https://*.facebook.com https://*.fbcdn.net" : ""),
                     "font-src 'self' data:",

@@ -91,6 +91,7 @@ class CyberController extends Controller
             'identificacion_fiscal' => ['nullable','string','max:50'],
             'perfil_uso' => ['required', Rule::in(array_keys(\App\Support\Negocios::PERFILES))],
             'modulos' => ['nullable','array'], 'modulos.*' => [Rule::in(array_keys(\App\Support\Negocios::MODULOS))],
+            'modulos_reciclaje' => ['nullable','array'], 'modulos_reciclaje.*' => [Rule::in(array_keys(\App\Support\Reciclaje::MODULOS))],
             'codigo'           => ['required', 'string', 'max:20', 'regex:/^[A-Z0-9_-]+$/', Rule::unique('cybers', 'codigo')->ignore($c?->id)],
             'nombre'           => ['required', 'string', 'max:120'],
             'direccion'        => ['nullable', 'string', 'max:255'],
@@ -102,7 +103,8 @@ class CyberController extends Controller
         ], ['codigo.regex' => 'El código solo puede tener letras, números, guion y guion bajo.'], ['codigo' => 'código']);
         unset($d['logo']);
         $d['activo'] = $request->boolean('activo');
-        $d['modulos'] = \App\Support\Negocios::modulos($d['perfil_uso'], $d['modulos'] ?? []);
+        $d['modulos'] = array_values(array_unique(array_merge(\App\Support\Negocios::modulos($d['perfil_uso'], $d['modulos'] ?? []), $d['modulos_reciclaje'] ?? [])));
+        unset($d['modulos_reciclaje']);
         $d['contabilidad_pos'] = $request->boolean('contabilidad_pos') && in_array('pos',$d['modulos'],true) && in_array('contabilidad',$d['modulos'],true);
         return $d;
     }
