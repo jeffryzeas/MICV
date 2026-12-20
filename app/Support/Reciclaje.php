@@ -40,7 +40,6 @@ class Reciclaje
         'rec_auditoria' => 'Auditoría / Bitácora',
         'rec_perfil' => 'Datos y logos de los documentos',
         'rec_avisos' => 'Reporte diario al jefe por WhatsApp',
-        'rec_cumpleanos' => 'Cumpleaños y felicitaciones',
     ];
 
     /** Grupos del menú (en el orden en que se muestran). */
@@ -49,7 +48,7 @@ class Reciclaje
         'Inventario' => ['rec_solventes', 'rec_pinturas', 'rec_insumos', 'rec_desechos', 'rec_pichingas'],
         'Catálogos' => ['rec_clientes', 'rec_proveedores', 'rec_personal', 'rec_transporte', 'rec_firmas'],
         'Informes' => ['rec_reportes', 'rec_resumen', 'rec_mensajes', 'rec_auditoria', 'rec_calculadora', 'rec_perfil'],
-        'WhatsApp y personas' => ['rec_avisos', 'rec_cumpleanos'],
+        'WhatsApp' => ['rec_avisos'],
     ];
 
     /** Negocio fijado a mano (comandos, importación, pruebas). */
@@ -78,7 +77,6 @@ class Reciclaje
         ['rec_resumen', 'rec-resumen', 'reciclaje.resumen.dia', 'calendar-check', 'Resumen del día'],
         ['rec_reportes', 'rec-reportes', 'reciclaje.reportes.index', 'bar-chart-3', 'Reportes'],
         ['rec_avisos', 'rec-avisos', 'reciclaje.avisos.index', 'message-circle', 'Reporte diario por WhatsApp'],
-        ['rec_cumpleanos', 'rec-cumpleanos', 'reciclaje.cumpleanos.index', 'cake', 'Cumpleaños'],
         ['rec_calculadora', 'rec-calculadora', 'reciclaje.calculadora', 'calculator', 'Calculadora'],
         ['rec_auditoria', 'rec-auditoria', 'reciclaje.auditoria.index', 'history', 'Auditoría'],
         ['rec_perfil', 'rec-perfil', 'reciclaje.perfil.edit', 'building', 'Datos de los documentos'],

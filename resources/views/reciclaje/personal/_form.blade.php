@@ -33,7 +33,6 @@
         <div class="grid md:grid-cols-2 gap-4">
             <div><label class="block text-sm font-medium text-gray-700 mb-1">Teléfono</label><input type="text" name="telefono" value="{{ old('telefono', $persona->telefono) }}" autocomplete="tel" placeholder="Ej. 8888-8888" class="w-full rounded-lg border-gray-300 focus:border-azul-600 focus:ring-azul-600"></div>
             <div><label class="block text-sm font-medium text-gray-700 mb-1">Correo electrónico</label><input type="email" name="email" value="{{ old('email', $persona->email) }}" autocomplete="email" placeholder="nombre@empresa.com" class="w-full rounded-lg border-gray-300 focus:border-azul-600 focus:ring-azul-600"></div>
-            <div><label class="block text-sm font-medium text-gray-700 mb-1"><i data-lucide="cake" class="mr-1 inline size-4 text-pink-500"></i>Fecha de nacimiento</label><input type="date" name="fecha_nacimiento" value="{{ old('fecha_nacimiento', optional($persona->fecha_nacimiento)->format('Y-m-d')) }}" max="{{ now()->subDay()->format('Y-m-d') }}" class="w-full rounded-lg border-gray-300 focus:border-azul-600 focus:ring-azul-600"><p class="mt-1 text-xs text-gray-400">Para felicitarlo en su cumpleaños (opcional).</p></div>
         </div>
     </div>
 

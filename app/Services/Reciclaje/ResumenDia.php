@@ -4,14 +4,12 @@ namespace App\Services\Reciclaje;
 
 use App\Models\Reciclaje\Boleta;
 use App\Models\Reciclaje\Carga;
-use App\Models\Reciclaje\ClienteContacto;
 use App\Models\Reciclaje\Desecho;
 use App\Models\Reciclaje\Despacho;
 use App\Models\Reciclaje\Insumo;
 use App\Models\Reciclaje\InsumoMovimiento;
 use App\Models\Reciclaje\OrdenTrabajo;
 use App\Models\Reciclaje\PerfilNegocio;
-use App\Models\Reciclaje\Personal;
 use App\Models\Reciclaje\PichingaMovimiento;
 use App\Models\Reciclaje\PichingaTipo;
 use App\Models\Reciclaje\Pintura;
@@ -24,7 +22,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * Lo que pasó en la recicladora en un día: boletas, despachos, pichingas (lavadas, salidas, tipos nuevos),
- * solventes (consumos, nuevos, terminados), pintura, insumos, desechos, alertas y cumpleaños.
+ * solventes (consumos, nuevos, terminados), pintura, insumos, desechos, y alertas.
  * Sirve para el PDF del día, el mensaje al jefe y el texto para copiar.
  */
 class ResumenDia
@@ -139,7 +137,6 @@ class ResumenDia
             }
         }
         $d['alertas'] = $alertas;
-        $d['cumpleanos'] = $tiene('cumpleanos') && PerfilNegocio::actual()->cumple_avisar_jefe !== false ? collect($this->cumpleanosDe($fecha))->pluck('nombre')->all() : [];
         $d['hay_movimiento'] = ($d['boletas']['total'] ?? 0) + ($d['despachos']['total'] ?? 0) + ($d['pichingas']['lavadas'] ?? 0) + ($d['pichingas']['salidas'] ?? 0)
             + count($d['solventes']['consumos'] ?? []) + ($d['pintura']['cubetas'] ?? 0) + count($d['insumos'] ?? []) + ($d['desechos']['registros'] ?? 0)
             + ($d['ordenes']['nuevas'] ?? 0) + ($d['cargas']['nuevas'] ?? 0) + count($d['pichingas']['tipos_nuevos'] ?? []) + count($d['solventes']['nuevos'] ?? []) > 0;
@@ -191,9 +188,6 @@ class ResumenDia
         if ($d['alertas']) {
             $p[] = count($d['alertas']).' alerta(s) de inventario';
         }
-        if ($d['cumpleanos']) {
-            $p[] = 'hoy cumple años: '.implode(', ', $d['cumpleanos']);
-        }
         $t = $p ? implode(' · ', $p) : 'sin movimientos registrados';
 
         return mb_strimwidth($t, 0, 700, '…');
@@ -238,28 +232,5 @@ class ResumenDia
         $html = Pdf::documento(view('reciclaje.pdf.resumen_dia', ['d' => $d, 'n' => fn ($v) => self::n($v)])->render(), '', 'Resumen del día');
 
         return app(Pdf::class)->generar($html, ['formato' => 'letter', 'margen' => ['top' => '10mm', 'right' => '11mm', 'bottom' => '14mm', 'left' => '11mm'], 'pie' => 'Resumen del día']);
-    }
-
-    /** Personal y contactos de clientes que cumplen años en esa fecha. */
-    public function cumpleanosDe(Carbon $fecha): array
-    {
-        return collect($this->cumpleaneros())->filter(fn ($p) => $p['fecha']->format('m-d') === $fecha->format('m-d')
-            || ($fecha->format('m-d') === '02-28' && !$fecha->isLeapYear() && $p['fecha']->format('m-d') === '02-29'))->values()->all();
-    }
-
-    /** Todas las personas con fecha de nacimiento: [tipo, id, nombre, telefono, fecha, detalle]. */
-    public function cumpleaneros(): array
-    {
-        $out = [];
-        foreach (Personal::whereNotNull('fecha_nacimiento')->where('activo', true)->get() as $p) {
-            $out[] = ['tipo' => 'personal', 'id' => $p->id, 'nombre' => $p->nombre, 'telefono' => $p->telefono, 'fecha' => $p->fecha_nacimiento,
-                'detalle' => implode(', ', array_map(fn ($k) => Personal::puestos()[$k] ?? $k, (array) ($p->puestos ?: [$p->puesto]))) ?: 'Personal'];
-        }
-        foreach (ClienteContacto::with('cliente')->whereNotNull('fecha_nacimiento')->where('activo', true)->get() as $c) {
-            $out[] = ['tipo' => 'contacto', 'id' => $c->id, 'nombre' => $c->nombre, 'telefono' => $c->telefono, 'fecha' => $c->fecha_nacimiento,
-                'detalle' => trim(($c->cargo ? $c->cargo.' · ' : '').($c->cliente?->nombre ?? 'Cliente'))];
-        }
-
-        return $out;
     }
 }

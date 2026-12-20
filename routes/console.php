@@ -237,10 +237,18 @@ Artisan::command('video:revisar {video : id del Driver (lo que va después de ?f
     $this->line('Copie todo esto y envíelo para revisar el video.');
 })->purpose('Revisa un video que no se reproduce: qué trae y dónde está dañado');
 
-// Reciclaje: reporte de la tarde al jefe (los mismos mensajes de «Mensajes / SMS») y felicitaciones de cumpleaños.
+// Reciclaje: reporte de la tarde al jefe (los mismos mensajes de «Mensajes / SMS»).
 Artisan::command('reciclaje:avisos', function () {
     foreach (app(\App\Services\Reciclaje\Avisos::class)->automaticos() as $linea) {
         $this->line($linea);
     }
-})->purpose('Envía por WhatsApp el reporte diario al jefe y las felicitaciones de cumpleaños de cada recicladora');
+})->purpose('Envía por WhatsApp el reporte diario al jefe de cada recicladora');
 \Illuminate\Support\Facades\Schedule::command('reciclaje:avisos')->everyFiveMinutes()->withoutOverlapping(15);
+
+// Cumpleaños de las personas de los CV: felicitación automática por WhatsApp (si el administrador la activó).
+Artisan::command('cumpleanos:felicitar', function () {
+    foreach (app(\App\Services\Cumpleanos::class)->automaticos() as $linea) {
+        $this->line($linea);
+    }
+})->purpose('Felicita por WhatsApp a las personas de los CV que cumplen años hoy');
+\Illuminate\Support\Facades\Schedule::command('cumpleanos:felicitar')->everyFiveMinutes()->withoutOverlapping(30);

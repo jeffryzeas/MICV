@@ -24,7 +24,6 @@ use RuntimeException;
  *    pichingas y consumo de cada solvente), sin cambiarles nada.
  *    Si el jefe escribió en las últimas 24 h se mandan directo. Si no, Meta exige una plantilla:
  *    le llega un aviso corto con el botón «Ver mensajes» y, al tocarlo, se le mandan los textos.
- *  - Felicitación de cumpleaños al personal y a los contactos de los clientes.
  */
 class Avisos
 {
@@ -195,51 +194,7 @@ class Avisos
         return true;
     }
 
-    /** Texto de la felicitación (SMS / copiar). */
-    public static function textoCumple(string $nombre): string
-    {
-        $perfil = PerfilNegocio::actual();
-        $t = trim((string) ($perfil->cumple_mensaje ?: str_replace('\n', "\n", PerfilNegocio::CUMPLE_MENSAJE)));
-
-        return strtr($t, ['{nombre}' => explode(' ', trim($nombre))[0] ?: $nombre, '{nombre_completo}' => $nombre, '{negocio}' => (string) $perfil->nombre]);
-    }
-
-    /** Felicita a una persona por WhatsApp (una vez por año). */
-    public function felicitar(Cyber $c, array $persona, ?User $u = null): array
-    {
-        $ref = $persona['tipo'].':'.$persona['id'];
-        $hoy = self::ahora($c);
-        $ya = Aviso::where('tipo', 'cumple')->where('referencia', $ref)->where('estado', 'enviado')->whereYear('fecha', $hoy->year)->exists();
-        if ($ya) {
-            return ['ok' => true, 'detalle' => 'Ya se le felicitó este año.'];
-        }
-        $aviso = Aviso::create(['tipo' => 'cumple', 'fecha' => $hoy->toDateString(), 'referencia' => $ref, 'nombre' => $persona['nombre'], 'telefono' => $persona['telefono'],
-            'user_id' => $u?->id, 'canal' => 'whatsapp', 'estado' => 'pendiente']);
-        try {
-            if (!trim((string) $persona['telefono'])) {
-                throw new RuntimeException('No tiene teléfono registrado.');
-            }
-            [$listo, $motivo] = self::estadoWhatsApp('rec_cumple');
-            if (!$listo) {
-                throw new RuntimeException($motivo);
-            }
-            $k = $this->wa->contactoDeNumero((string) $persona['telefono'], $this->codigoPais($c));
-            $m = $this->wa->enviarPlantilla($k, Plantilla::delSistema('rec_cumple'), [
-                1 => explode(' ', trim($persona['nombre']))[0] ?: $persona['nombre'],
-                2 => (string) (PerfilNegocio::actual()->nombre ?: $c->nombre),
-            ], $this->remitente($c, $u));
-            $ok = $m->estado !== 'fallido';
-            $aviso->update(['estado' => $ok ? 'enviado' : 'fallido', 'mensaje_id' => $m->id, 'detalle' => $ok ? null : $m->error]);
-
-            return ['ok' => $ok, 'detalle' => $ok ? 'Felicitación enviada por WhatsApp.' : (string) $m->error];
-        } catch (\Throwable $e) {
-            $aviso->update(['estado' => 'fallido', 'detalle' => mb_substr($e->getMessage(), 0, 500)]);
-
-            return ['ok' => false, 'detalle' => $e->getMessage()];
-        }
-    }
-
-    /** Lo automático (cada 5 minutos): resumen de la tarde y felicitaciones del día. */
+    /** Lo automático (cada 5 minutos): el reporte de la tarde. */
     public function automaticos(): array
     {
         $hechos = [];
@@ -260,14 +215,6 @@ class Avisos
                         $hechos[] = $c->nombre.': resumen ('.collect($r)->where('ok', true)->count().'/'.count($r).')';
                     } catch (\Throwable $e) {
                         $hechos[] = $c->nombre.': resumen sin enviar ('.$e->getMessage().')';
-                    }
-                }
-                if (in_array('rec_cumpleanos', $mods, true) && $perfil->cumple_activo && $ahora->format('H:i') >= $perfil->cumple_hora
-                    && (!$perfil->cumple_ultimo || $perfil->cumple_ultimo->toDateString() !== $ahora->toDateString())) {
-                    $perfil->update(['cumple_ultimo' => $ahora->toDateString()]);
-                    foreach ($this->resumen->cumpleanosDe($ahora) as $p) {
-                        $r = $this->felicitar($c, $p);
-                        $hechos[] = $c->nombre.': cumpleaños de '.$p['nombre'].' ('.$r['detalle'].')';
                     }
                 }
             } finally {

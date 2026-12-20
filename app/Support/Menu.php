@@ -146,6 +146,12 @@ class Menu
                     : "Lista de clientes",
             ],
             [
+                "id" => "cumpleanos",
+                "url" => route("cumpleanos.index"),
+                "icon" => "cake",
+                "label" => "Cumpleaños",
+            ],
+            [
                 "id" => "cartas",
                 "url" => route("cartas.index"),
                 "icon" => "mail",

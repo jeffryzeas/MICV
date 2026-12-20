@@ -19,6 +19,7 @@ class Configuracion extends Model
         'marca_facebook', 'marca_instagram', 'marca_tiktok', 'pie_pagina',
         'legal_responsable', 'legal_identificacion', 'legal_pais', 'legal_terminos', 'legal_privacidad',
         'legal_contrato', 'legal_cookies', 'legal_version', 'legal_actualizado_en', 'android_paquete', 'android_sha256',
+        'cumple_activo', 'cumple_hora', 'cumple_mensaje', 'cumple_ultimo',
     ];
 
     protected $hidden = ['smtp_password', 'recaptcha_secret_key', 'nasa_api_key'];
@@ -37,6 +38,8 @@ class Configuracion extends Model
             'nasa_api_key'         => 'encrypted',
             'pdf_clientes'         => 'boolean',
             'legal_actualizado_en' => 'datetime',
+            'cumple_activo'        => 'boolean',
+            'cumple_ultimo'        => 'date',
             // Se guardan cifradas con la APP_KEY: quien lea la tabla no las ve.
             'smtp_password'        => 'encrypted',
             'recaptcha_secret_key' => 'encrypted',

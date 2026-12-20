@@ -14,11 +14,7 @@ class PerfilNegocio extends Model
 
     protected $casts = [
         'aviso_activo' => 'boolean', 'aviso_destinos' => 'array', 'aviso_sin_movimiento' => 'boolean', 'aviso_incluir' => 'array', 'aviso_ultimo' => 'date',
-        'cumple_activo' => 'boolean', 'cumple_avisar_jefe' => 'boolean', 'cumple_ultimo' => 'date',
     ];
-
-    /** Texto de felicitación por defecto ({nombre} y {negocio} se reemplazan). */
-    public const CUMPLE_MENSAJE = "🎉 ¡Feliz cumpleaños, {nombre}! 🎂\nDe parte de todo el equipo de {negocio}, le deseamos un día lleno de alegría, salud y bendiciones. ¡Que cumpla muchos más!";
 
     /** Valores iniciales: los del negocio en MiCV. */
     public static function inicial(): array
