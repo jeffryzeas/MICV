@@ -39,7 +39,12 @@ class InicioController extends Controller
         } catch (\Throwable $e) {
         }
 
+        $cumpleHoy = Reciclaje::puede('rec_cumpleanos')
+            ? app(\App\Services\Reciclaje\ResumenDia::class)->cumpleanosDe(\App\Services\Reciclaje\Avisos::ahora(Reciclaje::negocio()))
+            : [];
+
         return view('reciclaje.inicio', [
+        'cumpleHoy' => $cumpleHoy,
             'totBoletas'      => \App\Models\Reciclaje\Boleta::count(),
             'totOrdenes'      => \App\Models\Reciclaje\OrdenTrabajo::count(),
             'totPendientes'   => \App\Models\Reciclaje\OrdenTrabajo::where('estado', 'pendiente')->count(),

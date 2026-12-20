@@ -3,7 +3,7 @@
         <div class="flex items-center justify-between">
             <div class="flex items-center gap-2"><i data-lucide="truck" class="size-5 text-azul-800"></i><h2 class="text-xl font-bold text-azul-950">Registros de Despacho</h2></div>
             <div class="flex items-center gap-2">
-                <a href="{{ route('reciclaje.despachos.exportar', request()->only('q','estado')) }}" class="inline-flex items-center gap-2 border border-gray-300 hover:bg-gray-50 text-sm font-semibold px-4 py-2.5 rounded-lg"><i data-lucide="file-spreadsheet" class="size-4"></i> Exportar</a>
+                <a href="{{ route('reciclaje.despachos.exportar', request()->only('q','estado')) }}" class="inline-flex items-center gap-2 border border-gray-300 hover:bg-gray-50 text-sm font-semibold px-4 py-2.5 rounded-lg"><i data-lucide="file-spreadsheet" class="size-4"></i> Excel</a>
                 <a href="{{ route('reciclaje.despachos.create') }}" class="inline-flex items-center gap-2 bg-oro-500 hover:bg-oro-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg">
                     <i data-lucide="plus" class="size-4"></i> Nuevo despacho
                 </a>

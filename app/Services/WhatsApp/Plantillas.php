@@ -145,6 +145,28 @@ class Plantillas
             $datos = ['categoria' => 'AUTHENTICATION', 'cuerpo' => '*{{1}}* es su código de verificación. Por su seguridad, no lo comparta.',
                 'pie' => 'Este código caduca en '.Acceso::MINUTOS.' minutos.', 'botones' => [['type' => 'URL', 'text' => 'Copiar código']], 'variables' => []];
             $extra = ['message_send_ttl_seconds' => Acceso::MINUTOS * 60];
+        } elseif ($cual === 'rec_resumen') {
+            // Reporte diario al jefe: solo texto. Meta no deja mandar mensajes largos sin plantilla,
+            // así que primero llega este aviso y al tocar «Ver mensajes» se envían los mismos textos de «Mensajes / SMS».
+            $cuerpo = 'Buenas tardes {{1}}. Ya están listos los mensajes del día {{2}} de {{3}}. Toque «Ver mensajes» y se los enviamos por este chat.';
+            $botones = [['type' => 'QUICK_REPLY', 'text' => 'Ver mensajes']];
+            $componentes = [
+                ['type' => 'BODY', 'text' => $cuerpo, 'example' => ['body_text' => [['Berny', 'lunes 21 de diciembre', 'Reciclaje de Envases']]]],
+                ['type' => 'FOOTER', 'text' => 'Mensaje automático de MiCV'],
+                ['type' => 'BUTTONS', 'buttons' => $botones],
+            ];
+            $datos = ['categoria' => 'UTILITY', 'cuerpo' => $cuerpo, 'pie' => 'Mensaje automático de MiCV', 'botones' => $botones,
+                'variables' => [1 => 'libre', 2 => 'libre', 3 => 'libre']];
+            $extra = [];
+        } elseif ($cual === 'rec_cumple') {
+            $cuerpo = '¡Feliz cumpleaños, {{1}}! 🎂 De parte de todo el equipo de {{2}} le deseamos un día lleno de alegría, salud y bendiciones. ¡Que cumpla muchos más!';
+            $componentes = [
+                ['type' => 'BODY', 'text' => $cuerpo, 'example' => ['body_text' => [['Ana', 'Reciclaje de Envases']]]],
+                ['type' => 'FOOTER', 'text' => '🎉 Con cariño, su equipo'],
+            ];
+            $datos = ['categoria' => 'MARKETING', 'cuerpo' => $cuerpo, 'pie' => '🎉 Con cariño, su equipo', 'botones' => null,
+                'variables' => [1 => 'libre', 2 => 'libre']];
+            $extra = [];
         } else {
             $cuerpo = 'Hola {{1}}, {{2}} tiene listo su {{3}} para enviárselo por este chat. ¿Desea recibirlo ahora?';
             $botones = [['type' => 'QUICK_REPLY', 'text' => 'Sí, enviármelo'], ['type' => 'QUICK_REPLY', 'text' => 'No, gracias']];
@@ -160,7 +182,7 @@ class Plantillas
         $r = $this->api->post($waba.'/message_templates', ['name' => $nombre, 'language' => 'es', 'category' => $datos['categoria'], 'components' => $componentes] + $extra);
         $p = Plantilla::updateOrCreate(['nombre' => $nombre, 'idioma' => 'es'], [
             'meta_id' => (string) ($r['id'] ?? ''), 'categoria' => $r['category'] ?? $datos['categoria'], 'estado' => $r['status'] ?? 'PENDING',
-            'encabezado' => 'NONE', 'encabezado_texto' => null, 'cuerpo' => $datos['cuerpo'], 'pie' => $datos['pie'],
+            'encabezado' => $datos['encabezado'] ?? 'NONE', 'encabezado_texto' => null, 'cuerpo' => $datos['cuerpo'], 'pie' => $datos['pie'],
             'botones' => $datos['botones'], 'variables' => $datos['variables'], 'motivo' => null,
         ]);
         Actividad::registrar('whatsapp_plantilla', $p->nombre);

@@ -9,6 +9,7 @@
                 <div><label class="block text-xs font-medium text-gray-500 mb-1">Nombre</label><select name="proveedor" class="rounded-lg border-gray-300 text-sm"><option value="">Todos</option>@foreach ($proveedores as $prov)<option value="{{ $prov }}" @selected(request('proveedor') === $prov)>{{ $prov }}</option>@endforeach</select></div>
                 <button class="inline-flex items-center gap-2 bg-azul-800 hover:bg-oro-500 text-white text-sm font-semibold px-4 py-2 rounded-lg"><i data-lucide="filter" class="size-4"></i> Filtrar</button>
                 <a href="{{ route('reciclaje.boletas.reportePdf', request()->query()) }}" target="_blank" class="inline-flex items-center gap-2 border border-gray-300 hover:bg-gray-50 text-sm font-semibold px-4 py-2 rounded-lg"><i data-lucide="file-text" class="size-4"></i> PDF vertical</a>
+                <a href="{{ route('reciclaje.boletas.excel', request()->query()) }}" class="inline-flex items-center gap-2 border border-emerald-600 text-emerald-700 hover:bg-emerald-50 text-sm font-semibold px-4 py-2 rounded-lg"><i data-lucide="file-spreadsheet" class="size-4"></i> Excel</a>
             </form>
         </div>
         <div class="grid sm:grid-cols-4 gap-4">
