@@ -1,0 +1,8 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Reporte de boletas</title>
+@include('reciclaje.pdf._estilos')
+</head><body>
+@include('reciclaje.pdf._cabecera_reporte', ['titulo'=>'REPORTE DE BOLETAS', 'subtitulo'=>\Illuminate\Support\Carbon::parse($desde)->format('d/m/Y').' al '.\Illuminate\Support\Carbon::parse($hasta)->format('d/m/Y')])
+<table class="cards"><tr><td><div class="k">Total boletas</div><div class="v">{{ $resumen['total'] }}</div></td><td><div class="k">Con recolección</div><div class="v">{{ $resumen['entradas'] }}</div></td><td><div class="k">Con entrega</div><div class="v">{{ $resumen['salidas'] }}</div></td><td><div class="k">Mixtas</div><div class="v">{{ $resumen['mixtas'] }}</div></td></tr></table>
+<h2>Resumen por nombre</h2><table class="g"><tr><th>Nombre</th><th class="r">Total</th><th class="r">Recolección</th><th class="r">Entrega</th></tr>@forelse($porProveedor as $r)<tr><td>{{ $r->nombre ?: '—' }}</td><td class="r">{{ $r->total }}</td><td class="r">{{ $r->entradas }}</td><td class="r">{{ $r->salidas }}</td></tr>@empty<tr><td colspan="4" class="c">Sin datos.</td></tr>@endforelse</table>
+<h2>Detalle</h2><table class="g"><tr><th>N.º</th><th>Fecha</th><th>Nombre</th><th>Responsable</th><th class="c">Recolección</th><th class="c">Entrega</th></tr>@forelse($boletas as $b)<tr><td>{{ $b->numero }}</td><td>{{ optional($b->fecha)->format('d/m/Y') }}</td><td>{{ $b->nombre ?: '—' }}</td><td>{{ $b->responsable ?: '—' }}</td><td class="c">{{ $b->tieneEntrada() ? 'Sí' : '—' }}</td><td class="c">{{ $b->tieneSalida() ? 'Sí' : '—' }}</td></tr>@empty<tr><td colspan="6" class="c">Sin boletas.</td></tr>@endforelse</table>
+</body></html>

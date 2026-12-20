@@ -68,6 +68,24 @@
                     ingresos y gastos<small class="mt-1 block text-xs text-gray-500">Requiere ambos módulos. No importa ventas anteriores ni
                         registra automáticamente compras o gastos.</small></span></label>
         </x-ui.panel>
+        <x-ui.panel title="Módulos de reciclaje (REI)" icon="recycle">
+            <p class="mb-3 text-sm text-gray-500">Para recicladoras: active solo los módulos que usa este negocio. Su encargado después le da permiso a su personal en <b>Equipo</b>.</p>
+            <div class="mb-3 flex flex-wrap gap-2">
+                <button type="button" class="btn btn-sec !min-h-0 !py-1.5 text-xs" onclick="document.querySelectorAll('[name=\'modulos_reciclaje[]\']').forEach(c => c.checked = true)">Marcar todos</button>
+                <button type="button" class="btn btn-sec !min-h-0 !py-1.5 text-xs" onclick="document.querySelectorAll('[name=\'modulos_reciclaje[]\']').forEach(c => c.checked = false)">Ninguno</button>
+            </div>
+            @foreach (\App\Support\Reciclaje::GRUPOS as $grupo => $claves)
+                <fieldset class="mb-3 rounded-lg border border-gray-200 p-4">
+                    <legend class="px-1 text-sm font-semibold text-azul-950">{{ $grupo }}</legend>
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                        @foreach ($claves as $key)
+                            <label class="flex items-start gap-2 text-sm"><input class="casilla mt-0.5" type="checkbox" name="modulos_reciclaje[]"
+                                    value="{{ $key }}" @checked(in_array($key, old('modulos_reciclaje', (array) ($cyber->modulos ?? [])), true))><span>{{ \App\Support\Reciclaje::MODULOS[$key] }}</span></label>
+                        @endforeach
+                    </div>
+                </fieldset>
+            @endforeach
+        </x-ui.panel>
         <x-ui.panel title="Marca y estado" icon="palette">
             <div class="form-grid"><label>Color primario<input type="color" name="color_primario"
                         value="{{ old('color_primario', $cyber->color_primario ?: '#0B3C74') }}" class="campo"></label><label>Color

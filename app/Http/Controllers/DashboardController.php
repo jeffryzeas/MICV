@@ -22,6 +22,10 @@ class DashboardController extends Controller
             if ($u->cyber->perfil_uso !== 'contabilidad' && $u->tienePermiso('pos.vender')) return redirect()->route('pos.vender');
             if ($u->tienePermiso('contabilidad.ver')) return redirect()->route('contabilidad.index');
         }
+        // Recicladoras: su inicio es el panel de reciclaje.
+        if (!$u->esAdmin() && \App\Support\Reciclaje::menu() && ($u->cyber?->perfil_uso === 'reciclaje' || !$u->tienePermiso('clientes.ver'))) {
+            return redirect()->route('reciclaje.inicio');
+        }
         if (!$u->esAdmin() && (!$u->esEncargado() || !$u->tienePermiso('clientes.ver'))) { return view('equipo.inicio'); }
         $base = Cliente::query()->visiblesPara($u);
         $inicioMes = now()->startOfMonth();

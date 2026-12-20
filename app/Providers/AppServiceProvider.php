@@ -21,6 +21,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Reciclaje: los documentos usan los datos (nombre, logos, frase) de la recicladora actual.
+        \Illuminate\Support\Facades\View::composer(['reciclaje.*', 'components.reciclaje.*'], function ($v) {
+            if (!array_key_exists('perfil', $v->getData())) {
+                $v->with('perfil', \App\Models\Reciclaje\PerfilNegocio::actual());
+            }
+        });
         // Último acceso de cada cuenta (se ve en Clientes y en Usuarios).
         \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Login::class, function ($e) {
             try {

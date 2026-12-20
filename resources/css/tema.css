@@ -1276,3 +1276,21 @@ html.pos-terminal #appMain{padding:12px!important}
  .we-chip button{@apply grid size-5 place-items-center rounded-full hover:bg-azul-800/20;}
  .we-chip.baja{@apply bg-red-50 text-red-700;}
 }
+/* ===== Módulos de reciclaje (antes REI) ===== */
+[x-cloak]{display:none !important}
+@layer components{
+ /* :where() deja que las clases de cada pantalla (pl-9, w-24…) sigan mandando */
+ .rec :where(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]):not([type=color]),select,textarea){@apply rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 shadow-sm focus:border-azul-800 focus:outline-none focus:ring-2 focus:ring-azul-800/20;}
+ .rec :where(input[type=checkbox],input[type=radio]){@apply h-4 w-4 border-gray-300; accent-color:rgb(var(--jz-azul-800));}
+ .rec :where(select){@apply pr-8;}
+ .rec .rei-lleno{border-color:#16a34a !important;background-color:#f0fdf4 !important;}
+ .dark .rec .rei-lleno{background-color:#0f2a20 !important;border-color:#22c55e !important;}
+ .dark .rec .bg-azul-50,.dark .rec .bg-azul-100,.dark .rec .bg-blue-50,.dark .rec .bg-sky-50,.dark .rec .bg-indigo-50{background-color:#142338 !important;}
+ .dark .rec .bg-oro-50,.dark .rec .bg-amber-50,.dark .rec .bg-yellow-50,.dark .rec .bg-orange-50{background-color:#2a2414 !important;}
+ .dark .rec .bg-emerald-50,.dark .rec .bg-green-50{background-color:#0f2a20 !important;}
+ .dark .rec .bg-red-50,.dark .rec .bg-rose-50{background-color:#2a1414 !important;}
+ .dark .rec .bg-slate-50,.dark .rec .bg-gray-50,.dark .rec .bg-gray-100,.dark .rec .bg-slate-100,.dark .rec .bg-gray-200,.dark .rec .bg-gray-300{background-color:#1c2838 !important;}
+ .dark .rec .border-azul-100,.dark .rec .border-azul-200,.dark .rec .border-blue-100,.dark .rec .border-blue-200{border-color:#2a3648 !important;}
+ .dark .rec .text-azul-950,.dark .rec .text-azul-900{color:#eef3fb !important;}
+ .dark .rec .text-azul-800,.dark .rec .text-azul-700{color:#7fb0e8 !important;}
+}

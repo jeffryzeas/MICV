@@ -209,6 +209,7 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
         require __DIR__.'/nasa.php';
         require __DIR__.'/whatsapp.php';
         require __DIR__.'/driver.php';
+        require __DIR__.'/reciclaje.php';
 
         Route::get('municipios-nicaragua',[\App\Http\Controllers\MunicipioNicaraguaController::class,'index'])->name('municipios.index')->middleware('rol:admin');
         Route::prefix('contabilidad')->name('contabilidad.')->middleware('rol:admin,cyber')->group(function(){
