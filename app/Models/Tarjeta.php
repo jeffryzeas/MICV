@@ -48,7 +48,7 @@ class Tarjeta extends Model
             'cargo'     => (string) $c->profesion,
             'telefono'  => $tel,
             'correo'    => (string) $c->correo,
-            'direccion' => trim(implode(', ', array_filter([$c->municipio_nacimiento, $c->departamento_nacimiento]))) ?: '',
+            'direccion' => trim((string) $c->direccion), // donde vive, no donde nació
             'web'       => (string) ($c->sitio_web ?: $c->linkedin),
             'redes'     => '',
             'frase'     => '',
