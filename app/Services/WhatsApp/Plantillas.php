@@ -158,10 +158,11 @@ class Plantillas
             $datos = ['categoria' => 'UTILITY', 'cuerpo' => $cuerpo, 'pie' => 'Mensaje automático de MiCV', 'botones' => $botones,
                 'variables' => [1 => 'libre', 2 => 'libre', 3 => 'libre']];
             $extra = [];
-        } elseif ($cual === 'rec_cumple') {
+        } elseif ($cual === 'cumple') {
+            // Felicitación de cumpleaños a las personas de los CV (módulo Cumpleaños de MiCV).
             $cuerpo = '¡Feliz cumpleaños, {{1}}! 🎂 De parte de todo el equipo de {{2}} le deseamos un día lleno de alegría, salud y bendiciones. ¡Que cumpla muchos más!';
             $componentes = [
-                ['type' => 'BODY', 'text' => $cuerpo, 'example' => ['body_text' => [['Ana', 'Reciclaje de Envases']]]],
+                ['type' => 'BODY', 'text' => $cuerpo, 'example' => ['body_text' => [['Ana', 'Mi CV']]]],
                 ['type' => 'FOOTER', 'text' => '🎉 Con cariño, su equipo'],
             ];
             $datos = ['categoria' => 'MARKETING', 'cuerpo' => $cuerpo, 'pie' => '🎉 Con cariño, su equipo', 'botones' => null,

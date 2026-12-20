@@ -459,6 +459,10 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
             Route::get("tarjetas", [TarjetaController::class, "index"])->name(
                 "tarjetas.index",
             );
+            // ── Cumpleaños de las personas de los CV
+            Route::get("cumpleanos", [\App\Http\Controllers\CumpleanosController::class, "index"])->name("cumpleanos.index");
+            Route::put("cumpleanos", [\App\Http\Controllers\CumpleanosController::class, "guardar"])->name("cumpleanos.guardar")->middleware("rol:admin");
+            Route::post("cumpleanos/{cliente}/felicitar", [\App\Http\Controllers\CumpleanosController::class, "felicitar"])->name("cumpleanos.felicitar")->middleware(["rol:admin", "throttle:30,1"]);
             Route::get("clientes/{cliente}/acceso", [
                 AccesoClienteController::class,
                 "formulario",

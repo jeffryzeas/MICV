@@ -127,6 +127,7 @@ Route::prefix('reciclaje')->name('reciclaje.')->middleware('rol:admin,cyber')->g
 
     // Mensajes / SMS (central)
     Route::get('mensajes', [MensajeController::class, 'index'])->name('mensajes.index')->middleware('reciclaje:rec_mensajes');
+    Route::post('mensajes/whatsapp', [MensajeController::class, 'whatsapp'])->name('mensajes.whatsapp')->middleware(['reciclaje:rec_mensajes', 'throttle:20,1']);
 
     // Reportes (solo vista en pantalla)
     Route::get('reportes', [ReporteController::class, 'index'])->name('reportes.index')->middleware('reciclaje:rec_reportes');
@@ -145,15 +146,12 @@ Route::prefix('reciclaje')->name('reciclaje.')->middleware('rol:admin,cyber')->g
     Route::put('perfil-negocio', [PerfilNegocioController::class, 'update'])->name('perfil.update')->middleware('reciclaje:rec_perfil');
 
 
-    // Reporte diario al jefe por WhatsApp (con PDF) y cumpleaños
+    // Reporte diario al jefe por WhatsApp (solo texto)
     Route::get('reporte-diario', [\App\Http\Controllers\Reciclaje\AvisoController::class, 'index'])->name('avisos.index')->middleware('reciclaje:rec_avisos');
     Route::put('reporte-diario', [\App\Http\Controllers\Reciclaje\AvisoController::class, 'guardar'])->name('avisos.guardar')->middleware('reciclaje:rec_avisos');
     Route::post('reporte-diario/enviar', [\App\Http\Controllers\Reciclaje\AvisoController::class, 'enviar'])->name('avisos.enviar')->middleware(['reciclaje:rec_avisos', 'throttle:10,1']);
     Route::get('reporte-diario/pdf', [\App\Http\Controllers\Reciclaje\AvisoController::class, 'pdf'])->name('avisos.pdf')->middleware('reciclaje:rec_avisos');
     Route::post('reporte-diario/plantillas', [\App\Http\Controllers\Reciclaje\AvisoController::class, 'plantillas'])->name('avisos.plantillas')->middleware(['reciclaje', 'rol:admin']);
-    Route::get('cumpleanos', [\App\Http\Controllers\Reciclaje\CumpleanosController::class, 'index'])->name('cumpleanos.index')->middleware('reciclaje:rec_cumpleanos');
-    Route::put('cumpleanos', [\App\Http\Controllers\Reciclaje\CumpleanosController::class, 'guardar'])->name('cumpleanos.guardar')->middleware('reciclaje:rec_cumpleanos');
-    Route::post('cumpleanos/felicitar', [\App\Http\Controllers\Reciclaje\CumpleanosController::class, 'felicitar'])->name('cumpleanos.felicitar')->middleware(['reciclaje:rec_cumpleanos', 'throttle:20,1']);
 
     // PDF de los documentos (Chromium, en el servidor)
     Route::get('pdf/orden/{orden}', [PdfController::class, 'orden'])->name('pdf.orden')->middleware('reciclaje:rec_ordenes');

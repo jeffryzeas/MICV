@@ -4,7 +4,7 @@ namespace App\Models\Reciclaje;
 
 use Illuminate\Database\Eloquent\Model;
 
-/** Bitácora de avisos enviados (resumen al jefe, felicitaciones de cumpleaños). */
+/** Bitácora de avisos enviados (reporte diario al jefe). */
 class Aviso extends Model
 {
     use Concerns\DelNegocio;
@@ -13,7 +13,7 @@ class Aviso extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['fecha' => 'date'];
+    protected $casts = ['fecha' => 'date', 'textos' => 'array'];
 
     public function mensaje()
     {

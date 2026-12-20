@@ -157,9 +157,9 @@
 
             {{-- Cumpleaños --}}
             <section class="{{ $card }} p-4 sm:p-5">
-                <h2 class="font-semibold text-azul-950 flex items-center gap-2 mb-2"><x-icono name="cake" class="size-[18px] text-pink-500" /> Cumplen años hoy</h2>
+                <div class="flex items-center justify-between gap-2 mb-2"><h2 class="font-semibold text-azul-950 flex items-center gap-2"><x-icono name="cake" class="size-[18px] text-pink-500" /> Cumplen años hoy</h2><a href="{{ route('cumpleanos.index') }}" class="text-xs font-semibold text-azul-800 hover:text-oro-700">Ver todos →</a></div>
                 @forelse($cumpleaneros as $c)
-                    <div class="flex items-center gap-2 py-1.5 text-sm"><a href="{{ route('clientes.show', $c) }}" class="flex flex-1 min-w-0 items-center justify-between hover:text-azul-800"><span class="truncate">{{ $c->nombreCompleto() }}</span><span class="text-xs text-pink-600 font-semibold shrink-0 ml-2"><x-icono name="cake" class="size-4"/> {{ $c->edad() }}</span></a>@if(($waHoy ??= $yo->esAdmin() && \App\Models\WhatsApp\Cuenta::actual()->conectada()) && $c->telefono)<a href="{{ route('whatsapp.index', ['cliente' => $c->id]) }}" class="grid size-7 shrink-0 place-items-center rounded-full text-emerald-600 hover:bg-emerald-50" title="Felicitar por WhatsApp" aria-label="Felicitar a {{ $c->primer_nombre }} por WhatsApp"><x-icono name="message-circle" class="size-4"/></a>@endif</div>
+                    <div class="flex items-center gap-2 py-1.5 text-sm"><a href="{{ route('clientes.show', $c) }}" class="flex flex-1 min-w-0 items-center justify-between hover:text-azul-800"><span class="truncate">{{ $c->nombreCompleto() }}</span><span class="text-xs text-pink-600 font-semibold shrink-0 ml-2"><x-icono name="cake" class="size-4"/> {{ $c->edad() }}</span></a>@if(($waHoy ??= $yo->esAdmin() && \App\Models\WhatsApp\Cuenta::actual()->conectada()) && $c->telefono)<a href="{{ route('cumpleanos.index') }}" class="grid size-7 shrink-0 place-items-center rounded-full text-emerald-600 hover:bg-emerald-50" title="Felicitar por WhatsApp" aria-label="Felicitar a {{ $c->primer_nombre }} por WhatsApp"><x-icono name="message-circle" class="size-4"/></a>@endif</div>
                 @empty
                     <p class="text-sm text-gray-400">Nadie hoy.</p>
                 @endforelse

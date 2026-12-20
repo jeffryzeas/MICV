@@ -16,7 +16,6 @@ class Personal extends Model
     protected $casts = [
         'activo' => 'boolean',
         'puestos' => 'array',
-        'fecha_nacimiento' => 'date',
     ];
 
     public static function puestos(): array
