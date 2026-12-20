@@ -28,6 +28,7 @@ return new class extends Migration
             $t->string('canal', 20)->default('whatsapp');
             $t->string('estado', 20)->default('pendiente'); // enviado | fallido | omitido
             $t->text('detalle')->nullable();
+            $t->json('textos')->nullable();          // los mensajes que salen al tocar «Ver mensajes» (null = los del día)
             $t->foreignId('mensaje_id')->nullable()->constrained('whatsapp_mensajes')->nullOnDelete();
             $t->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
             $t->timestamps();

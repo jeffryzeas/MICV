@@ -127,6 +127,7 @@ Route::prefix('reciclaje')->name('reciclaje.')->middleware('rol:admin,cyber')->g
 
     // Mensajes / SMS (central)
     Route::get('mensajes', [MensajeController::class, 'index'])->name('mensajes.index')->middleware('reciclaje:rec_mensajes');
+    Route::post('mensajes/whatsapp', [MensajeController::class, 'whatsapp'])->name('mensajes.whatsapp')->middleware(['reciclaje:rec_mensajes', 'throttle:20,1']);
 
     // Reportes (solo vista en pantalla)
     Route::get('reportes', [ReporteController::class, 'index'])->name('reportes.index')->middleware('reciclaje:rec_reportes');

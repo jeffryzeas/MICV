@@ -13,7 +13,7 @@ class Aviso extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['fecha' => 'date'];
+    protected $casts = ['fecha' => 'date', 'textos' => 'array'];
 
     public function mensaje()
     {
