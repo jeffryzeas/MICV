@@ -1,4 +1,4 @@
-@props(['titulo' => 'Mi CV', 'ancho' => 'max-w-sm'])
+@props(['titulo' => 'Mi CV', 'ancho' => 'max-w-sm', 'migas' => null])
 @php
     $config = \App\Models\Configuracion::actualSegura();
     $nombre = $config?->nombre_negocio ?? 'Mi CV';
@@ -39,6 +39,16 @@
         <div class="w-12 h-1 rounded-full mt-3" style="background-color:{{ $sec }};"></div>
     </div>
 
+    @if(is_array($migas) && $migas)
+        {{-- Ruta de navegación (con sesión iniciada), igual que en el resto del sistema --}}
+        <nav aria-label="Ruta de navegación" class="jz-migas-publico flex flex-wrap items-center gap-1.5 text-sm text-white/70 mb-3">
+            @foreach($migas as $k => [$etq, $url])
+                @if($k > 0)<x-icono name="chevron-right" class="size-4 text-white/40" />@endif
+                @if($url)<a href="{{ $url }}" class="inline-flex items-center gap-1 hover:text-white">@if($k === 0)<x-icono name="house" class="size-4" />@endif{{ $etq }}</a>
+                @else<span class="text-white font-semibold" aria-current="page">{{ $etq }}</span>@endif
+            @endforeach
+        </nav>
+    @endif
     <div class="bg-white rounded-2xl p-5 sm:p-8" style="box-shadow:0 10px 30px rgba(0,0,0,.28);">
         @if (session('aviso'))
             <div class="mb-4 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 px-4 py-3 text-sm">{{ session('aviso') }}</div>
