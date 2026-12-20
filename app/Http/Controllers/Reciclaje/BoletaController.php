@@ -48,6 +48,79 @@ class BoletaController extends Controller
         ));
     }
 
+    /** Excel de las boletas filtradas: resumen, detalle por envase y totales por cliente/proveedor y por tipo de envase. */
+    public function excel(Request $request, \App\Services\Reciclaje\Excel $excel)
+    {
+        [$desde, $hasta] = $this->rango($request);
+        $request->validate(['proveedor' => 'nullable|string|max:255', 'q' => 'nullable|string|max:120']);
+        $boletas = $this->consultaFiltrada($request, $desde, $hasta)->orderBy('fecha')->orderBy('id')->get();
+
+        $si = fn ($v) => is_bool($v) ? $v : (is_numeric($v) ? (int) $v === 1 : !in_array(mb_strtolower(trim((string) $v)), ['', '0', 'no', 'false'], true));
+        $num = fn ($v) => is_numeric($v) ? (float) $v : null;
+        $tipoNombre = fn (Boleta $b) => match ($b->nombre_tipo) { 'cliente' => 'Cliente', 'proveedor' => 'Proveedor', default => '' };
+        $hojaBoletas = $detalle = [];
+        $porNombre = $porTipo = [];
+        foreach ($boletas as $b) {
+            $rec = $ent = 0;
+            $peso = 0.0;
+            foreach ((array) ($b->detalles ?? []) as $d) {
+                $cant = (int) ($d['cant'] ?? 0);
+                $r = $si($d['recoleccion'] ?? null);
+                $e = $si($d['entrega'] ?? null);
+                $p = (float) ($num($d['peso'] ?? null) ?? 0);
+                if (!$cant && !$p && !$r && !$e) {
+                    continue; // fila vacía de la boleta impresa
+                }
+                $rec += $r ? $cant : 0;
+                $ent += $e ? $cant : 0;
+                $peso += $p;
+                $mov = $r && $e ? 'Recolección y entrega' : ($r ? 'Recolección' : ($e ? 'Entrega' : '—'));
+                $detalle[] = [$b->numero, optional($b->fecha)->toDateString(), $b->nombre, (string) ($d['item'] ?? ''), $cant ?: null, $mov, $p ?: null, trim((string) ($d['otro'] ?? ''))];
+                $t = (string) ($d['item'] ?? 'Sin tipo');
+                $porTipo[$t] ??= [$t, 0, 0, 0.0];
+                $porTipo[$t][1] += $r ? $cant : 0;
+                $porTipo[$t][2] += $e ? $cant : 0;
+                $porTipo[$t][3] += $p;
+            }
+            $hojaBoletas[] = [$b->numero, optional($b->fecha)->toDateString(), $b->nombre, $tipoNombre($b), $b->direccion, $b->responsable,
+                $b->tieneEntrada() ? 'Sí' : '—', $b->tieneSalida() ? 'Sí' : '—', $rec ?: null, $ent ?: null, $peso ?: null,
+                trim($b->firma_reciclaje_nombre.' '.($b->firma_reciclaje_cedula ? '('.$b->firma_reciclaje_cedula.')' : '')),
+                trim($b->firma_cliente_nombre.' '.($b->firma_cliente_cedula ? '('.$b->firma_cliente_cedula.')' : '')), $b->observaciones];
+            $k = $b->nombre ?: '—';
+            $porNombre[$k] ??= [$k, $tipoNombre($b), 0, 0, 0, 0, 0, 0.0];
+            $porNombre[$k][2]++;
+            $porNombre[$k][3] += $b->tieneEntrada() ? 1 : 0;
+            $porNombre[$k][4] += $b->tieneSalida() ? 1 : 0;
+            $porNombre[$k][5] += $rec;
+            $porNombre[$k][6] += $ent;
+            $porNombre[$k][7] += $peso;
+        }
+        usort($porNombre, fn ($a, $b) => $b[2] <=> $a[2]);
+        usort($porTipo, fn ($a, $b) => ($b[1] + $b[2]) <=> ($a[1] + $a[2]));
+        $c = fn ($nombre, $ancho, $tipo = 'texto', $extra = []) => ['nombre' => $nombre, 'ancho' => $ancho, 'tipo' => $tipo] + $extra;
+        $periodo = \Illuminate\Support\Carbon::parse($desde)->format('d/m/Y').' al '.\Illuminate\Support\Carbon::parse($hasta)->format('d/m/Y')
+            .($request->filled('proveedor') ? ' · '.$request->proveedor : '').($request->filled('q') ? ' · búsqueda «'.$request->q.'»' : '');
+
+        return $excel->descargar('Boletas de requisición', $periodo, [
+            ['nombre' => 'Boletas', 'nota' => 'Una fila por boleta. Recolección = entrada · Entrega = salida.', 'totales' => true, 'resaltar' => [6, 7],
+                'columnas' => [$c('N.º', 10, 'texto', ['centrar' => true]), $c('Fecha', 12, 'fecha'), $c('Nombre', 30, 'texto', ['ajustar' => true]), $c('Tipo', 11), $c('Dirección', 26, 'texto', ['ajustar' => true]),
+                    $c('Responsable', 20), $c('Recolección', 12, 'texto', ['centrar' => true]), $c('Entrega', 10, 'texto', ['centrar' => true]), $c('Envases recolectados', 14, 'entero', ['total' => true]),
+                    $c('Envases entregados', 14, 'entero', ['total' => true]), $c('Peso (kg)', 13, 'peso', ['total' => true]), $c('Firma reciclaje', 24), $c('Firma cliente / proveedor', 24), $c('Observaciones', 34, 'texto', ['ajustar' => true])],
+                'filas' => $hojaBoletas],
+            ['nombre' => 'Detalle de envases', 'nota' => 'Una fila por envase anotado en cada boleta.', 'totales' => true,
+                'columnas' => [$c('Boleta', 10, 'texto', ['centrar' => true]), $c('Fecha', 12, 'fecha'), $c('Nombre', 30, 'texto', ['ajustar' => true]), $c('Tipo de envase', 36, 'texto', ['ajustar' => true]),
+                    $c('Cantidad', 11, 'entero', ['total' => true]), $c('Movimiento', 20), $c('Peso (kg)', 13, 'peso', ['total' => true]), $c('Comentario', 30, 'texto', ['ajustar' => true])],
+                'filas' => $detalle],
+            ['nombre' => 'Por cliente o proveedor', 'nota' => 'Totales del período por nombre.', 'totales' => true,
+                'columnas' => [$c('Nombre', 34, 'texto', ['ajustar' => true]), $c('Tipo', 11), $c('Boletas', 10, 'entero', ['total' => true]), $c('Con recolección', 13, 'entero', ['total' => true]),
+                    $c('Con entrega', 12, 'entero', ['total' => true]), $c('Envases recolectados', 14, 'entero', ['total' => true]), $c('Envases entregados', 14, 'entero', ['total' => true]), $c('Peso (kg)', 13, 'peso', ['total' => true])],
+                'filas' => array_values($porNombre)],
+            ['nombre' => 'Por tipo de envase', 'nota' => 'Cuántos envases de cada tipo se recolectaron y se entregaron.', 'totales' => true,
+                'columnas' => [$c('Tipo de envase', 40, 'texto', ['ajustar' => true]), $c('Recolectados', 13, 'entero', ['total' => true]), $c('Entregados', 13, 'entero', ['total' => true]), $c('Peso (kg)', 13, 'peso', ['total' => true])],
+                'filas' => array_values($porTipo)],
+        ], 'boletas-'.$desde.'-a-'.$hasta.'.xlsx');
+    }
+
     /** PDF vertical del reporte filtrado de boletas. */
     public function reportePdf(Request $request)
     {

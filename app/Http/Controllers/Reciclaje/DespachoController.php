@@ -292,24 +292,20 @@ class DespachoController extends Controller
             ->when($request->estado, fn ($qy) => $qy->where('estado', $request->estado))
             ->orderByDesc('id')->get();
 
-        $callback = function () use ($despachos) {
-            $out = fopen('php://output', 'w');
-            fprintf($out, chr(0xEF) . chr(0xBB) . chr(0xBF)); // BOM UTF-8 para Excel
-            fputcsv($out, ['Registro', 'Código', 'Viaje', 'Fecha', 'Cliente', 'Factura', 'Orden compra', 'OT', 'Lote', 'Transportista', 'Conductor', 'Placa', 'Cantidad', 'Comentario cantidad', 'Estado']);
-            foreach ($despachos as $d) {
-                fputcsv($out, [
-                    $d->numero, $d->codigo, $d->numero_viaje,
-                    optional($d->fecha)->format('d/m/Y'),
-                    $d->cliente, $d->factura, $d->orden_compra,
-                    $d->ordenTrabajo->numero ?? '', $d->ordenTrabajo->codigo_lote ?? '',
-                    $d->transportista, $d->conductor, $d->placa,
-                    $d->ordenTrabajo->cantidad ?? '', $d->ordenTrabajo->cantidad_comentario ?? '',
-                    $d->estado === 'completo' ? 'Terminado' : 'En ruta',
-                ]);
-            }
-            fclose($out);
-        };
+        // Excel profesional (antes CSV)
+        $c = fn ($nombre, $ancho, $tipo = 'texto', $extra = []) => ['nombre' => $nombre, 'ancho' => $ancho, 'tipo' => $tipo] + $extra;
+        $filas = $despachos->map(fn ($d) => [
+            $d->numero, $d->codigo, $d->numero_viaje, optional($d->fecha)->toDateString(), $d->cliente, $d->factura, $d->orden_compra,
+            $d->ordenTrabajo->numero ?? '', $d->ordenTrabajo->codigo_lote ?? '', $d->transportista, $d->conductor, $d->placa,
+            $d->ordenTrabajo->cantidad ?? null, $d->ordenTrabajo->cantidad_comentario ?? '', $d->estado === 'completo' ? 'Terminado' : 'En ruta',
+        ])->all();
 
-        return response()->streamDownload($callback, 'despachos-' . date('Ymd') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        return app(\App\Services\Reciclaje\Excel::class)->descargar('Registros de despacho', null, [[
+            'nombre' => 'Despachos', 'nota' => ($request->q ? 'Búsqueda «'.$request->q.'» · ' : '').($request->estado ? 'Estado: '.$request->estado : 'Todos los estados'), 'totales' => true,
+            'columnas' => [$c('Registro', 16), $c('Código', 12), $c('Viaje', 8, 'entero'), $c('Fecha', 12, 'fecha'), $c('Cliente', 30, 'texto', ['ajustar' => true]), $c('Factura', 12),
+                $c('Orden de compra', 14), $c('Orden de trabajo', 18), $c('Lote', 24), $c('Transportista', 22), $c('Conductor', 20), $c('Placa', 11),
+                $c('Cantidad', 11, 'entero', ['total' => true]), $c('Comentario cantidad', 24, 'texto', ['ajustar' => true]), $c('Estado', 12)],
+            'filas' => $filas,
+        ]], 'despachos-'.date('Ymd').'.xlsx');
     }
 }

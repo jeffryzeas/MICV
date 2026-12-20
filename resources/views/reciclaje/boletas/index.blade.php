@@ -4,6 +4,7 @@
             <div class="flex items-center gap-2"><i data-lucide="file-text" class="size-5 text-azul-800"></i><h2 class="text-xl font-bold text-azul-950">Boletas de Requisición</h2></div>
             <div class="flex items-center gap-2">
                 <a href="{{ route('reciclaje.boletas.reporte') }}" class="inline-flex items-center gap-2 border border-gray-300 hover:bg-gray-50 text-sm font-semibold px-4 py-2.5 rounded-lg"><i data-lucide="bar-chart-3" class="size-4"></i> Reporte</a>
+                <a href="{{ route('reciclaje.boletas.excel', request()->only('mes', 'desde', 'hasta', 'q')) }}" class="inline-flex items-center gap-2 border border-emerald-600 text-emerald-700 hover:bg-emerald-50 text-sm font-semibold px-4 py-2.5 rounded-lg"><i data-lucide="file-spreadsheet" class="size-4"></i> Excel</a>
                 <a href="{{ route('reciclaje.boletas.create') }}" class="inline-flex items-center gap-2 bg-oro-500 hover:bg-oro-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg"><i data-lucide="plus" class="size-4"></i> Nueva boleta</a>
             </div>
         </div>

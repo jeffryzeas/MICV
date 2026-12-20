@@ -110,6 +110,17 @@ class Webhook
             $k->archivado = false; // vuelve a la bandeja cuando el cliente escribe
         }
         $k->save();
+        // ¿El jefe de una recicladora tocó «Ver mensajes» en el aviso de la tarde? Se le mandan los textos del día.
+        if (str_starts_with((string) ($datos['payload'] ?? ''), 'rec:')
+            || (in_array($tipo, ['text', 'button', 'interactive'], true) && \App\Models\Reciclaje\Aviso::withoutGlobalScopes()->where('tipo', 'resumen')
+                ->where('estado', 'esperando')->where('referencia', 'wa:'.$k->wa_id)->where('created_at', '>=', now()->subDays(3))->exists())) {
+            $id = $nuevo->id;
+            app()->terminating(function () use ($id) {
+                if ($m = Mensaje::with('contacto')->find($id)) {
+                    app(\App\Services\Reciclaje\Avisos::class)->alResponder($m);
+                }
+            });
+        }
         // ¿Respondió «Sí» a un aviso de CV o tarjeta? El documento se genera después de contestarle a Meta.
         if (str_starts_with((string) ($datos['payload'] ?? ''), 'micv:')
             || (in_array($tipo, ['text', 'button', 'interactive'], true) && $k->entregas()->where('estado', 'esperando')->exists())) {

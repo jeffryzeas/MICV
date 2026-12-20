@@ -14,6 +14,7 @@ class ClienteContacto extends Model
         'es_principal' => 'boolean',
         'puede_recibir' => 'boolean',
         'activo' => 'boolean',
+        'fecha_nacimiento' => 'date',
     ];
 
     public function cliente()
