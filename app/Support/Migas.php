@@ -32,11 +32,15 @@ class Migas
         $limpia = fn (?string $u) => $u ? rtrim(strtok($u, '?'), '/') : null;
         $porUrl = fn (?string $u) => $u ? collect($planos)->first(fn ($i) => empty($i['onclick']) && $limpia($i['url'] ?? null) === $limpia($u)) : null;
 
-        $inicio = collect($planos)->firstWhere('id', 'dashboard') ?? ($planos[0] ?? null);
-        $migas = $inicio ? [['Inicio', $inicio['url']]] : [];
-        if ($activo === 'dashboard' || !$inicio) {
+        $inicio = collect(['dashboard', 'mi-panel', 'mi-cv'])->map(fn ($id) => collect($planos)->firstWhere('id', $id))->filter()->first() ?? ($planos[0] ?? null);
+        if (!$inicio) {
             return [];
         }
+        $aqui = $limpia(request()->url());
+        if ($activo === 'dashboard' || $limpia($inicio['url']) === $aqui) {
+            return [['Inicio', null]]; // ya está en el inicio
+        }
+        $migas = [['Inicio', $inicio['url']]];
 
         $ruta = Route::current();
         $nombre = (string) ($ruta?->getName() ?? '');
@@ -73,36 +77,29 @@ class Migas
             $migas[] = [$item['label'], $item['url']];
         }
 
-        // Registro que se está viendo (cliente, tarjeta, carta…): enlaza a su ficha si la tiene.
+        // Registro que se está viendo (cliente, producto, usuario…): enlaza a su ficha si la tiene.
+        // No se pone si la página es un destino del menú (p. ej. «Mi tarjeta»: es la de uno mismo).
         $registro = collect($params)->first(fn ($v) => $v instanceof Model);
-        if ($registro && !in_array($accion, self::SIN_REGISTRO, true)) {
+        $esFicha = in_array($accion, ['show', 'ver'], true);
+        $destinoMenu = $item && ($limpia($item['url']) === $aqui || mb_strtolower(trim($item['label'])) === mb_strtolower(trim($titulo)));
+        if ($registro && !in_array($accion, self::SIN_REGISTRO, true) && !$destinoMenu) {
             $etiqueta = self::nombre($registro);
-            $base = implode('.', $partes);
-            $ficha = null;
-            foreach ([$base.'.show', $base.'.ver'] as $r) {
-                if (Route::has($r) && $r !== $nombre) {
-                    try {
-                        $ficha = route($r, $registro);
-                        break;
-                    } catch (\Throwable) {
-                        // otra firma
-                    }
-                }
-            }
-            if ($etiqueta !== '') { // sin ficha propia queda como texto («Usuarios › ADMIN › Editar usuario»)
-                $migas[] = [$etiqueta, in_array($accion, ['show', 'ver'], true) ? null : $ficha];
+            $ficha = $esFicha ? null : self::ficha($ruta, $nombre, $partes, $registro);
+            // Sin ficha y con el nombre ya en el título («Movimientos: Coca-Cola»), sobra.
+            $repetido = !$ficha && !$esFicha && self::comparten($etiqueta, $titulo);
+            if ($etiqueta !== '' && !$repetido) {
+                $migas[] = [$etiqueta, $ficha];
             }
         }
 
         // Si la última miga ya es esta misma página (p. ej. «Config. y medidas del CV»), la reemplaza el título completo.
-        $aqui = $limpia(request()->url());
-        if (count($migas) > 2 && $limpia(end($migas)[1]) === $aqui && $titulo !== '' && !in_array($accion, ['show', 'ver'], true)) {
+        if (count($migas) > 1 && $limpia(end($migas)[1]) === $aqui && $titulo !== '' && !$esFicha) {
             array_pop($migas);
         }
         // Página actual: el título, si no repite la última miga.
         $ultima = end($migas);
         $norm = fn (string $t) => mb_strtolower(trim($t));
-        if (($titulo !== '' && $norm($titulo) !== $norm((string) $ultima[0]) && !in_array($accion, ['show', 'ver'], true)) || count($migas) === 1) {
+        if (($titulo !== '' && $norm($titulo) !== $norm((string) $ultima[0]) && !$esFicha) || count($migas) === 1) {
             $migas[] = [$titulo, null];
         }
         // La última nunca es enlace (ya está ahí).
@@ -116,6 +113,51 @@ class Migas
         }
 
         return count($res) > 1 ? $res : [];
+    }
+
+    /** Ficha del registro: «.show/.ver», si no la página de edición, si no la ruta del mismo módulo que termina en el registro. */
+    private static function ficha($ruta, string $nombre, array $partes, Model $registro): ?string
+    {
+        $base = implode('.', $partes);
+        foreach ([$base.'.show', $base.'.ver', $base.'.edit', $base.'.editar'] as $r) {
+            if ($r !== $nombre && Route::has($r)) {
+                try {
+                    return route($r, $registro);
+                } catch (\Throwable) {
+                    // otra firma
+                }
+            }
+        }
+        // P. ej. «admin/tiktok/cuentas/{cuenta}/auditoria» → «admin/tiktok/cuentas/{cuenta}».
+        $param = collect($ruta->parameters())->search(fn ($v) => $v === $registro);
+        $uri = $ruta->uri();
+        $corte = strpos($uri, '{'.$param.'}');
+        if ($param === false || $corte === false) {
+            return null;
+        }
+        $raiz = substr($uri, 0, $corte + strlen($param) + 2);
+        if ($raiz === $uri) {
+            return null;
+        }
+        foreach (Route::getRoutes()->getRoutesByMethod()['GET'] ?? [] as $r) {
+            if ($r->uri() === $raiz && $r->getName()) {
+                try {
+                    return route($r->getName(), array_intersect_key($ruta->parameters(), array_flip($r->parameterNames())));
+                } catch (\Throwable) {
+                    return null;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /** ¿Comparten alguna palabra (3+ letras o números)? */
+    private static function comparten(string $a, string $b): bool
+    {
+        $palabras = fn (string $t) => array_filter(preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower($t)), fn ($w) => mb_strlen($w) >= 3);
+
+        return (bool) array_intersect($palabras($a), $palabras($b));
     }
 
     /** Nombre legible de un registro. */
@@ -133,13 +175,16 @@ class Migas
                 }
             }
         }
-        foreach (['nombre', 'name', 'titulo', 'asunto', 'numero', 'codigo'] as $a) {
-            $v = trim((string) ($m->getAttribute($a) ?? ''));
+        foreach (['nombre', 'name', 'titulo', 'asunto', 'numero', 'consecutivo', 'codigo', 'usuario'] as $a) {
+            $v = $m->getAttribute($a);
+            $v = is_scalar($v) ? trim((string) $v) : ''; // «usuario» puede ser una relación
             if ($v !== '') {
-                return mb_strimwidth($v, 0, 48, '…');
+                return mb_strimwidth($a === 'usuario' && !str_starts_with($v, '@') && $m->getTable() !== 'users' ? '@'.$v : $v, 0, 48, '…');
             }
         }
+        // «Caja N.º 1», «Cuenta N.º 3»…
+        $clase = trim(preg_replace('/(?<!^)[A-Z]/', ' $0', preg_replace('/^Pos(?=[A-Z])/', '', class_basename($m))));
 
-        return '#'.$m->getKey();
+        return $clase.' N.º '.$m->getKey();
     }
 }

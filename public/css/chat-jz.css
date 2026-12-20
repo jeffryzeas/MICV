@@ -1210,3 +1210,10 @@ button.wa-info-op:hover { background: var(--hover); }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* Ruta de navegación (Inicio › Chats), igual que en el resto del sistema */
+.wa-migas { display: flex; align-items: center; gap: 6px; padding: 10px 16px 0; font-size: 13px; color: var(--muted); }
+.wa-migas a { display: inline-flex; align-items: center; gap: 5px; color: inherit; text-decoration: none; border-radius: 6px; padding: 2px 4px; margin: 0 -4px; }
+.wa-migas a:hover { color: var(--text); background: rgba(127,127,127,.12); }
+.wa-migas svg { width: 15px; height: 15px; flex-shrink: 0; }
+.wa-migas span { color: var(--text); font-weight: 700; }

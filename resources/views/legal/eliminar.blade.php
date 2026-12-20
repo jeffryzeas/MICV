@@ -1,4 +1,4 @@
-<x-publico titulo="Eliminar mi cuenta" ancho="max-w-lg">
+<x-publico titulo="Eliminar mi cuenta" ancho="max-w-lg" :migas="auth()->check() ? [['Inicio', auth()->user()->esCliente() ? route('mi-cv.panel') : route('dashboard')], ['Eliminar mi cuenta', null]] : null">
     <div class="text-center mb-4">
         <div class="size-14 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-3"><x-icono name="user-x" class="size-7" /></div>
         <h2 class="font-bold text-lg text-[#061a33]">Cómo eliminar su cuenta y sus datos</h2>

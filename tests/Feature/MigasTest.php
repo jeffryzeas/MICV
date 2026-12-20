@@ -36,15 +36,15 @@ class MigasTest extends TestCase
         if (!preg_match('#<nav class="jz-migas"[^>]*>(.*?)</nav>#s', $html, $m)) {
             return '';
         }
-        preg_match_all('#<a href="([^"]+)">(?:<svg.*?</svg>)?([^<]+)</a>|<span class="actual"[^>]*>([^<]+)</span>|<span>([^<]+)</span>#s', $m[1], $p, PREG_SET_ORDER);
+        preg_match_all('#<a href="([^"]+)">(?:<svg.*?</svg>)?([^<]+)</a>|<span class="actual"[^>]*>(?:<svg.*?</svg>)?([^<]+)</span>|<span>([^<]+)</span>#s', $m[1], $p, PREG_SET_ORDER);
 
         return implode(' › ', array_map(fn ($x) => html_entity_decode(trim(($x[3] ?? '') !== '' ? '*'.$x[3] : (($x[4] ?? '') !== '' ? $x[4] : $x[2]))), $p));
     }
 
     public function test_ruta_de_navegacion_por_niveles_para_poder_regresar(): void
     {
-        $this->assertSame('', $this->migas(route('dashboard')));
-        $this->assertStringStartsWith('Inicio › Clientes', $this->migas(route('clientes.index')));
+        $this->assertSame('*Inicio', $this->migas(route('dashboard')));
+        $this->assertStringStartsWith('Inicio › *Clientes', $this->migas(route('clientes.index')));
         $this->assertMatchesRegularExpression('/^Inicio › Clientes[^›]* › \*Registrar cliente$/', $this->migas(route('clientes.create')));
         $this->assertMatchesRegularExpression('/^Inicio › Clientes[^›]* › \*Ana López$/', $this->migas(route('clientes.show', $this->c)));
         $this->assertMatchesRegularExpression('/^Inicio › Clientes[^›]* › Ana López › \*Editar cliente$/', $this->migas(route('clientes.edit', $this->c)));
@@ -54,6 +54,11 @@ class MigasTest extends TestCase
         $this->assertStringContainsString('href="'.route('dashboard').'"', $html);
         $this->assertStringContainsString('<a href="'.route('clientes.show', $this->c).'">Ana López</a>', $html);
         $this->assertStringContainsString('aria-current="page"', $html);
+
+        // También en los demás módulos y en el chat.
+        $this->assertSame('Inicio › *Usuarios', $this->migas(route('admin.usuarios.index')));
+        $this->assertMatchesRegularExpression('/^Inicio › Usuarios › Admin › \*Editar usuario$/', $this->migas(route('admin.usuarios.edit', $this->admin)));
+        $this->assertStringContainsString('aria-label="Ruta de navegación"', $this->actingAs($this->admin)->get(route('chat.index'))->getContent());
     }
 
     public function test_la_tarjeta_usa_la_direccion_donde_vive_y_no_donde_nacio(): void

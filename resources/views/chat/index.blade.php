@@ -32,6 +32,7 @@ $iconos=['arrow-left','search','ellipsis-vertical','message-square-plus','x','pl
 
 {{-- Lista de chats --}}
 <aside class="wa-side">
+  <nav class="wa-migas" aria-label="Ruta de navegación"><a href="{{ $panel }}"><x-icono name="house"/>Inicio</a><x-icono name="chevron-right"/><span aria-current="page">Chats</span></nav>
   <header class="wa-side-head">
     <h1>Chats</h1>
     <div class="wa-head-actions">
