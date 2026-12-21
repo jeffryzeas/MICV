@@ -20,12 +20,31 @@ class Exportar
     {
         $cfg = Configuracion::actual();
 
+        // Colores del negocio (Mi marca) o, si no tiene, los de MiCV: azul y dorado. El verde es solo de reciclaje.
+        $p = self::hex($c?->color_primario) ?? '#0B3C74';
+        $s = self::hex($c?->color_secundario) ?? '#C9971F';
+
         return [
             'nombre' => (string) ($c?->nombre ?: ($cfg->nombre_negocio ?: config('app.name', 'Mi CV'))),
             'logo' => $c ? Archivos::dataUri($c->logo) : null,
-            'color' => $c?->color_primario ?: '#0B3C74',
-            'color2' => $c?->color_secundario ?: '#C9971F',
+            'color' => $p, 'color2' => $s,
+            'colores' => ['principal' => $p, 'acento' => $s, 'secundario' => $s, 'oscuro' => self::mezclar($p, '#000000', .45),
+                'claro' => self::mezclar($p, '#FFFFFF', .93), 'resalte' => self::mezclar($s, '#FFFFFF', .35)],
         ];
+    }
+
+    private static function hex(?string $c): ?string
+    {
+        return $c && preg_match('/^#[0-9a-f]{6}$/i', $c) ? strtoupper($c) : null;
+    }
+
+    /** Mezcla dos colores (#RRGGBB): $t = cuánto del segundo. */
+    public static function mezclar(string $a, string $b, float $t): string
+    {
+        $x = sscanf($a, '#%02x%02x%02x');
+        $y = sscanf($b, '#%02x%02x%02x');
+
+        return sprintf('#%02X%02X%02X', ...array_map(fn ($i) => (int) round($x[$i] + ($y[$i] - $x[$i]) * $t), [0, 1, 2]));
     }
 
     /**
@@ -58,7 +77,7 @@ class Exportar
         $marca = self::marca($c);
         $html = view($vista, $datos + ['marca' => $marca])->render();
 
-        return app(Pdf::class)->respuesta($html, self::archivo($archivo, 'pdf'), Pdf::pro($pie, now()->format('d/m/Y'), mb_strtoupper($marca['nombre'])));
+        return app(Pdf::class)->respuesta($html, self::archivo($archivo, 'pdf'), Pdf::pro($pie, now()->format('d/m/Y'), mb_strtoupper($marca['nombre']), [$marca['color'], $marca['color2'], $marca['colores']['oscuro']]));
     }
 
     private static function archivo(string $nombre, string $ext): string

@@ -1,4 +1,4 @@
-@props(['titulo', 'proceso' => '', 'strip' => [], 'nombre' => '', 'logo' => null, 'logo2' => null, 'lema' => 'Recolectamos · Reciclamos · Reutilizamos', 'frase' => null])
+@props(['titulo', 'proceso' => '', 'strip' => [], 'nombre' => '', 'logo' => null, 'logo2' => null, 'lema' => 'Recolectamos · Reciclamos · Reutilizamos', 'frase' => null, 'colores' => null])
 {{--
     Diseño «pro» de los PDF (reciclaje, punto de venta…) (mismo lenguaje que el Despacho): encabezado con logos,
     franja oscura con los datos del documento, secciones numeradas, campos, tablas con totales y firmas.
@@ -11,6 +11,8 @@
 --}}
 @php
     $strip = array_values(array_filter($strip));
+    // Colores: los de la recicladora (verde) por defecto; los demás negocios mandan los suyos (Exportar::marca()).
+    $k = array_merge(['principal' => '#1B6B34', 'acento' => '#5FA83A', 'oscuro' => '#0F2A44', 'secundario' => '#1D5FA8', 'claro' => '#F4F7F5'], (array) $colores);
 @endphp
 <!doctype html>
 <html lang="es">
@@ -21,7 +23,7 @@
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body{font-family:"Segoe UI","DejaVu Sans",Arial,sans-serif;color:#0b1520;font-size:11px;line-height:1.35;
-    --green:#1B6B34;--green2:#5FA83A;--blue:#1D5FA8;--navy:#0F2A44;--line:#DDE3EA;--soft:#F4F7F5;--softb:#EEF4FA;--muted:#5a6776}
+    --green:{{ $k['principal'] }};--green2:{{ $k['acento'] }};--blue:{{ $k['secundario'] }};--navy:{{ $k['oscuro'] }};--line:#DDE3EA;--soft:{{ $k['claro'] }};--softb:#EEF4FA;--muted:#5a6776}
 
   .hd{display:flex;align-items:center;gap:14px;padding-top:2px}
   .hd .logo{height:64px;max-width:92px;object-fit:contain}
@@ -39,7 +41,7 @@
   .strip div:first-child{border-left:0}
   .strip .l{display:block;font-size:7.8px;font-weight:500;letter-spacing:1px;color:#9FB3C8;text-transform:uppercase;white-space:nowrap}
   .strip .v{display:block;font-size:12.5px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .strip .v.hl{color:#A8E07F}
+  .strip .v.hl{color:{{ $k['resalte'] ?? '#A8E07F' }}}
 
   .sec{display:flex;align-items:center;gap:10px;margin:14px 0 7px;break-after:avoid;page-break-after:avoid}
   .sec .num{width:24px;height:24px;border-radius:5px;background:var(--green);color:#fff;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;flex:0 0 24px}
@@ -58,7 +60,7 @@
   .kpi .l{font-size:7.8px;font-weight:600;letter-spacing:.8px;color:var(--muted);text-transform:uppercase;display:block}
   .kpi .v{font-size:17px;font-weight:800;color:var(--navy);display:block;line-height:1.2}
   .kpi .v small{font-size:10px;font-weight:600;color:var(--muted)}
-  .kpi.ok{background:#EEF7F0;border-color:#CFE6D5}.kpi.ok .v{color:var(--green)}
+  .kpi.ok{background:var(--soft);border-color:var(--line)}.kpi.ok .v{color:var(--green)}
   .kpi.az{background:var(--softb);border-color:#D3E2F1}.kpi.az .v{color:var(--blue)}
 
   table.t{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:6px;overflow:hidden}

@@ -3,7 +3,7 @@
     $N = fn ($c) => \App\Http\Controllers\ClienteFacturacionController::nombre($c);
     $deben = $clientes->filter(fn ($c) => (float) $c->saldo_pos > 0);
 @endphp
-<x-pdf.pro titulo="Lista de clientes" proceso="Clientes y cuentas por cobrar" :nombre="$marca['nombre']" :logo="$marca['logo']" lema=""
+<x-pdf.pro titulo="Lista de clientes" proceso="Clientes y cuentas por cobrar" :nombre="$marca['nombre']" :logo="$marca['logo']" :colores="$marca['colores']" lema=""
     :strip="[['Clientes', number_format($clientes->count()), true], ['Le deben', $deben->count()], ['Por cobrar', $dinero($deben->sum('saldo_pos'))], ['Vendido', $dinero($clientes->sum('total_pos'))], ['Emitido', now()->format('d-m-Y')]]">
   @if($q)<div class="nota" style="margin-top:8px"><b>Búsqueda:</b> «{{ $q }}»</div>@endif
   <div class="sec"><span class="num">1</span><h2>Clientes</h2><span class="ln"></span></div>
