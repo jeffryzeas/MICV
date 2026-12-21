@@ -12,7 +12,10 @@
         @csrf @unless($nuevo) @method('PUT') @endunless
         <fieldset class="border border-gray-200 rounded-xl p-4"><legend class="text-sm font-bold">Foto del producto</legend>
             @if($p->foto)<img src="{{ $p->fotoUrl() }}" alt="{{ $p->nombre }}" class="w-24 h-24 object-cover rounded-lg mb-3"><label class="text-sm"><input type="checkbox" name="quitar_foto" value="1"> Quitar foto actual</label>@endif
-            <input type="file" name="foto" accept="image/jpeg,image/png,image/webp" aria-label="Foto del producto" class="block text-sm mt-2"><p class="text-xs text-gray-500 mt-1">JPG, PNG o WebP. Máximo 50 MB.</p>
+            <img id="fotoVista" hidden alt="Vista previa" class="mb-2 h-32 w-32 rounded-lg object-contain ring-1 ring-gray-200 bg-gray-50">
+            <input type="file" name="foto" accept="image/*" data-reducir-foto data-vista="#fotoVista" data-aviso="#fotoAviso" aria-label="Foto del producto" class="block w-full text-sm mt-2 file:mr-3 file:rounded-lg file:border-0 file:bg-azul-50 file:px-4 file:py-2 file:font-semibold file:text-azul-800">
+            <p id="fotoAviso" class="text-xs text-gray-500 mt-1" aria-live="polite">Del tamaño que sea, desde la cámara o la galería: se ajusta sola antes de subir.</p>
+            <script src="{{ asset('js/foto-reducir.js') }}?v={{ filemtime(public_path('js/foto-reducir.js')) }}" defer></script>
         </fieldset>
         <div class="grid grid-cols-2 gap-2 max-w-sm">
             @foreach(['producto' => ['package', 'Producto (se cuenta)'], 'servicio' => ['hand-helping', 'Servicio']] as $k => [$ic, $t])

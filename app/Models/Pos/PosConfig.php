@@ -14,7 +14,7 @@ class PosConfig extends Model
 
     protected $fillable = [
         'cyber_id', 'pais', 'moneda', 'simbolo', 'decimales', 'locale', 'impuesto_nombre', 'impuesto_tasa', 'usa_impuesto', 'precios_con_impuesto',
-        'nombre_comercial', 'razon_social', 'id_fiscal_tipo', 'id_fiscal', 'telefono', 'correo', 'direccion',
+        'nombre_comercial', 'razon_social', 'id_fiscal_tipo', 'id_fiscal', 'telefono', 'whatsapp', 'correo', 'direccion',
         'pie_tiquete', 'aviso_fiscal', 'ancho_tiquete', 'prefijo', 'siguiente_numero', 'metodos',
         'prefijo_nota', 'siguiente_nota', 'siguiente_recibo', 'credito_activo', 'credito_limite', 'usd_activo', 'tasa_usd', 'tasa_usd_en',
     ];

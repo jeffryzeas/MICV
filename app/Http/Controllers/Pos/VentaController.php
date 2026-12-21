@@ -55,7 +55,8 @@ class VentaController extends PosBase
     {
         $this->delCyber($request, $venta);
         $png = CvPdf::png($this->html($request, $venta, 'imagen'), '.tiq', 3);
-        return response($png, 200, ['Content-Type' => 'image/png', 'Content-Disposition' => 'inline; filename="Comprobante_' . $venta->numero . '.png"', 'Cache-Control' => 'no-store']);
+        $modo = $request->boolean('descargar') ? 'attachment' : 'inline';
+        return response($png, 200, ['Content-Type' => 'image/png', 'Content-Disposition' => $modo . '; filename="Comprobante_' . $venta->numero . '.png"', 'Cache-Control' => 'no-store']);
     }
 
     public function correo(Request $request, PosVenta $venta)

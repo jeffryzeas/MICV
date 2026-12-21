@@ -1,6 +1,7 @@
 @php $f = fn ($n) => $cfg->dinero($n); $card = 'rounded-xl bg-white shadow-sm ring-1 ring-gray-900/5'; @endphp
 <x-layout :titulo="'Venta ' . $v->numero" activo="pos-ventas">
     @include('pos._barra')
+    <script src="{{ asset('js/compartir-imagen.js') }}?v={{ filemtime(public_path('js/compartir-imagen.js')) }}" defer></script>
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <section class="{{ $card }} p-4 sm:p-5 lg:col-span-2">
             <div class="flex flex-wrap items-start justify-between gap-2">
@@ -42,8 +43,9 @@
                 <a href="{{ route('pos.ventas.pdf',$v) }}" class="btn btn-sec" data-sin-cargando><x-icono name="file-down" class="size-4"/>PDF voucher</a>
                 <a href="{{ route('pos.ventas.factura',$v) }}" target="_blank" rel="noopener" class="btn btn-sec"><x-icono name="file-text" class="size-4"/>Factura A4</a>
                 <a href="{{ route('pos.ventas.pdf',[$v,'formato'=>'a4']) }}" class="btn btn-sec col-span-2" data-sin-cargando><x-icono name="download" class="size-4"/>Descargar PDF A4</a>
-                <a href="{{ route('pos.ventas.imagen', $v) }}" target="_blank" class="inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-azul-800 text-sm font-semibold py-2.5 rounded-lg"><x-icono name="image" class="size-4" /> Imagen</a>
-                <button type="button" id="btnCorreo" class="inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-azul-800 text-sm font-semibold py-2.5 rounded-lg"><x-icono name="mail" class="size-4" /> Correo</button>
+                <button type="button" data-compartir-imagen="{{ route('pos.ventas.imagen', $v) }}" data-archivo="Comprobante_{{ $v->numero }}.png" data-texto="Comprobante {{ $v->numero }} · {{ $cfg->dinero($v->total) }}" class="inline-flex items-center justify-center gap-2 rounded-lg bg-[#25D366] py-2.5 text-sm font-semibold text-white hover:bg-[#1ebe5b]"><x-icono name="message-circle" class="size-4" /> WhatsApp</button>
+                <button type="button" data-descargar-imagen="{{ route('pos.ventas.imagen', [$v, 'descargar' => 1]) }}" data-archivo="Comprobante_{{ $v->numero }}.png" class="inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-azul-800 text-sm font-semibold py-2.5 rounded-lg"><x-icono name="image-down" class="size-4" /> Imagen HD</button>
+                <button type="button" id="btnCorreo" class="col-span-2 inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-azul-800 text-sm font-semibold py-2.5 rounded-lg"><x-icono name="mail" class="size-4" /> Correo</button>
             </div>
             <iframe src="{{ route('pos.ventas.tiquete', $v) }}" class="w-full h-[520px] rounded-2xl ring-1 ring-gray-200 bg-gray-200" title="Comprobante"></iframe>
             @if($v->estado === 'pagada' && $v->devolvible() > 0 && auth()->user()->tienePermiso('pos.devoluciones'))

@@ -54,6 +54,7 @@ class ConfigController extends PosBase
             'id_fiscal_tipo' => ['nullable', 'string', 'max:40'],
             'id_fiscal' => ['nullable', 'string', 'max:40'],
             'telefono' => ['nullable', 'string', 'max:40'],
+            'whatsapp' => ['nullable', 'string', 'max:40', 'regex:/^[+0-9 ()\-]*$/'],
             'correo' => ['nullable', 'email', 'max:150'],
             'direccion' => ['nullable', 'string', 'max:200'],
             'pie_tiquete' => ['nullable', 'string', 'max:300'],

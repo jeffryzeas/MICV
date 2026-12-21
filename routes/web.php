@@ -712,6 +712,7 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
                     Route::get("inventario", [$P . "InventarioController", "index"])->name("inventario");
                     Route::get("inventario/exportar", [$P . "InventarioController", "exportar"])->name("inventario.exportar")->middleware("throttle:10,1");
                     Route::get("productos/{producto}/ficha", [$P . "ProductoController", "ficha"])->name("productos.ficha");
+                    Route::get("productos/{producto}/ficha/imagen", [$P . "ProductoController", "fichaImagen"])->name("productos.ficha.imagen")->middleware("throttle:20,1");
                     Route::get("productos/{producto}/kardex", [
                         $P . "ProductoController",
                         "kardex",

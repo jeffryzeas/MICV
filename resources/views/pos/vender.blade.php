@@ -3,6 +3,7 @@
     <script>try { if (localStorage.getItem('pos-terminal') === '1') document.documentElement.classList.add('pos-terminal'); } catch (e) {}</script>
     @include('pos._barra')
     <script src="{{ asset('js/pos-workspace.js') }}" defer></script>
+    <script src="{{ asset('js/compartir-imagen.js') }}?v={{ filemtime(public_path('js/compartir-imagen.js')) }}" defer></script>
 
     <header class="pos-barra">
         <div class="pos-barra-negocio min-w-0">
@@ -128,6 +129,7 @@
                     <button type="button" id="btnImprimir" class="btn btn-pri col-span-2"><x-icono name="printer" class="size-5" /> Imprimir voucher <span class="text-xs opacity-75">(F10)</span></button>
                     <button type="button" id="btnWhats" class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] py-3 font-semibold text-white hover:bg-[#1ebe5b]"><x-icono name="message-circle" class="size-5" /> WhatsApp</button>
                     <button type="button" id="btnCorreo" class="btn btn-sec"><x-icono name="mail" class="size-5" /> Correo</button>
+                    <button type="button" id="btnImagen" class="btn btn-sec col-span-2"><x-icono name="image-down" class="size-5" /> Descargar imagen HD</button>
                     <a id="btnFacturaA4" href="#" target="_blank" rel="noopener" class="btn btn-sec"><x-icono name="file-text" class="size-4" />Factura A4</a>
                     <a id="btnVer" href="#" class="btn btn-sec"><x-icono name="receipt-text" class="size-5" /> Ver</a>
                 </div>
@@ -655,6 +657,7 @@
                     .then(x => { if (x.isConfirmed) window.open('https://wa.me/', '_blank'); });
             } catch (e) { jzOcultarCargando(); }
         });
+        $('btnImagen').addEventListener('click', () => window.jzDescargarImagen({ url: ultima.urls.imagen + (ultima.urls.imagen.includes('?') ? '&' : '?') + 'descargar=1', archivo: 'Comprobante_' + ultima.venta.numero + '.png' }));
         $('btnCorreo').addEventListener('click', async () => {
             const r = await Swal.fire({ title: 'Enviar comprobante', input: 'email', inputValue: ultima.correo || '', inputPlaceholder: 'correo@ejemplo.com', showCancelButton: true, confirmButtonText: 'Enviar', cancelButtonText: 'Cancelar', confirmButtonColor: '#0B3C74', showLoaderOnConfirm: true,
                 preConfirm: async (correo) => { const x = await fetch(ultima.urls.correo, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': token }, body: JSON.stringify({ correo }) }); const j = await x.json().catch(() => ({})); if (!x.ok) { Swal.showValidationMessage(j.mensaje || j.message || 'No se pudo enviar'); return false; } return j; } });

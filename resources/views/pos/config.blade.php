@@ -3,6 +3,7 @@
     $lb = 'label-campo';
     $card = 'rounded-xl bg-white shadow-sm ring-1 ring-gray-900/5 p-5';
     $v = fn ($k) => old($k, $cfg->{$k});
+    $ej = \App\Support\Ejemplos::de($cfg->pais); // ejemplos del país del negocio
     $metodos = $cfg->metodos ?: \App\Support\PosPaises::metodos();
 @endphp
 <x-layout titulo="Configuración del punto de venta" activo="pos-config">
@@ -41,8 +42,9 @@
                     <div><label class="{{ $lb }}">Razón social / dueño</label><input name="razon_social" maxlength="150" value="{{ $v('razon_social') }}" class="{{ $in }}"></div>
                     <div><label class="{{ $lb }}">Tipo de identificación fiscal</label><input name="id_fiscal_tipo" id="cIdTipo" maxlength="40" value="{{ $v('id_fiscal_tipo') }}" class="{{ $in }}"></div>
                     <div><label class="{{ $lb }}">Número</label><input name="id_fiscal" maxlength="40" value="{{ $v('id_fiscal') }}" class="{{ $in }}"></div>
-                    <div><label class="{{ $lb }}">Teléfono</label><input name="telefono" maxlength="40" value="{{ $v('telefono') }}" class="{{ $in }}"></div>
-                    <div><label class="{{ $lb }}">Correo</label><input name="correo" type="email" maxlength="150" value="{{ $v('correo') }}" class="{{ $in }}"></div>
+                    <div><label class="{{ $lb }}">Teléfono</label><input name="telefono" maxlength="40" value="{{ $v('telefono') }}" placeholder="Ej: {{ $ej['telefono'] }}" class="{{ $in }}"></div>
+                    <div><label class="{{ $lb }}">WhatsApp para pedidos</label><input name="whatsapp" maxlength="40" inputmode="tel" value="{{ $v('whatsapp') }}" placeholder="Ej: {{ $ej['prefijo'] }} {{ $ej['telefono'] }}" class="{{ $in }}"><p class="mt-1 text-xs text-gray-500">Sale en la ficha del producto que comparte por WhatsApp. Con el código del país.</p></div>
+                    <div class="sm:col-span-2"><label class="{{ $lb }}">Correo</label><input name="correo" type="email" maxlength="150" value="{{ $v('correo') }}" placeholder="Ej: {{ $ej['correo'] }}" class="{{ $in }}"></div>
                     <div class="sm:col-span-2"><label class="{{ $lb }}">Dirección</label><input name="direccion" maxlength="200" value="{{ $v('direccion') }}" class="{{ $in }}"></div>
                 </div>
                 <p class="text-xs text-gray-400 mt-2">El logo es el de <a href="{{ auth()->user()->esAdmin() ? route('admin.cybers.index') : route('marca.edit') }}" class="underline">la marca del Negocio</a>.</p>

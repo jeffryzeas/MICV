@@ -78,7 +78,11 @@ class CatalogoProductos
             'stock_inicial' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
             'stock_minimo' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
             'unidad' => ['nullable', 'string', 'max:15'],
-        ], [], ['codigo' => 'código', 'precio' => 'precio de venta', 'impuesto_tasa' => 'tasa de impuesto']);
+        ], [
+            'foto.uploaded' => 'La foto no se pudo subir. Vuelva a elegirla: el sistema la ajusta sola antes de enviarla.',
+            'foto.image' => 'Ese archivo no es una foto. Use una imagen de la cámara o la galería.',
+            'foto.mimes' => 'Use una foto JPG, PNG o WebP.',
+        ], ['codigo' => 'código', 'precio' => 'precio de venta', 'impuesto_tasa' => 'tasa de impuesto']);
         unset($d['foto'],$d['quitar_foto']);
         if (!empty($d['impuesto'])) {
             $d['exento'] = $d['impuesto'] === 'exento';
