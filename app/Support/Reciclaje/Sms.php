@@ -97,7 +97,11 @@ class Sms
         }
 
         $l = [];
-        $l[] = '📝 *' . mb_strtoupper($responsable ?: 'PICHINGAS LAVADAS') . '*';
+        // Título fijo para que se sepa de qué es el mensaje; el responsable va debajo.
+        $l[] = '🧴 *ENVASES PLÁSTICOS LAVADOS (PICHINGAS)*';
+        if ($responsable) {
+            $l[] = '👤 Lavó: *' . mb_strtoupper($responsable) . '*';
+        }
         $l[] = '📅 ' . $fecha->format('d/m/Y');
         $l[] = '';
         $l[] = '🧼 *Lavado del día*';

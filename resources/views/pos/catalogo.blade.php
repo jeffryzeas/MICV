@@ -30,6 +30,7 @@
                             <button type="button" id="btnCompartir" class="btn btn-sec justify-center"><x-icono name="share-2" class="size-4" /> Compartir</button>
                             <a class="btn btn-sec justify-center" href="{{ $enlace }}" target="_blank" rel="noopener"><x-icono name="external-link" class="size-4" /> Ver catálogo</a>
                         </div>
+                        <p id="estadoEnlace" class="mt-2 text-xs font-semibold text-gray-500" aria-live="polite">Comprobando el enlace…</p>
                     </div>
                     @if($sinWa)
                         <p class="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-800"><b>Falta su WhatsApp.</b> Sin él, los clientes no pueden enviarle el pedido. @if($puedeConfigurar)Póngalo en <a href="{{ route('pos.config') }}" class="font-semibold underline">Configuración</a> (WhatsApp para pedidos).@endif</p>
@@ -138,6 +139,12 @@
             const d = { title: @json($cfg->nombre_comercial ?: $cyberPos->nombre), text: 'Vea nuestros productos y haga su pedido aquí:', url: enlace };
             if (navigator.share) { try { await navigator.share(d); } catch (e) {} } else window.open('https://wa.me/?text=' + encodeURIComponent(d.text + ' ' + enlace), '_blank', 'noopener');
         });
+        // Comprueba que el enlace abra de verdad (como lo vería un cliente).
+        const est = document.getElementById('estadoEnlace');
+        if (est && enlace) fetch(enlace, { credentials: 'omit', redirect: 'follow' }).then(r => {
+            if (r.ok) { est.textContent = '✓ El enlace funciona: sus clientes ya pueden verlo.'; est.className = 'mt-2 text-xs font-semibold text-emerald-700'; }
+            else { est.textContent = '✗ El enlace respondió con error ' + r.status + '. Si acaba de actualizar el sistema, pida que corran «php artisan optimize:clear» en el servidor.'; est.className = 'mt-2 text-xs font-semibold text-red-600'; }
+        }).catch(() => { est.textContent = 'No se pudo comprobar el enlace desde aquí.'; });
         if (enlace && window.QRCodeStyling && document.getElementById('qr')) {
             const qr = new QRCodeStyling({ width: 900, height: 900, type: 'canvas', data: enlace, margin: 20, qrOptions: { errorCorrectionLevel: 'M' },
                 dotsOptions: { type: 'rounded', color: '#0B3C74' }, cornersSquareOptions: { type: 'extra-rounded', color: '#0B3C74' }, cornersDotOptions: { type: 'dot', color: '#C9971F' }, backgroundOptions: { color: '#ffffff' } });
