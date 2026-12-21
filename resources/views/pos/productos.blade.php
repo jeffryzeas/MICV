@@ -17,11 +17,7 @@
         <a href="{{ route('pos.productos.crear') }}" class="inline-flex items-center gap-2 bg-azul-800 hover:bg-oro-500 text-white text-sm font-semibold px-4 py-2.5 rounded-lg"><x-icono name="plus" class="size-4" /> Producto</a>
         <a href="{{ route('pos.productos.crear', ['tipo' => 'servicio']) }}" class="btn btn-sec"><x-icono name="plus" class="size-4" /> Servicio</a>
         <a href="{{ route('pos.compras.crear') }}" class="btn btn-sec"><x-icono name="truck" class="size-4" /> Registrar compra</a>
-        @if($cfg->catalogo_activo && $cfg->catalogo_slug)
-            <a href="{{ route('catalogo.ver', $cfg->catalogo_slug) }}" target="_blank" rel="noopener" class="btn btn-sec !border-emerald-200 !text-emerald-700"><x-icono name="store" class="size-4" /> Mi catálogo en línea</a>
-        @elseif(auth()->user()->tienePermiso('pos.config'))
-            <a href="{{ route('pos.config') }}#catalogo" class="btn btn-sec"><x-icono name="store" class="size-4" /> Publicar catálogo</a>
-        @endif
+        <a href="{{ route('pos.catalogo') }}" class="btn btn-sec {{ $cfg->catalogo_activo ? '!border-emerald-200 !text-emerald-700' : '' }}"><x-icono name="store" class="size-4" /> {{ $cfg->catalogo_activo ? 'Mi catálogo en línea' : 'Publicar catálogo' }}</a>
         <form class="ml-auto flex flex-wrap gap-2">
             <x-pos.buscar :value="request('q')" placeholder="Nombre o SKU · pistola o cámara" />
             <select name="categoria" aria-label="Categoría" class="{{ $in }}" onchange="this.form.submit()"><option value="">Todas las categorías</option>@foreach($categorias as $c)<option value="{{ $c->id }}" @selected(request('categoria') == $c->id)>{{ $c->nombre }}</option>@endforeach</select>

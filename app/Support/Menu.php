@@ -55,6 +55,7 @@ class Menu
         "pos-productos" => "pos.productos",
         "pos-etiquetas" => "pos.productos",
         "pos-inventario" => "pos.productos",
+        "pos-catalogo" => "pos.productos",
         "pos-conteos" => "pos.ajustar",
         "pos-compras" => "pos.compras",
         "pos-proveedores" => "pos.proveedores",
@@ -249,6 +250,7 @@ class Menu
                         "label" => "Productos e inventario",
                     ],
                     ['id'=>'pos-inventario','url'=>route('pos.inventario'),'icon'=>'boxes','label'=>'Inventario valorizado'],
+                    ['id'=>'pos-catalogo','url'=>route('pos.catalogo'),'icon'=>'store','label'=>'Catálogo en línea'],
                     ['id'=>'pos-etiquetas','url'=>route('pos.etiquetas'),'icon'=>'scan-barcode','label'=>'Etiquetas de productos'],
                     ['id'=>'pos-conteos','url'=>route('pos.conteos.index'),'icon'=>'clipboard-check','label'=>'Conteos de inventario'],
                     [
@@ -481,6 +483,7 @@ class Menu
             ['id' => 'pos-cuentas', 'url' => route('pos.cuentas.index'), 'icon' => 'hand-coins', 'label' => 'Cuentas por cobrar'],
             ['id' => 'pos-productos', 'url' => route('pos.productos'), 'icon' => 'package', 'label' => 'Productos'],
             ['id' => 'pos-inventario', 'url' => route('pos.inventario'), 'icon' => 'boxes', 'label' => 'Inventario valorizado'],
+            ['id' => 'pos-catalogo', 'url' => route('pos.catalogo'), 'icon' => 'store', 'label' => 'Catálogo en línea'],
             ['id' => 'pos-compras', 'url' => route('pos.compras'), 'icon' => 'truck', 'label' => 'Compras'],
             ['id' => 'pos-caja', 'url' => route('pos.caja'), 'icon' => 'wallet', 'label' => 'Caja (abrir / cerrar)'],
             ['id' => 'pos-reportes', 'url' => route('pos.reportes'), 'icon' => 'chart-column', 'label' => 'Reportes'],

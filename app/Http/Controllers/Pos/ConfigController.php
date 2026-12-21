@@ -111,7 +111,7 @@ class ConfigController extends PosBase
     }
 
     /** Arma una dirección libre para el catálogo a partir del nombre del negocio. */
-    private static function slugLibre(?string $nombre): string
+    public static function slugLibre(?string $nombre): string
     {
         $base = \Illuminate\Support\Str::limit(\Illuminate\Support\Str::slug((string) $nombre) ?: 'mi-negocio', 50, '');
         $base = rtrim($base, '-') ?: 'mi-negocio';
