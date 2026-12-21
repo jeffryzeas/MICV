@@ -36,7 +36,7 @@ class ProductoController extends PosBase
             ->when($request->filled('categoria'), fn ($q) => $q->where('categoria_id', $request->integer('categoria')))
             ->when($request->input('ver') === 'bajo', fn ($q) => $q->where('controla_stock', true)->whereColumn('stock', '<=', 'stock_minimo'))
             ->when($request->input('ver') === 'inactivos', fn ($q) => $q->where('activo', false), fn ($q) => $q->where('activo', true));
-        $valor = PosProducto::where('cyber_id', $id)->where('activo', true)->where('controla_stock', true)->selectRaw('COALESCE(SUM(stock * costo),0) costo, COALESCE(SUM(stock * precio),0) venta')->first();
+        $valor = \App\Services\Pos\ValorInventario::calcular($c['cfg'])['totales'];
         return view('pos.productos', $c + [
             'productos' => $q->orderBy('nombre')->paginate(40)->withQueryString(),
             'categorias' => PosCategoria::where('cyber_id', $id)->withCount('productos')->orderBy('orden')->orderBy('nombre')->get(),
@@ -119,6 +119,39 @@ class ProductoController extends PosBase
         return back()->with('mensaje', 'Inventario de «' . $producto->nombre . '» ajustado.');
     }
 
+    /** Ficha del producto: lo que vale, lo que deja, lo que hay y cómo se vende. */
+    public function ficha(Request $request, PosProducto $producto)
+    {
+        $this->delCyber($request, $producto);
+        $c = $this->comunes($request);
+        $cfg = $c['cfg'];
+        $producto->load('categoria', 'proveedor');
+        $vendidas = fn ($desde = null) => \App\Models\Pos\PosVentaItem::where('producto_id', $producto->id)
+            ->whereHas('venta', fn ($v) => $v->where('estado', '!=', 'anulada')->when($desde, fn ($w) => $w->where('created_at', '>=', $desde)));
+        $tasa = $producto->tasa($cfg);
+        $neto = $cfg->preciosIncluyen() && $tasa > 0 ? (float) $producto->precio / (1 + $tasa / 100) : (float) $producto->precio;
+        $stock = max(0.0, (float) $producto->stock);
+
+        $barras = null;
+        if ($producto->codigo && preg_match('/^[\x20-\x7E]{1,48}$/D', $producto->codigo)) {
+            $g = new \Picqer\Barcode\BarcodeGeneratorSVG;
+            $barras = preg_replace('/^.*?(?=<svg)/s', '', $g->getBarcode($producto->codigo, $g::TYPE_CODE_128, 2, 50));
+        }
+
+        return view('pos.producto-ficha', $c + [
+            'p' => $producto, 'barras' => $barras,
+            'ganancia' => $neto - (float) $producto->costo,
+            'margen' => $neto > 0 ? ($neto - (float) $producto->costo) / $neto * 100 : null,
+            'valor' => ['costo' => $stock * (float) $producto->costo, 'venta' => $stock * (float) $producto->precio, 'ganancia' => $stock * ($neto - (float) $producto->costo)],
+            'ventas' => [
+                'mes_cant' => (float) $vendidas(now()->subDays(30))->sum('cantidad'), 'mes_total' => (float) $vendidas(now()->subDays(30))->sum('total'),
+                'cant' => (float) $vendidas()->sum('cantidad'), 'total' => (float) $vendidas()->sum('total'),
+                'ultima' => \App\Models\Pos\PosVenta::where('estado', '!=', 'anulada')->whereHas('items', fn ($i) => $i->where('producto_id', $producto->id))->max('created_at'),
+            ],
+            'movs' => PosMovimiento::where('producto_id', $producto->id)->with('usuario')->latest('id')->limit(8)->get(),
+        ]);
+    }
+
     public function kardex(Request $request, PosProducto $producto)
     {
         $this->delCyber($request, $producto);
@@ -145,20 +178,5 @@ class ProductoController extends PosBase
         return back()->with('mensaje', 'Categoría borrada.');
     }
 
-    /** Crea de una vez los servicios típicos de un Cyber (sin precio, para completarlos). */
-    public function sugeridos(Request $request)
-    {
-        $cy = $this->cyber($request);
-        $n = 0;
-        foreach (PosPaises::SERVICIOS_SUGERIDOS as [$nombre, $cat]) {
-            if (PosProducto::where('cyber_id', $cy->id)->where('nombre', $nombre)->exists()) {
-                continue;
-            }
-            $categoria = PosCategoria::firstOrCreate(['cyber_id' => $cy->id, 'nombre' => $cat], ['color' => $cat === 'Servicios de CV' ? '#0B3C74' : ($cat === 'Impresiones' ? '#0E9F6E' : '#7C3AED')]);
-            PosProducto::create(['cyber_id' => $cy->id, 'categoria_id' => $categoria->id, 'tipo' => 'servicio', 'nombre' => $nombre, 'precio' => 0, 'favorito' => true, 'unidad' => 'serv.']);
-            $n++;
-        }
-        return back()->with('mensaje', $n ? "Se agregaron $n servicios. Póngales precio tocando cada uno." : 'Ya tenía todos los servicios sugeridos.');
-    }
 
 }

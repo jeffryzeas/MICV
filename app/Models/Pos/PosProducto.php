@@ -29,6 +29,10 @@ class PosProducto extends Model
     /** Tasa de impuesto que aplica a este producto (0 si es exento). */
     public function tasa(PosConfig $cfg): float
     {
+        if (!$cfg->usaImpuesto()) {
+            return 0.0; // el negocio no trabaja con IVA
+        }
+
         return $this->exento ? 0.0 : (float) ($this->impuesto_tasa ?? $cfg->impuesto_tasa);
     }
 

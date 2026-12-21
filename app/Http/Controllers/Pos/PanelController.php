@@ -17,6 +17,7 @@ class PanelController extends PosBase
     {
         $c = $this->comunes($request);
         $datos = $this->datos($c['cyberPos']->id);
+        $datos['inventario'] = \App\Services\Pos\ValorInventario::calcular($c['cfg'])['totales']; // siempre a la vista
 
         // La página se refresca sola: el navegador pide solo el contenido del panel.
         if ($request->boolean('parcial')) {

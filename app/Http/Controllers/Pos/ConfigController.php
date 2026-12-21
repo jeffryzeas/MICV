@@ -74,6 +74,7 @@ class ConfigController extends PosBase
         }
         $d['metodos'] = $metodos;
         $d['precios_con_impuesto'] = $request->boolean('precios_con_impuesto');
+        $d['usa_impuesto'] = $request->boolean('usa_impuesto');
         $d['credito_activo'] = $request->boolean('credito_activo');
         $d['usd_activo'] = $request->has('usd_activo') ? $request->boolean('usd_activo') : ($config->usd_activo ?? true);
         $d['tasa_usd'] = isset($d['tasa_usd']) && (float) $d['tasa_usd'] > 0 ? round((float) $d['tasa_usd'], 4) : null;

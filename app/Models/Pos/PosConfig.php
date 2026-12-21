@@ -13,7 +13,7 @@ class PosConfig extends Model
     protected $table = 'pos_config';
 
     protected $fillable = [
-        'cyber_id', 'pais', 'moneda', 'simbolo', 'decimales', 'locale', 'impuesto_nombre', 'impuesto_tasa', 'precios_con_impuesto',
+        'cyber_id', 'pais', 'moneda', 'simbolo', 'decimales', 'locale', 'impuesto_nombre', 'impuesto_tasa', 'usa_impuesto', 'precios_con_impuesto',
         'nombre_comercial', 'razon_social', 'id_fiscal_tipo', 'id_fiscal', 'telefono', 'correo', 'direccion',
         'pie_tiquete', 'aviso_fiscal', 'ancho_tiquete', 'prefijo', 'siguiente_numero', 'metodos',
         'prefijo_nota', 'siguiente_nota', 'siguiente_recibo', 'credito_activo', 'credito_limite', 'usd_activo', 'tasa_usd', 'tasa_usd_en',
@@ -21,7 +21,7 @@ class PosConfig extends Model
 
     protected function casts(): array
     {
-        return ['decimales' => 'integer', 'impuesto_tasa' => 'decimal:2', 'precios_con_impuesto' => 'boolean', 'metodos' => 'array', 'siguiente_numero' => 'integer', 'ancho_tiquete' => 'integer',
+        return ['decimales' => 'integer', 'impuesto_tasa' => 'decimal:2', 'usa_impuesto' => 'boolean', 'precios_con_impuesto' => 'boolean', 'metodos' => 'array', 'siguiente_numero' => 'integer', 'ancho_tiquete' => 'integer',
             'siguiente_nota' => 'integer', 'siguiente_recibo' => 'integer', 'credito_activo' => 'boolean', 'credito_limite' => 'decimal:2',
             'usd_activo' => 'boolean', 'tasa_usd' => 'decimal:4', 'tasa_usd_en' => 'datetime'];
     }
@@ -142,12 +142,30 @@ class PosConfig extends Model
         return [$n, $prefijo . str_pad((string) $n, 6, '0', STR_PAD_LEFT)];
     }
 
+    /** ¿Este negocio trabaja con IVA? Si no, no se cobra ni se muestra en ningún lado. */
+    public function usaImpuesto(): bool
+    {
+        return (bool) $this->usa_impuesto && (float) $this->impuesto_tasa > 0;
+    }
+
+    /** Tasa general que se aplica hoy (0 si no trabaja con IVA). */
+    public function tasaVigente(): float
+    {
+        return $this->usaImpuesto() ? (float) $this->impuesto_tasa : 0.0;
+    }
+
+    /** ¿Los precios incluyen el impuesto? (sin IVA, el precio es el precio). */
+    public function preciosIncluyen(): bool
+    {
+        return $this->usaImpuesto() && (bool) $this->precios_con_impuesto;
+    }
+
     /** Lo que necesita el JavaScript de la caja para mostrar montos igual que el servidor. */
     public function paraJs(): array
     {
         return [
             'simbolo' => $this->simbolo, 'decimales' => (int) $this->decimales, 'locale' => $this->locale ?: 'es',
-            'tasa' => (float) $this->impuesto_tasa, 'impuesto' => $this->impuesto_nombre, 'incluido' => (bool) $this->precios_con_impuesto,
+            'tasa' => $this->tasaVigente(), 'impuesto' => $this->impuesto_nombre, 'incluido' => $this->preciosIncluyen(), 'usa_impuesto' => $this->usaImpuesto(),
             'metodos' => $this->metodosActivos(), 'billetes' => PosPaises::denominaciones($this->moneda),
             'credito' => (bool) $this->credito_activo,
             'usd' => $this->aceptaDolares() ? ['tasa' => $this->tasaDolar(), 'billetes' => PosPaises::denominaciones('USD')] : null,

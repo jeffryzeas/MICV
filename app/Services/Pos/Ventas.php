@@ -56,11 +56,11 @@ class Ventas
             if (!$u->tienePermiso('pos.precios') && (!$p || abs($precio-(float)$p->precio)>0.004)) {
                 throw ValidationException::withMessages(['items'=>'Su cuenta no puede cambiar precios ni agregar artículos libres.']);
             }
-            $tasa = $p ? $p->tasa($cfg) : (float) $cfg->impuesto_tasa;
+            $tasa = $p ? $p->tasa($cfg) : $cfg->tasaVigente();
             $bruto = $precio * $cant;
             $desc = (float) ($it['descuento'] ?? 0);
             $desc += ($bruto - $desc) * $pct / 100; // el descuento general se reparte en cada línea
-            $c = self::linea($precio, $cant, $desc, $tasa, (bool) $cfg->precios_con_impuesto, $dec);
+            $c = self::linea($precio, $cant, $desc, $tasa, $cfg->preciosIncluyen(), $dec);
             $lineas[] = [
                 'producto' => $p, 'descripcion' => mb_substr(trim($it['descripcion'] ?? '') ?: ($p?->nombre ?? 'Artículo'), 0, 150),
                 'cantidad' => $cant, 'precio' => $precio, 'descuento' => $c['descuento'], 'impuesto_tasa' => $tasa,

@@ -73,15 +73,19 @@ class CatalogoProductos
             'proveedor_id' => ['nullable', Rule::exists('pos_proveedores', 'id')->where('cyber_id', $cyberId)],
             'precio' => ['required', 'numeric', 'min:0', 'max:999999999'],
             'costo' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
-            'impuesto' => ['required', 'in:general,exento,propio'],
+            'impuesto' => ['nullable', 'in:general,exento,propio'], // no viene si el negocio no trabaja con IVA
             'impuesto_tasa' => ['nullable', 'required_if:impuesto,propio', 'numeric', 'min:0', 'max:100'],
             'stock_inicial' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
             'stock_minimo' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
             'unidad' => ['nullable', 'string', 'max:15'],
         ], [], ['codigo' => 'código', 'precio' => 'precio de venta', 'impuesto_tasa' => 'tasa de impuesto']);
         unset($d['foto'],$d['quitar_foto']);
-        $d['exento'] = $d['impuesto'] === 'exento';
-        $d['impuesto_tasa'] = $d['impuesto'] === 'propio' ? $d['impuesto_tasa'] : null;
+        if (!empty($d['impuesto'])) {
+            $d['exento'] = $d['impuesto'] === 'exento';
+            $d['impuesto_tasa'] = $d['impuesto'] === 'propio' ? $d['impuesto_tasa'] : null;
+        } else {
+            unset($d['impuesto_tasa']); // sin IVA: lo que tuviera el producto queda igual por si lo activan
+        }
         unset($d['impuesto']);
         $d['costo'] = $d['costo'] ?? 0;
         $d['stock_minimo'] = $d['stock_minimo'] ?? 0;

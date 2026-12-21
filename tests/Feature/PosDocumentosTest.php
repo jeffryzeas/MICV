@@ -15,7 +15,7 @@ class PosDocumentosTest extends TestCase
     {
         $cy=Cyber::create(['codigo'=>'DOC','nombre'=>'Comercial Prueba']);
         $u=User::create(['usuario'=>'DOC','name'=>'Cajero Prueba','email'=>'documentos@example.test','password'=>'clave-segura','rol'=>'admin','cyber_id'=>$cy->id,'activo'=>true]);
-        $cfg=PosConfig::para($cy);$cfg->update(['impuesto_tasa'=>15,'precios_con_impuesto'=>true,'ancho_tiquete'=>80,'nombre_comercial'=>'Comercial Prueba','metodos'=>[['clave'=>'efectivo','nombre'=>'Efectivo','activo'=>true],['clave'=>'tarjeta','nombre'=>'Tarjeta','activo'=>true]]]);
+        $cfg=PosConfig::para($cy);$cfg->update(['impuesto_tasa'=>15,'usa_impuesto'=>true,'precios_con_impuesto'=>true,'ancho_tiquete'=>80,'nombre_comercial'=>'Comercial Prueba','metodos'=>[['clave'=>'efectivo','nombre'=>'Efectivo','activo'=>true],['clave'=>'tarjeta','nombre'=>'Tarjeta','activo'=>true]]]);
         $caja=PosCaja::create(['cyber_id'=>$cy->id,'user_id'=>$u->id,'abierta_en'=>now(),'monto_inicial'=>100]);
         $p=PosProducto::create(['cyber_id'=>$cy->id,'nombre'=>'Artículo <especial>','codigo'=>'ART-001','precio'=>115,'costo'=>40,'stock'=>20,'stock_minimo'=>20,'controla_stock'=>true,'activo'=>true]);
         $d=['clave_operacion'=>'11111111-1111-4111-8111-111111111111','cliente_nombre'=>'Cliente de prueba','items'=>[['producto_id'=>$p->id,'cantidad'=>1,'precio'=>115]],'pagos'=>[['metodo'=>'efectivo','monto'=>100],['metodo'=>'tarjeta','monto'=>25,'referencia'=>'REF-PRUEBA']]];

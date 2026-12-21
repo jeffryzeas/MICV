@@ -22,7 +22,7 @@ class PosPanelTest extends TestCase
         $cy = Cyber::create(['codigo' => 'PAN', 'nombre' => 'Cyber Panel']);
         $u = User::create(['usuario' => 'PANEL', 'name' => 'Dueña Panel', 'email' => 'panel@example.test', 'password' => 'clave-segura', 'rol' => 'admin', 'cyber_id' => $cy->id, 'activo' => true]);
         $cfg = PosConfig::para($cy);
-        $cfg->update(['impuesto_tasa' => 13, 'precios_con_impuesto' => true]);
+        $cfg->update(['impuesto_tasa' => 13, 'usa_impuesto' => true, 'precios_con_impuesto' => true]);
         $caja = PosCaja::create(['cyber_id' => $cy->id, 'user_id' => $u->id, 'abierta_en' => now()->subHours(3), 'monto_inicial' => 5000]);
         $agua = PosProducto::create(['cyber_id' => $cy->id, 'nombre' => 'Agua 500 ml', 'codigo' => 'AGUA', 'precio' => 600, 'costo' => 300, 'stock' => 50, 'stock_minimo' => 5, 'controla_stock' => true, 'activo' => true]);
         $chicle = PosProducto::create(['cyber_id' => $cy->id, 'nombre' => 'Chicle menta', 'codigo' => 'CHI', 'precio' => 100, 'costo' => 40, 'stock' => 3, 'stock_minimo' => 5, 'controla_stock' => true, 'activo' => true]);
