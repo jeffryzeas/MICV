@@ -604,6 +604,7 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
                     Route::post("ventas", [$P . "VenderController", "guardar"])
                         ->name("ventas.guardar")
                         ->middleware("throttle:guardar");
+                    Route::get('buscar-producto', [$P . 'VenderController', 'buscar'])->name('vender.buscar')->middleware('throttle:240,1');
                     Route::get('pendientes', [$P . 'PendienteController', 'index'])->name('pendientes.index');
                     Route::post('pendientes', [$P . 'PendienteController', 'guardar'])->name('pendientes.guardar')->middleware('throttle:guardar');
                     Route::get('pendientes/{pendiente}/pdf', [$P . 'PendienteController', 'pdf'])->whereUuid('pendiente')->name('pendientes.pdf')->middleware('throttle:pdf');

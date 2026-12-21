@@ -1,6 +1,7 @@
 @php
     $editar = $cliente->exists;
     $tipo = old('tipo_persona', $cliente->tipo_persona ?: 'fisica');
+    $ej = \App\Support\Ejemplos::de(auth()->user()->cyber?->pais); // ejemplos del país del negocio
 @endphp
 <x-layout :titulo="$editar ? 'Editar cliente' : 'Nuevo cliente'" activo="clientes">
     <form method="POST" action="{{ $editar ? route('clientes.update', $cliente) : route('clientes.store') }}" class="mx-auto max-w-3xl space-y-5" id="formCliente" data-tipo="{{ $tipo }}">
@@ -51,14 +52,14 @@
                 <label class="label-campo">Código
                     <input name="telefono_codigo_pais" value="{{ old('telefono_codigo_pais', $cliente->telefono_codigo_pais ?: $codigoPais) }}" maxlength="6" class="campo mt-1.5"></label>
                 <label class="label-campo">Teléfono
-                    <input name="telefono" value="{{ old('telefono', $cliente->telefono) }}" maxlength="30" class="campo mt-1.5" inputmode="tel" autocomplete="off" placeholder="Ej: 8888 7777"></label>
+                    <input name="telefono" value="{{ old('telefono', $cliente->telefono) }}" maxlength="30" class="campo mt-1.5" inputmode="tel" autocomplete="off" placeholder="Ej: {{ $ej['telefono'] }}"></label>
             </div>
             <label class="mt-3 flex items-center gap-2 text-sm text-gray-700"><input type="hidden" name="telefono_whatsapp" value="0"><input type="checkbox" name="telefono_whatsapp" value="1" @checked(old('telefono_whatsapp', $cliente->telefono_whatsapp))> Este número tiene WhatsApp</label>
             <div class="mt-4 grid gap-4">
                 <label class="label-campo">Correo (para enviarle el comprobante)
-                    <input type="email" name="correo" value="{{ old('correo', $cliente->correo) }}" maxlength="150" class="campo mt-1.5" autocomplete="off" placeholder="Ej: compras@empresa.com"></label>
+                    <input type="email" name="correo" value="{{ old('correo', $cliente->correo) }}" maxlength="150" class="campo mt-1.5" autocomplete="off" placeholder="Ej: {{ $ej['correo'] }}"></label>
                 <label class="label-campo">Dirección
-                    <textarea name="direccion" rows="2" maxlength="300" class="campo mt-1.5" placeholder="Ej: San Nicolás, Cartago, 200 m norte de la iglesia">{{ old('direccion', $cliente->direccion) }}</textarea></label>
+                    <textarea name="direccion" rows="2" maxlength="300" class="campo mt-1.5" placeholder="Ej: {{ $ej['direccion'] }}">{{ old('direccion', $cliente->direccion) }}</textarea></label>
             </div>
         </div>
 
@@ -66,7 +67,7 @@
             <h2 class="mb-4 flex items-center gap-2 text-base font-bold text-azul-950"><x-icono name="hand-coins" class="size-5"/>Crédito y notas</h2>
             @if($puedeCredito)
                 <label class="label-campo">Límite de crédito (fiado) <span class="font-normal text-gray-400">— vacío = sin límite{{ $cfg && !$cfg->credito_activo ? '; las ventas a crédito están apagadas en Configuración' : '' }}</span>
-                    <input type="number" step="0.01" min="0" name="credito_limite" value="{{ old('credito_limite', $cuenta?->limite) }}" class="campo mt-1.5 sm:max-w-xs" inputmode="decimal" placeholder="Ej: 50000"></label>
+                    <input type="number" step="0.01" min="0" name="credito_limite" value="{{ old('credito_limite', $cuenta?->limite) }}" class="campo mt-1.5 sm:max-w-xs" inputmode="decimal" placeholder="Ej: {{ (float) $ej['precio'] * 30 }}"></label>
                 @if($cuenta)<p class="mt-2 text-sm text-gray-600">Saldo actual: <b @class(['text-red-700' => (float) $cuenta->saldo > 0])>{{ $cfg?->dinero($cuenta->saldo) }}</b></p>@endif
             @endif
             <label class="label-campo mt-4 block">Notas internas

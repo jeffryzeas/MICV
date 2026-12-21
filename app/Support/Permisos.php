@@ -123,6 +123,7 @@ class Permisos
             "clientes.update" => "clientes.editar",
             "clientes.destroy" => "clientes.eliminar",
             "pos.vender" => "pos.vender",
+            "pos.vender.buscar" => ["pos.vender", "pos.productos", "pos.compras"],
             "pos.ventas.guardar" => "pos.vender",
             "pos.ventas.anular" => "pos.anular",
             "pos.devoluciones.crear" => "pos.devoluciones",

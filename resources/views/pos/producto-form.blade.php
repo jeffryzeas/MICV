@@ -1,4 +1,5 @@
 @php
+    $ej = \App\Support\Ejemplos::de($cfg->pais); // ejemplos del país del negocio
     $in = 'campo';
     $lb = 'label-campo';
     $nuevo = !$p->exists;
@@ -21,10 +22,10 @@
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="sm:col-span-2"><label class="{{ $lb }}">Nombre *</label><input type="text" name="nombre" required maxlength="150" value="{{ old('nombre', $p->nombre) }}" autofocus class="{{ $in }}" placeholder="Ej: Tijera escolar Maped"></div>
-            <div><label class="{{ $lb }}">Código de barras</label><div class="flex gap-2"><input type="text" id="codigoProd" name="codigo" maxlength="60" value="{{ old('codigo', $p->codigo) }}" class="{{ $in }} font-mono" placeholder="Escanéelo aquí con la pistola" autocomplete="off"><button type="button" class="btn btn-sec shrink-0" data-escanear="#codigoProd" title="Escanear con la cámara" aria-label="Escanear el código con la cámara"><x-icono name="camera" class="size-4"/></button></div></div>
+            <div><label class="{{ $lb }}">Código de barras</label><div class="flex gap-2"><input type="text" id="codigoProd" name="codigo" maxlength="60" value="{{ old('codigo', $p->codigo) }}" class="{{ $in }} font-mono" placeholder="Escanee o escriba · ej. {{ $ej['codigo_barras'] }}" autocomplete="off"><button type="button" class="btn btn-sec shrink-0" data-escanear="#codigoProd" title="Escanear con la cámara" aria-label="Escanear el código con la cámara"><x-icono name="camera" class="size-4"/></button></div></div>
             @include('pos._escaner')
-            <div><label class="{{ $lb }}">Precio de venta *@if($cfg->usaImpuesto()) ({{ $cfg->precios_con_impuesto ? 'con' : 'sin' }} {{ $cfg->impuesto_nombre }})@endif</label><input type="number" name="precio" required min="0" step="any" value="{{ old('precio', $p->exists ? (float) $p->precio : '') }}" class="{{ $in }} text-right font-semibold" placeholder="Ej: 1500" inputmode="decimal"></div>
-            <div><label class="{{ $lb }}">Costo (lo que le cuesta)</label><input type="number" name="costo" min="0" step="any" value="{{ old('costo', $p->exists ? (float) $p->costo : '') }}" class="{{ $in }} text-right" placeholder="Ej: 900" inputmode="decimal"></div>
+            <div><label class="{{ $lb }}">Precio de venta *@if($cfg->usaImpuesto()) ({{ $cfg->precios_con_impuesto ? 'con' : 'sin' }} {{ $cfg->impuesto_nombre }})@endif</label><input type="number" name="precio" required min="0" step="any" value="{{ old('precio', $p->exists ? (float) $p->precio : '') }}" class="{{ $in }} text-right font-semibold" placeholder="Ej: {{ $ej['precio'] }}" inputmode="decimal"></div>
+            <div><label class="{{ $lb }}">Costo (lo que le cuesta)</label><input type="number" name="costo" min="0" step="any" value="{{ old('costo', $p->exists ? (float) $p->costo : '') }}" class="{{ $in }} text-right" placeholder="Ej: {{ $ej['costo'] }}" inputmode="decimal"></div>
             <div><label class="{{ $lb }}">Ganancia</label><p id="ganancia" class="py-2.5 text-sm font-semibold text-gray-500">—</p></div>
             <div><label class="{{ $lb }}">Categoría</label><select name="categoria_id" class="{{ $in }}"><option value="">Sin categoría</option>@foreach($categorias as $c)<option value="{{ $c->id }}" @selected(old('categoria_id', $p->categoria_id) == $c->id)>{{ $c->nombre }}</option>@endforeach</select></div>
             <div><label class="{{ $lb }}">Proveedor</label><select name="proveedor_id" class="{{ $in }}"><option value="">—</option>@foreach($proveedores as $pr)<option value="{{ $pr->id }}" @selected(old('proveedor_id', $p->proveedor_id) == $pr->id)>{{ $pr->nombre }}</option>@endforeach</select></div>

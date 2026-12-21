@@ -2,6 +2,7 @@
     $cant = fn ($n) => rtrim(rtrim(number_format((float) $n, 2, '.', ','), '0'), '.');
     $t = $totales;
     $qs = array_filter($f);
+    $ej = \App\Support\Ejemplos::de($cfg->pais);
 @endphp
 <x-layout titulo="Inventario valorizado" activo="pos-inventario">
     @include('pos._barra')
@@ -45,7 +46,7 @@
 
     <form method="GET" class="toolbar">
         <label class="min-w-[200px] flex-1">Buscar
-            <input type="search" name="q" value="{{ $f['q'] ?? '' }}" class="campo" placeholder="Nombre o código de barras (ej. 7441234567890)"></label>
+            <x-pos.buscar :value="$f['q'] ?? ''" :placeholder="'Nombre o código · ej. '.$ej['codigo_barras']" /></label>
         <label>Categoría
             <select name="categoria" class="campo" onchange="this.form.submit()"><option value="">Todas</option>@foreach($categorias as $c)<option value="{{ $c->id }}" @selected(($f['categoria'] ?? '') == $c->id)>{{ $c->nombre }}</option>@endforeach</select></label>
         <label>Mostrar

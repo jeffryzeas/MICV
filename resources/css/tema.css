@@ -414,6 +414,14 @@
 /* Modo terminal: la caja ocupa toda la pantalla, sin menú lateral ni barra superior. */
 html.pos-terminal #appSidebar,html.pos-terminal .app-topbar,html.pos-terminal footer{display:none!important}
 html.pos-terminal #appMain{padding:12px!important}
+/* En celular: la terminal usa todo el ancho, barra compacta y botones del encabezado en una fila deslizable. */
+@media(max-width:1023px){
+html.pos-terminal #appMain{padding:6px!important;margin:0!important}
+html.pos-terminal .pos-barra{margin-bottom:.5rem;padding:.5rem .6rem;gap:.5rem}
+html.pos-terminal .pos-barra small{display:none}
+.pos-barra>div:last-child{width:100%}
+.pos-barra>div:last-child>*{flex:1 1 auto;justify-content:center}
+}
 /* Pantallas bajas (laptops de 768 px o menos): el pie del carrito y el cobro se compactan para que los botones se vean. */
 @media(min-width:1024px) and (max-height:820px){
 .pos-pie{padding:.5rem .75rem}.pos-pie>*+*{margin-top:.25rem}

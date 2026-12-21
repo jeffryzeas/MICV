@@ -25,12 +25,10 @@ class VenderController extends PosBase
                 'ultima' => PosCaja::where('cyber_id', $c['cyberPos']->id)->where('estado', 'cerrada')->latest('id')->first()]);
         }
         $cfg = $c['cfg'];
-        $productos = PosProducto::where('cyber_id', $c['cyberPos']->id)->where('activo', true)->orderByDesc('favorito')->orderBy('nombre')->get()
-            ->map(fn ($p) => [
-                'foto' => $p->fotoUrl(), 'id' => $p->id, 'n' => $p->nombre, 'c' => $p->codigo, 'p' => (float) $p->precio, 't' => $p->tipo, 'cat' => $p->categoria_id,
-                's' => $p->controla_stock ? (float) $p->stock : null, 'min' => $p->controla_stock ? (float) $p->stock_minimo : null,
-                'u' => $p->unidad, 'f' => $p->favorito, 'tasa' => $p->tasa($cfg),
-            ]);
+        // No se mandan todos los productos (con miles se pondría lenta la terminal): solo los rápidos
+        // (favoritos y lo más vendido). El resto se busca por nombre o código en el servidor.
+        $idsPendiente = $idPendiente ? collect(PosPendiente::where('cyber_id', $cfg->cyber_id)->find($idPendiente)?->contenido['carrito']['items'] ?? [])->pluck('producto_id')->filter()->all() : [];
+        $productos = $this->rapidos($cfg, $idsPendiente);
         $cliente = null;
         if ($request->filled('cliente')) {
             $cl = Cliente::find($request->integer('cliente'));
@@ -59,7 +57,65 @@ class VenderController extends PosBase
             'categorias' => PosCategoria::where('cyber_id', $c['cyberPos']->id)->orderBy('orden')->orderBy('nombre')->get(['id', 'nombre', 'color']),
             'clientePre' => $cliente,
             'pendientePre' => $pendientePre,
+            'totalProductos' => PosProducto::where('cyber_id', $cfg->cyber_id)->where('activo', true)->count(),
         ]);
+    }
+
+    /** Lo que necesita la terminal de cada producto. */
+    public static function fila(PosProducto $p, \App\Models\Pos\PosConfig $cfg): array
+    {
+        return [
+            'foto' => $p->fotoUrl(), 'id' => $p->id, 'n' => $p->nombre, 'c' => $p->codigo, 'p' => (float) $p->precio, 't' => $p->tipo, 'cat' => $p->categoria_id,
+            's' => $p->controla_stock ? (float) $p->stock : null, 'min' => $p->controla_stock ? (float) $p->stock_minimo : null,
+            'u' => $p->unidad, 'f' => (bool) $p->favorito, 'tasa' => $p->tasa($cfg),
+        ];
+    }
+
+    /** Favoritos y lo más vendido en 60 días (hasta 48), más los que pida un pendiente. */
+    private function rapidos(\App\Models\Pos\PosConfig $cfg, array $extra = [])
+    {
+        $top = \App\Models\Pos\PosVentaItem::query()->whereNotNull('producto_id')
+            ->whereHas('venta', fn ($v) => $v->where('cyber_id', $cfg->cyber_id)->where('estado', '!=', 'anulada')->where('created_at', '>=', now()->subDays(60)))
+            ->selectRaw('producto_id, SUM(cantidad) n')->groupBy('producto_id')->orderByDesc('n')->limit(48)->pluck('producto_id')->all();
+        $base = PosProducto::where('cyber_id', $cfg->cyber_id)->where('activo', true);
+        $lista = (clone $base)->where(fn ($q) => $q->where('favorito', true)->orWhereIn('id', $top ?: [0])->orWhereIn('id', $extra ?: [0]))->limit(120)->get();
+        if ($lista->count() < 24) { // negocio nuevo: completa con los primeros del catálogo
+            $lista = $lista->merge((clone $base)->whereNotIn('id', $lista->pluck('id'))->orderBy('nombre')->limit(24 - $lista->count())->get());
+        }
+        $orden = array_flip($top);
+
+        return $lista->sortBy([fn ($a, $b) => $b->favorito <=> $a->favorito, fn ($a, $b) => ($orden[$a->id] ?? 999) <=> ($orden[$b->id] ?? 999), fn ($a, $b) => strcmp($a->nombre, $b->nombre)])
+            ->values()->map(fn ($p) => self::fila($p, $cfg));
+    }
+
+    /**
+     * Búsqueda para la terminal: por código exacto (lector o cámara) o por nombre / categoría.
+     * Devuelve hasta 60 productos.
+     */
+    public function buscar(Request $request)
+    {
+        $cfg = $this->config($request);
+        $d = $request->validate(['q' => 'nullable|string|max:100', 'codigo' => 'nullable|string|max:60', 'cat' => 'nullable|string|max:10', 'para' => 'nullable|in:compra']);
+        // Para compras se agrega el costo y el proveedor (solo a quien puede registrar compras).
+        $compra = ($d['para'] ?? null) === 'compra' && ($request->user()->esAdmin() || $request->user()->tienePermiso('pos.compras'));
+        $fila = fn ($p) => self::fila($p, $cfg) + ($compra ? ['k' => (float) $p->costo, 'pv' => $p->proveedor_id] : []);
+        $base = PosProducto::where('cyber_id', $cfg->cyber_id)->where('activo', true)->when($compra, fn ($w) => $w->where('tipo', 'producto'));
+        if (!empty($d['codigo'])) {
+            $p = (clone $base)->where('codigo', trim($d['codigo']))->first();
+
+            return response()->json(['productos' => $p ? [$fila($p)] : []]);
+        }
+        $q = trim((string) ($d['q'] ?? ''));
+        $lista = $base->when($q !== '', function ($w) use ($q) {
+            foreach (preg_split('/\s+/', $q) as $palabra) {
+                $w->where(fn ($x) => $x->where('nombre', 'like', '%'.$palabra.'%')->orWhere('codigo', 'like', $palabra.'%'));
+            }
+        })
+            ->when(($d['cat'] ?? '') === 'fav', fn ($w) => $w->where('favorito', true))
+            ->when(ctype_digit((string) ($d['cat'] ?? '')), fn ($w) => $w->where('categoria_id', (int) $d['cat']))
+            ->orderByDesc('favorito')->orderBy('nombre')->limit(60)->get();
+
+        return response()->json(['productos' => $lista->map($fila)->values()]);
     }
 
     public function guardar(Request $request)

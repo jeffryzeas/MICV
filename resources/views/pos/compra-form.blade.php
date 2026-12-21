@@ -1,7 +1,7 @@
 @php $in = 'campo'; $lb = 'label-campo'; @endphp
 <x-layout titulo="Registrar compra" activo="pos-compras">
     @include('pos._barra')
-    @if($productos->isEmpty())
+    @if(!$hayProductos)
         <div class="bg-amber-50 border border-amber-200 text-amber-800 rounded-2xl p-4 text-sm">Primero <a href="{{ route('pos.productos.crear') }}" class="underline font-semibold">cree los productos</a> que va a comprar (los servicios no llevan inventario).</div>
     @else
     @if($reponer)
@@ -53,16 +53,34 @@
         }
         filas.addEventListener('input', total);
         filas.addEventListener('click', e => { if (e.target.closest('.quitar')) { e.target.closest('tr').remove(); total(); } });
-        const busca = document.getElementById('buscaProd'), res = document.getElementById('resProd');
+        // Búsqueda en el servidor (no se cargan todos los productos): por nombre o por código exacto.
+        const busca = document.getElementById('buscaProd'), res = document.getElementById('resProd'), URL_BUSCAR = @json(route('pos.vender.buscar'));
+        const traer = async params => {
+            const r = await fetch(URL_BUSCAR + '?' + new URLSearchParams({ ...params, para: 'compra' }), { headers: { Accept: 'application/json' } });
+            const l = r.ok ? ((await r.json()).productos || []).map(x => ({ id: x.id, nombre: x.n, codigo: x.c, costo: x.k, stock: x.s ?? 0, unidad: x.u, proveedor_id: x.pv })) : [];
+            l.forEach(x => { if (!P.some(p => p.id === x.id)) P.push(x); }); return l;
+        };
+        let espera = null, turno = 0;
         function buscar() {
-            const q = busca.value.trim().toLowerCase(), prov = document.getElementById('prov').value;
+            const q = busca.value.trim(), prov = document.getElementById('prov').value;
+            clearTimeout(espera);
             if (!q) { res.classList.add('hidden'); return; }
-            const l = P.filter(p => p.nombre.toLowerCase().includes(q) || (p.codigo || '').toLowerCase() === q).sort((a, b) => (String(b.proveedor_id) === prov) - (String(a.proveedor_id) === prov)).slice(0, 12);
-            res.innerHTML = l.length ? l.map(p => `<button type="button" data-id="${p.id}" class="block w-full text-left px-3 py-2 text-sm hover:bg-gray-50">${esc(p.nombre)} <span class="text-xs text-gray-400">· hay ${+p.stock}</span></button>`).join('') : '<p class="px-3 py-2 text-sm text-gray-400">No está. Créelo primero en Productos.</p>';
-            res.classList.remove('hidden');
+            espera = setTimeout(async () => {
+                const mio = ++turno, l = (await traer({ q })).sort((a, b) => (String(b.proveedor_id) === prov) - (String(a.proveedor_id) === prov)).slice(0, 12);
+                if (mio !== turno) return;
+                res.innerHTML = l.length ? l.map(p => `<button type="button" data-id="${p.id}" class="block w-full text-left px-3 py-2 text-sm hover:bg-gray-50">${esc(p.nombre)} <span class="text-xs text-gray-400">· hay ${+p.stock}</span></button>`).join('') : '<p class="px-3 py-2 text-sm text-gray-400">No está. Créelo primero en Productos.</p>';
+                res.classList.remove('hidden');
+            }, 220);
         }
         busca.addEventListener('input', buscar);
-        busca.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); const q = busca.value.trim().toLowerCase(); const p = P.find(x => (x.codigo || '').toLowerCase() === q) || (res.querySelectorAll('[data-id]').length === 1 ? P.find(x => x.id === +res.querySelector('[data-id]').dataset.id) : null); if (p) { agregar(p); busca.value = ''; res.classList.add('hidden'); } });
+        async function porCodigo(q) {
+            const p = P.find(x => (x.codigo || '').toLowerCase() === q.toLowerCase()) || (await traer({ codigo: q }))[0]
+                || (res.querySelectorAll('[data-id]').length === 1 ? P.find(x => x.id === +res.querySelector('[data-id]').dataset.id) : null);
+            if (p) { agregar(p); busca.value = ''; res.classList.add('hidden'); } else Swal.fire({ icon: 'info', title: 'No hay ningún producto con «' + q + '»', text: 'Créelo primero en Productos.', confirmButtonColor: '#0B3C74' });
+        }
+        busca.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); const q = busca.value.trim(); if (q) { clearTimeout(espera); porCodigo(q); } });
+        // Pistola lectora aunque el cursor esté en otro lado (no en cantidades ni costos).
+        window.jzEscaner?.pistola(codigo => porCodigo(codigo), { ignorar: el => el !== busca && el.matches?.('#filas input') });
         res.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (!b) return; agregar(P.find(p => p.id === +b.dataset.id)); busca.value = ''; res.classList.add('hidden'); busca.focus(); });
         document.getElementById('fCompra').addEventListener('submit', e => { if (!filas.querySelector('tr[data-i]')) { e.preventDefault(); Swal.fire({ icon: 'info', title: 'Agregue al menos un producto', confirmButtonColor: '#0B3C74' }); } });
         const reponer = @json($reponer);
