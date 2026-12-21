@@ -160,13 +160,14 @@ class Plantillas
             $extra = [];
         } elseif ($cual === 'cumple') {
             // Felicitación de cumpleaños a las personas de los CV (módulo Cumpleaños de MiCV).
+            // Sin emojis en el pie (Meta los rechaza ahí); categoría Marketing porque Meta clasifica así las felicitaciones.
             $cuerpo = '¡Feliz cumpleaños, {{1}}! 🎂 De parte de todo el equipo de {{2}} le deseamos un día lleno de alegría, salud y bendiciones. ¡Que cumpla muchos más!';
             $componentes = [
                 ['type' => 'BODY', 'text' => $cuerpo, 'example' => ['body_text' => [['Ana', 'Mi CV']]]],
-                ['type' => 'FOOTER', 'text' => '🎉 Con cariño, su equipo'],
+                ['type' => 'FOOTER', 'text' => 'Con cariño, su equipo'],
             ];
-            $datos = ['categoria' => 'MARKETING', 'cuerpo' => $cuerpo, 'pie' => '🎉 Con cariño, su equipo', 'botones' => null,
-                'variables' => [1 => 'libre', 2 => 'libre']];
+            $datos = ['categoria' => 'MARKETING', 'cuerpo' => $cuerpo, 'pie' => 'Con cariño, su equipo', 'botones' => null,
+                'variables' => [1 => 'primer_nombre', 2 => 'negocio']];
             $extra = [];
         } else {
             $cuerpo = 'Hola {{1}}, {{2}} tiene listo su {{3}} para enviárselo por este chat. ¿Desea recibirlo ahora?';
@@ -180,7 +181,18 @@ class Plantillas
                 'variables' => [1 => 'primer_nombre', 2 => 'negocio', 3 => 'libre']];
             $extra = [];
         }
-        $r = $this->api->post($waba.'/message_templates', ['name' => $nombre, 'language' => 'es', 'category' => $datos['categoria'], 'components' => $componentes] + $extra);
+        try {
+            $r = $this->api->post($waba.'/message_templates', ['name' => $nombre, 'language' => 'es', 'category' => $datos['categoria'], 'components' => $componentes] + $extra);
+        } catch (RuntimeException $e) {
+            // Ya existe en Meta (se creó antes): se trae su estado en vez de fallar.
+            if (preg_match('/already exist|ya existe|2388024|2388023/i', $e->getMessage())) {
+                $this->sincronizar();
+                if ($p = Plantilla::where('nombre', $nombre)->first()) {
+                    return $p;
+                }
+            }
+            throw new RuntimeException('Meta no aceptó la plantilla «'.$nombre.'»: '.$e->getMessage(), 0, $e);
+        }
         $p = Plantilla::updateOrCreate(['nombre' => $nombre, 'idioma' => 'es'], [
             'meta_id' => (string) ($r['id'] ?? ''), 'categoria' => $r['category'] ?? $datos['categoria'], 'estado' => $r['status'] ?? 'PENDING',
             'encabezado' => $datos['encabezado'] ?? 'NONE', 'encabezado_texto' => null, 'cuerpo' => $datos['cuerpo'], 'pie' => $datos['pie'],

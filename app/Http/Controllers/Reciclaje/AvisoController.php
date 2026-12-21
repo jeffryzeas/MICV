@@ -34,6 +34,7 @@ class AvisoController extends Controller
             'whatsapp' => Avisos::estadoWhatsApp('rec_resumen'),
             'avisos' => Aviso::with('usuario')->where('tipo', 'resumen')->latest('id')->limit(30)->get(),
             'ahora' => Avisos::ahora(Reciclaje::negocio()),
+            'personal' => Avisos::personal(), 'reciben' => Avisos::destinos(),
         ]);
     }
 
@@ -41,15 +42,21 @@ class AvisoController extends Controller
     {
         $d = $r->validate([
             'aviso_hora' => 'required|date_format:H:i',
+            'personal' => 'nullable|array', 'personal.*' => 'integer',
             'destinos' => 'nullable|array|max:5',
             'destinos.*.nombre' => 'nullable|string|max:80',
             'destinos.*.telefono' => 'nullable|string|max:30|regex:/^[+\d\s()-]{8,30}$/',
             'incluir' => 'nullable|array', 'incluir.*' => 'in:'.implode(',', array_keys(Avisos::INCLUIR)),
         ], ['destinos.*.telefono.regex' => 'Escriba el número con código de país, por ejemplo +506 8888 8888.']);
-        $destinos = collect($d['destinos'] ?? [])->filter(fn ($x) => trim((string) ($x['telefono'] ?? '')) !== '')
-            ->map(fn ($x) => ['nombre' => trim((string) ($x['nombre'] ?? '')), 'telefono' => trim((string) $x['telefono'])])->values()->all();
-        if ($r->boolean('aviso_activo') && !$destinos) {
-            return back()->withErrors(['destinos' => 'Para activar el envío diario agregue al menos un número.'])->withInput();
+        // Personal elegido (el número se toma de Personal al enviar) + números extra.
+        $ids = collect(Avisos::personal())->pluck('personal_id')->intersect(array_map('intval', $d['personal'] ?? []))->values();
+        $destinos = $ids->map(fn ($id) => ['personal_id' => $id])->merge(
+            collect($d['destinos'] ?? [])->filter(fn ($x) => trim((string) ($x['telefono'] ?? '')) !== '')
+                ->map(fn ($x) => ['nombre' => trim((string) ($x['nombre'] ?? '')), 'telefono' => trim((string) $x['telefono'])])
+        )->values()->all();
+        $sinNadie = !$destinos && !collect(Avisos::personal())->where('jefe', true)->count();
+        if ($r->boolean('aviso_activo') && $sinNadie) {
+            return back()->withErrors(['destinos' => 'Para activar el envío diario elija quién lo recibe (o ponga el teléfono del Gerente General en Personal).'])->withInput();
         }
         PerfilNegocio::firstOrCreate([], PerfilNegocio::inicial())->update([
             'aviso_activo' => $r->boolean('aviso_activo'), 'aviso_hora' => $d['aviso_hora'],

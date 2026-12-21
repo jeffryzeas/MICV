@@ -1,8 +1,10 @@
 <x-reciclaje.pagina titulo="Reporte diario por WhatsApp" activo="rec-avisos">
     @php
         [$waListo, $waMotivo] = $whatsapp;
-        $destinos = old('destinos', $perfil->aviso_destinos ?: [['nombre' => '', 'telefono' => '']]);
-        while (count($destinos) < 5 && count($destinos) < count(array_filter($destinos, fn ($x) => trim((string) ($x['telefono'] ?? '')) !== '')) + 2) { $destinos[] = ['nombre' => '', 'telefono' => '']; }
+        $guardados = (array) $perfil->aviso_destinos;
+        $elegidos = old('personal', array_values(array_filter(array_map(fn ($x) => (int) ($x['personal_id'] ?? 0), $guardados))));
+        $destinos = old('destinos', array_values(array_filter($guardados, fn ($x) => empty($x['personal_id']))));
+        while (count($destinos) < 2) { $destinos[] = ['nombre' => '', 'telefono' => '']; }
         $esHoy = $fecha->isSameDay($ahora);
     @endphp
     <x-slot name="header">
@@ -54,9 +56,22 @@
                 </div>
             </div>
             <div>
-                <p class="mb-2 text-xs font-medium text-gray-500">¿Quién lo recibe? (hasta 5 números, con código de país)</p>
+                <p class="mb-1 text-xs font-medium text-gray-500">¿Quién lo recibe? (el número se toma de «Personal y firmantes»)</p>
+                <p class="mb-2 text-[11px] text-gray-400">Si no marca a nadie, lo recibe el Gerente General.</p>
+                <div class="mb-3 space-y-1.5">
+                    @forelse($personal as $p)
+                        <label class="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm dark:border-gray-700">
+                            <input type="checkbox" name="personal[]" value="{{ $p['personal_id'] }}" @checked(in_array($p['personal_id'], array_map('intval', $elegidos), true))>
+                            <span class="min-w-0 flex-1"><b class="text-gray-900">{{ $p['nombre'] }}</b> @if($p['jefe'])<span class="ml-1 rounded bg-oro-100 px-1.5 text-[10px] font-bold uppercase text-oro-700">Jefe</span>@endif
+                                <span class="block truncate text-xs text-gray-500">{{ $p['cargo'] }} · {{ $p['telefono'] }}</span></span>
+                        </label>
+                    @empty
+                        <p class="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">Nadie del personal tiene teléfono. @if(\App\Support\Reciclaje::puede('rec_personal'))<a href="{{ route('reciclaje.personal.index') }}" class="font-semibold underline">Agréguelo en Personal</a>@endif</p>
+                    @endforelse
+                </div>
+                <p class="mb-2 text-xs font-medium text-gray-500">Otro número (opcional, con código de país)</p>
                 <div class="space-y-2">
-                    @foreach(array_slice($destinos, 0, 5) as $i => $x)
+                    @foreach(array_slice($destinos, 0, 3) as $i => $x)
                         <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-2">
                             <input type="text" name="destinos[{{ $i }}][nombre]" value="{{ $x['nombre'] ?? '' }}" placeholder="Nombre (ej. Berny)" maxlength="80" class="w-full min-w-0">
                             <input type="tel" name="destinos[{{ $i }}][telefono]" value="{{ $x['telefono'] ?? '' }}" placeholder="+506 8888 8888" maxlength="30" inputmode="tel" class="w-full min-w-0">
@@ -87,11 +102,12 @@
             @unless($datos['hay_movimiento'])
                 <p class="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-500"><i data-lucide="info" class="mr-1 inline size-3.5"></i> No hay movimientos ese día{{ $perfil->aviso_sin_movimiento ? '; igual se envía.' : ': el envío automático no manda nada.' }}</p>
             @endunless
+            <p class="text-xs text-gray-500"><i data-lucide="users" class="mr-1 inline size-3.5"></i> Lo recibe: <b>{{ collect($reciben)->map(fn ($x) => ($x['nombre'] ?: 'Sin nombre').' ('.$x['telefono'].')')->implode(', ') ?: 'nadie todavía' }}</b></p>
             <div class="flex flex-wrap gap-2">
                 <a href="{{ route('reciclaje.avisos.pdf', ['fecha' => $fecha->format('Y-m-d')]) }}" target="_blank" class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold hover:bg-gray-50" title="Solo para usted: el PDF no se manda por WhatsApp"><i data-lucide="file-text" class="size-4"></i> PDF del día (interno)</a>
-                <form method="POST" action="{{ route('reciclaje.avisos.enviar') }}" data-confirm="¿Enviar el reporte de este día por WhatsApp a los números guardados?">@csrf
+                <form method="POST" action="{{ route('reciclaje.avisos.enviar') }}" data-confirm="¿Enviar el reporte de este día por WhatsApp a {{ collect($reciben)->pluck('nombre')->filter()->implode(', ') ?: 'los números guardados' }}?">@csrf
                     <input type="hidden" name="fecha" value="{{ $fecha->format('Y-m-d') }}">
-                    <button class="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50" @disabled(!$perfil->aviso_destinos || !$textos)><i data-lucide="send" class="size-4"></i> Enviar ahora</button>
+                    <button class="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50" @disabled(!$reciben || !$textos)><i data-lucide="send" class="size-4"></i> Enviar ahora</button>
                 </form>
             </div>
         </div>

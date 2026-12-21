@@ -16,21 +16,32 @@
             </form>
         </div>
 
-        {{-- Envío por la API de WhatsApp --}}
-        <div class="flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3 text-sm {{ $destinos ? 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200' : 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200' }}">
-            <i data-lucide="{{ $destinos ? 'message-circle' : 'triangle-alert' }}" class="size-5 shrink-0"></i>
-            @if($destinos)
-                <div class="flex-1"><b>Enviar por API:</b> cada mensaje sale tal cual desde el WhatsApp del sistema.
-                    @unless($waListo)<span class="block text-xs opacity-80">{{ $waMotivo }} Sin la plantilla solo llega a quien haya escrito al WhatsApp del sistema en las últimas 24 h.</span>@endunless</div>
-                <label class="flex items-center gap-2 text-xs font-medium">Para
-                    <select id="reiApiDestino" class="rounded-lg border-gray-300 text-sm">
-                        @if(count($destinos) > 1)<option value="">Todos ({{ count($destinos) }})</option>@endif
-                        @foreach($destinos as $i => $x)<option value="{{ $i }}">{{ ($x['nombre'] ?? '') ?: 'Jefe' }} · {{ $x['telefono'] }}</option>@endforeach
-                    </select></label>
-            @else
-                <div class="flex-1"><b>Enviar por API:</b> primero agregue los números del jefe en «Reporte diario por WhatsApp».</div>
-                @if(\App\Support\Reciclaje::puede('rec_avisos'))<a href="{{ route('reciclaje.avisos.index') }}" class="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700"><i data-lucide="settings-2" class="size-4"></i> Configurar números</a>@endif
-            @endif
+        {{-- Envío por la API de WhatsApp: marcar qué mensajes y a quién --}}
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 text-sm dark:border-emerald-800 dark:bg-emerald-950/30">
+            <div class="mb-3 flex items-center gap-2 font-bold text-emerald-900 dark:text-emerald-200"><i data-lucide="message-circle" class="size-5"></i> Enviar por WhatsApp (API)</div>
+            <div class="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] lg:items-end">
+                <div>
+                    <p class="mb-1.5 text-xs font-medium text-gray-600">¿Qué mensajes? (salen tal cual están abajo)</p>
+                    <div class="flex flex-wrap gap-2">
+                        <label class="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-1.5 dark:border-gray-700 dark:bg-gray-800"><input type="checkbox" class="rei-api" value="resumen" checked> Resumen del día</label>
+                        <label class="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-1.5 dark:border-gray-700 dark:bg-gray-800"><input type="checkbox" class="rei-api" value="pichingas"> Pichingas</label>
+                        @foreach($solventes as $s)
+                            <label class="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-1.5 dark:border-gray-700 dark:bg-gray-800"><input type="checkbox" class="rei-api" value="sv{{ $s->id }}"> Solvente: {{ $s->nombre }}</label>
+                        @endforeach
+                    </div>
+                </div>
+                <div>
+                    <label for="reiApiPara" class="mb-1.5 block text-xs font-medium text-gray-600">¿A quién?</label>
+                    <select id="reiApiPara" class="w-full rounded-lg border-gray-300 text-sm" onchange="document.getElementById('reiApiOtro').classList.toggle('hidden', this.value !== 'otro')">
+                        @foreach($destinos as $x)<option value="p:{{ $x['personal_id'] }}">{{ $x['jefe'] ? 'Jefe · ' : '' }}{{ $x['nombre'] }} · {{ $x['telefono'] }}</option>@endforeach
+                        <option value="otro" @selected(!$destinos)>Otro número…</option>
+                    </select>
+                    <input id="reiApiOtro" type="tel" inputmode="tel" maxlength="30" placeholder="+506 8888 8888" class="mt-2 w-full rounded-lg border-gray-300 text-sm {{ $destinos ? 'hidden' : '' }}">
+                    @unless($destinos)<p class="mt-1 text-[11px] text-gray-500">Ponga el teléfono del jefe en «Personal y firmantes» y aparecerá aquí.</p>@endunless
+                </div>
+                <button type="button" onclick="reiApi(this)" class="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-5 py-2.5 font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"><i data-lucide="send" class="size-4"></i> Enviar</button>
+            </div>
+            @unless($waListo)<p class="mt-3 text-xs text-amber-800 dark:text-amber-300"><i data-lucide="triangle-alert" class="mr-1 inline size-3.5"></i>{{ $waMotivo }} Sin esa plantilla solo le llega a quien haya escrito al WhatsApp del sistema en las últimas 24 h.</p>@endunless
         </div>
 
         {{-- Resumen del día --}}
@@ -39,7 +50,6 @@
                 <h3 class="flex items-center gap-2 text-sm font-bold uppercase text-azul-800"><i data-lucide="clipboard-list" class="size-4"></i> Resumen del día</h3>
                 <div class="flex flex-wrap items-center gap-2">
                     <button type="button" onclick="reiCopiar('resumen')" class="inline-flex items-center gap-2 border border-gray-300 hover:bg-gray-50 text-sm font-semibold px-3 py-2 rounded-lg"><i data-lucide="copy" class="size-4"></i> Copiar</button>
-                    @if($destinos)<button type="button" onclick="reiApi('resumen', this)" class="inline-flex items-center gap-2 bg-azul-800 hover:bg-azul-950 text-white text-sm font-semibold px-3 py-2 rounded-lg"><i data-lucide="send-horizontal" class="size-4"></i> Enviar por API</button>@endif
                     <a id="waresumen" href="#" target="_blank" class="inline-flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-semibold px-3 py-2 rounded-lg"><i data-lucide="send" class="size-4"></i> WhatsApp</a>
                 </div>
             </div>
@@ -52,7 +62,6 @@
                 <h3 class="flex items-center gap-2 text-sm font-bold uppercase text-azul-800"><i data-lucide="washing-machine" class="size-4"></i> Pichingas lavadas</h3>
                 <div class="flex flex-wrap items-center gap-2">
                     <button type="button" onclick="reiCopiar('pichingas')" class="inline-flex items-center gap-2 border border-gray-300 hover:bg-gray-50 text-sm font-semibold px-3 py-2 rounded-lg"><i data-lucide="copy" class="size-4"></i> Copiar</button>
-                    @if($destinos)<button type="button" onclick="reiApi('pichingas', this)" class="inline-flex items-center gap-2 bg-azul-800 hover:bg-azul-950 text-white text-sm font-semibold px-3 py-2 rounded-lg"><i data-lucide="send-horizontal" class="size-4"></i> Enviar por API</button>@endif
                     <a id="wapichingas" href="#" target="_blank" class="inline-flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-semibold px-3 py-2 rounded-lg"><i data-lucide="send" class="size-4"></i> WhatsApp</a>
                 </div>
             </div>
@@ -69,7 +78,6 @@
                         <div class="flex items-center gap-2"><span class="font-semibold text-azul-950">{{ $s->nombre }}</span><span class="text-xs text-gray-400">· disponible {{ rtrim(rtrim(number_format($s->disponible(),2),'0'),'.') }} gal</span></div>
                         <div class="flex items-center gap-2">
                             <button type="button" onclick="reiCopiar('sv{{ $s->id }}')" class="inline-flex items-center gap-2 border border-gray-300 hover:bg-gray-50 text-sm font-semibold px-3 py-2 rounded-lg"><i data-lucide="copy" class="size-4"></i> Copiar</button>
-                            @if($destinos)<button type="button" onclick="reiApi('sv{{ $s->id }}', this)" class="inline-flex items-center gap-2 bg-azul-800 hover:bg-azul-950 text-white text-sm font-semibold px-3 py-2 rounded-lg"><i data-lucide="send-horizontal" class="size-4"></i> Enviar por API</button>@endif
                             <a id="wasv{{ $s->id }}" href="#" target="_blank" class="inline-flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-semibold px-3 py-2 rounded-lg"><i data-lucide="send" class="size-4"></i> WhatsApp</a>
                         </div>
                     </div>
@@ -87,16 +95,20 @@
             var t = document.getElementById(txtId).value;
             document.getElementById(waId).href = 'https://wa.me/?text=' + encodeURIComponent(t);
         }
-        function reiApi(txtId, b){
-            var sel = document.getElementById('reiApiDestino');
-            var para = sel ? sel.options[sel.selectedIndex].text : '';
-            Swal.fire({ icon:'question', title:'¿Enviar por WhatsApp?', text:'Para: ' + para, showCancelButton:true, confirmButtonText:'Sí, enviar', cancelButtonText:'Cancelar' }).then(function(r){
+        function reiApi(b){
+            var marcados = [].slice.call(document.querySelectorAll('.rei-api:checked'));
+            if (!marcados.length) { Swal.fire({ icon:'info', title:'Marque al menos un mensaje' }); return; }
+            var sel = document.getElementById('reiApiPara'), otro = document.getElementById('reiApiOtro');
+            if (sel.value === 'otro' && !otro.value.trim()) { otro.focus(); return; }
+            var para = sel.value === 'otro' ? otro.value.trim() : sel.options[sel.selectedIndex].text;
+            var nombres = marcados.map(function (c) { return c.parentNode.textContent.trim(); });
+            Swal.fire({ icon:'question', title:'¿Enviar por WhatsApp?', html: '<b>Para:</b> ' + para.replace(/</g,'&lt;') + '<br><b>Mensajes:</b> ' + nombres.join(', ').replace(/</g,'&lt;'), showCancelButton:true, confirmButtonText:'Sí, enviar', cancelButtonText:'Cancelar' }).then(function(r){
                 if (!r.isConfirmed) return;
                 b.disabled = true;
                 fetch(@json(route('reciclaje.mensajes.whatsapp')), { method:'POST', headers:{ 'Content-Type':'application/json', 'Accept':'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content },
-                    body: JSON.stringify({ texto: document.getElementById(txtId).value, fecha: @json($fecha->format('Y-m-d')), destino: sel && sel.value !== '' ? Number(sel.value) : null }) })
+                    body: JSON.stringify({ textos: marcados.map(function (c) { return document.getElementById(c.value).value; }), para: sel.value, telefono: otro.value, fecha: @json($fecha->format('Y-m-d')) }) })
                     .then(function(res){ return res.json().then(function(j){ return [res.ok, j]; }); })
-                    .then(function(x){ Swal.fire({ icon: x[0] && x[1].ok ? 'success' : 'error', title: x[0] && x[1].ok ? 'Enviado' : 'No se pudo enviar', text: x[1].mensaje || x[1].message || '' }); })
+                    .then(function(x){ var err = x[1].errors ? Object.values(x[1].errors)[0][0] : ''; Swal.fire({ icon: x[0] && x[1].ok ? 'success' : 'error', title: x[0] && x[1].ok ? 'Enviado' : 'No se pudo enviar', text: err || x[1].mensaje || x[1].message || '' }); })
                     .catch(function(){ Swal.fire({ icon:'error', title:'No se pudo enviar', text:'Revise la conexión e intente de nuevo.' }); })
                     .finally(function(){ b.disabled = false; });
             });
