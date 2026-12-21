@@ -134,4 +134,36 @@ class CumpleanosTest extends TestCase
         $this->assertFalse(Cumpleanos::cumpleEl($nac, Carbon::parse('2028-02-28')));
         $this->assertSame('2027-02-28', Cumpleanos::proximo($nac, Carbon::parse('2026-12-21'))->toDateString());
     }
+
+    public function test_crear_la_plantilla_de_cumpleanos_y_ver_el_error_de_meta(): void
+    {
+        $admin = $this->usuario('admin');
+        Cuenta::actual()->fill(['token' => str_repeat('EAAB', 20), 'phone_number_id' => '1111111111', 'waba_id' => '2222222222', 'numero' => '+506 8888 0000', 'conectado_en' => now(), 'metodo' => 'manual'])->save();
+        $pedido = null;
+        Http::fake(['graph.facebook.com/*/message_templates*' => function (Peticion $r) use (&$pedido) {
+            if ($r->method() !== 'POST') {
+                return Http::response(['data' => []]);
+            }
+            $pedido = $r->data();
+
+            return $pedido['name'] === Plantilla::SISTEMA['cumple'] && !isset($GLOBALS['cumple_ok'])
+                ? Http::response(['error' => ['message' => 'Invalid parameter', 'error_user_msg' => 'El pie no puede tener emojis']], 400)
+                : Http::response(['id' => '999', 'status' => 'PENDING', 'category' => 'MARKETING']);
+        }]);
+
+        // Si Meta la rechaza, el motivo se ve en pantalla (antes se perdía).
+        $this->actingAs($admin)->from(route('whatsapp.plantillas'))->post(route('whatsapp.plantillas.sistema', 'cumple'))->assertSessionHas('error');
+        $this->actingAs($admin)->withSession(['error' => 'Meta no aceptó la plantilla'])->get(route('whatsapp.plantillas'))->assertSee('No se pudo completar')->assertSee(json_encode('Meta no aceptó la plantilla'), false);
+
+        $GLOBALS['cumple_ok'] = true;
+        $this->actingAs($admin)->post(route('whatsapp.plantillas.sistema', 'cumple'))->assertSessionHas('mensaje');
+        unset($GLOBALS['cumple_ok']);
+        $pie = collect($pedido['components'])->firstWhere('type', 'FOOTER')['text'];
+        $this->assertSame('Con cariño, su equipo', $pie);
+        $p = Plantilla::where('nombre', Plantilla::SISTEMA['cumple'])->firstOrFail();
+        $this->assertSame([1 => 'primer_nombre', 2 => 'negocio'], $p->variables);
+        $p->update(['estado' => 'APPROVED']);
+        $this->assertTrue($p->fresh()->enviable()); // también se puede mandar a mano desde WhatsApp
+        $this->assertFalse(Plantilla::create(['nombre' => Plantilla::SISTEMA['rec_resumen'], 'idioma' => 'es', 'categoria' => 'UTILITY', 'estado' => 'APPROVED', 'cuerpo' => 'x'])->enviable());
+    }
 }

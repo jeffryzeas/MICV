@@ -49,7 +49,8 @@ class Plantilla extends Model
     /** Se puede mandar a clientes desde el número real. */
     public function enviable(): bool
     {
-        return $this->aprobada() && !$this->deEjemplo() && !$this->esDelSistema();
+        // Las del sistema las usa el sistema solo; la de cumpleaños también se puede mandar a mano.
+        return $this->aprobada() && !$this->deEjemplo() && (!$this->esDelSistema() || $this->nombre === self::SISTEMA['cumple']);
     }
 
     /** Cantidad de variables {{1}}, {{2}}… del cuerpo. */

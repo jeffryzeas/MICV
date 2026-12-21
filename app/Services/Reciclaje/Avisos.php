@@ -5,6 +5,7 @@ namespace App\Services\Reciclaje;
 use App\Models\Cyber;
 use App\Models\Reciclaje\Aviso;
 use App\Models\Reciclaje\PerfilNegocio;
+use App\Models\Reciclaje\Personal;
 use App\Models\User;
 use App\Models\WhatsApp\Cuenta;
 use App\Models\WhatsApp\Plantilla;
@@ -104,9 +105,8 @@ class Avisos
     public function enviarResumen(Cyber $c, Carbon $fecha, ?User $u = null, bool $automatico = false): array
     {
         $perfil = PerfilNegocio::actual();
-        $destinos = array_values(array_filter((array) $perfil->aviso_destinos, fn ($x) => trim((string) ($x['telefono'] ?? '')) !== ''));
-        if (!$destinos) {
-            throw new RuntimeException('Agregue al menos un número de WhatsApp para recibir el reporte.');
+        if (!self::destinos()) {
+            throw new RuntimeException('No hay a quién enviarlo: ponga el teléfono del Gerente General en «Personal y firmantes» o elija quién lo recibe.');
         }
         if ($automatico && !$perfil->aviso_sin_movimiento && !$this->resumen->datos($fecha)['hay_movimiento']) {
             return [['nombre' => '—', 'ok' => true, 'detalle' => 'Sin movimientos: no se envió.']];
@@ -119,27 +119,55 @@ class Avisos
         return $this->enviarTextos($c, $fecha, $textos, $u, null, false);
     }
 
-    /** Números del reporte diario (los que tienen teléfono). */
-    public static function destinos(): array
+    /** Personal activo con teléfono (Gerente General y supervisores primero). */
+    public static function personal(): array
     {
-        return array_values(array_filter((array) PerfilNegocio::actual()->aviso_destinos, fn ($x) => trim((string) ($x['telefono'] ?? '')) !== ''));
+        $orden = ['gerente' => 0, 'supervisor' => 1, 'responsable_proceso' => 2];
+
+        return Personal::where('activo', true)->whereNotNull('telefono')->where('telefono', '!=', '')->get()
+            ->map(fn (Personal $p) => ['personal_id' => $p->id, 'nombre' => (string) $p->nombre, 'telefono' => trim((string) $p->telefono),
+                'cargo' => $p->cargosTexto(), 'jefe' => $p->tieneCargo('gerente'),
+                'orden' => min(array_map(fn ($c) => $orden[$c] ?? 9, $p->cargos() ?: ['-']))])
+            ->sortBy([['orden', 'asc'], ['nombre', 'asc']])->values()->all();
     }
 
     /**
-     * Manda textos (tal cual) por WhatsApp a los números del reporte diario, o a uno solo ($indice).
+     * Quién recibe el reporte diario: el personal elegido (con el teléfono que tenga hoy en Personal) y números extra.
+     * Si no se eligió a nadie, el Gerente General.
+     */
+    public static function destinos(): array
+    {
+        $per = collect(self::personal())->keyBy('personal_id');
+        $conf = (array) PerfilNegocio::actual()->aviso_destinos;
+        $out = [];
+        foreach ($conf as $x) {
+            if (!empty($x['personal_id'])) {
+                if ($p = $per->get((int) $x['personal_id'])) {
+                    $out[] = ['nombre' => $p['nombre'], 'telefono' => $p['telefono']];
+                }
+            } elseif (trim((string) ($x['telefono'] ?? '')) !== '') {
+                $out[] = ['nombre' => trim((string) ($x['nombre'] ?? '')), 'telefono' => trim((string) $x['telefono'])];
+            }
+        }
+        if (!$conf) {
+            $out = $per->where('jefe', true)->map(fn ($p) => ['nombre' => $p['nombre'], 'telefono' => $p['telefono']])->values()->all();
+        }
+
+        return $out;
+    }
+
+    /**
+     * Manda textos (tal cual) por WhatsApp a $destinos ([nombre, telefono]) o, si es null, a los del reporte diario.
      * Si la persona no escribió en 24 h, primero va la plantilla con «Ver mensajes» y los textos salen al tocarlo.
      *
      * @return array<int, array{nombre:string, ok:bool, detalle:string}>
      */
-    public function enviarTextos(Cyber $c, Carbon $fecha, array $textos, ?User $u = null, ?int $indice = null, bool $guardarTextos = true): array
+    public function enviarTextos(Cyber $c, Carbon $fecha, array $textos, ?User $u = null, ?array $destinos = null, bool $guardarTextos = true): array
     {
         $perfil = PerfilNegocio::actual();
-        $destinos = self::destinos();
-        if ($indice !== null) {
-            $destinos = isset($destinos[$indice]) ? [$destinos[$indice]] : [];
-        }
+        $destinos ??= self::destinos();
         if (!$destinos) {
-            throw new RuntimeException('Agregue los números en «Reporte diario por WhatsApp».');
+            throw new RuntimeException('No hay a quién enviarlo: ponga el teléfono del Gerente General en «Personal y firmantes».');
         }
         $textos = array_values(array_filter(array_map(fn ($x) => mb_substr(trim((string) $x), 0, 4096), $textos)));
         if (!$textos) {

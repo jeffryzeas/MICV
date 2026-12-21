@@ -171,39 +171,54 @@ class ReciclajeAvisosTest extends TestCase
         $this->assertSame(1, Aviso::withoutGlobalScopes()->where('tipo', 'resumen')->count());
     }
 
-    public function test_mensajes_sms_se_envian_por_api_tal_cual(): void
+    public function test_mensajes_sms_se_envian_por_api_al_jefe_de_personal(): void
     {
         $this->dia();
-        // Sin números configurados: el módulo avisa dónde agregarlos.
-        $this->actingAs($this->jefe)->get(route('reciclaje.mensajes.index'))->assertOk()->assertSee('Configurar números')->assertDontSee('Enviar por API</button>', false);
+        // Nadie del personal tiene teléfono: se puede usar «Otro número».
+        $this->actingAs($this->jefe)->get(route('reciclaje.mensajes.index'))->assertOk()->assertSee('Enviar por WhatsApp (API)')->assertSee('Otro número');
 
         $this->whatsapp();
-        $this->actingAs($this->jefe)->put(route('reciclaje.avisos.guardar'), ['aviso_hora' => '17:00',
-            'destinos' => [['nombre' => 'Berny', 'telefono' => '8888 1111'], ['nombre' => 'Ana', 'telefono' => '8888 2222']], 'incluir' => ['resumen']])->assertSessionHasNoErrors();
-        $this->actingAs($this->jefe)->get(route('reciclaje.mensajes.index'))->assertOk()->assertSee('Enviar por API')->assertSee('Todos (2)');
-
         Reciclaje::usar($this->rec);
-        $texto = Sms::pichingas(now(), null);
+        $berny = \App\Models\Reciclaje\Personal::create(['nombre' => 'Berny Rodríguez', 'telefono' => '8888 1111', 'activo' => true, 'puestos' => ['gerente']]);
+        \App\Models\Reciclaje\Personal::create(['nombre' => 'José Mora', 'telefono' => '8888 2222', 'activo' => true, 'puestos' => ['operario']]);
+        \App\Models\Reciclaje\Personal::create(['nombre' => 'Sin Teléfono', 'activo' => true, 'puestos' => ['operario']]);
+        $pich = Sms::pichingas(now(), null);
+        $solv = Solvente::first()->textoSms();
+        // Sin configurar nada, el reporte diario va al Gerente General de Personal.
+        $this->assertSame([['nombre' => 'Berny Rodríguez', 'telefono' => '8888 1111']], \App\Services\Reciclaje\Avisos::destinos());
         Reciclaje::usar(null);
+        $this->actingAs($this->jefe)->get(route('reciclaje.mensajes.index'))->assertOk()
+            ->assertSee('Jefe · Berny Rodríguez · 8888 1111')->assertSee('José Mora')->assertDontSee('Sin Teléfono')->assertSee('Solvente: Thinner lavado');
+        $this->actingAs($this->jefe)->get(route('reciclaje.avisos.index'))->assertOk()->assertSee('Lo recibe: <b>Berny Rodríguez (8888 1111)', false);
 
-        // Solo a Berny (índice 0); no ha escrito en 24 h → plantilla con «Ver mensajes».
-        $this->actingAs($this->jefe)->postJson(route('reciclaje.mensajes.whatsapp'), ['texto' => $texto, 'fecha' => now()->toDateString(), 'destino' => 0])->assertOk()->assertJson(['ok' => true]);
+        // Marca pichingas + solvente, para el jefe; no ha escrito en 24 h → plantilla con «Ver mensajes».
+        $this->actingAs($this->jefe)->postJson(route('reciclaje.mensajes.whatsapp'), ['textos' => [$pich, $solv], 'para' => 'p:'.$berny->id, 'fecha' => now()->toDateString()])
+            ->assertOk()->assertJson(['ok' => true]);
         $this->assertCount(1, $this->enviados);
         $this->assertSame('50688881111', $this->enviados[0]['to']);
         $this->assertSame(Plantilla::SISTEMA['rec_resumen'], $this->enviados[0]['template']['name']);
-        // Y el reporte del día también queda esperando: al tocar el botón llegan los dos, en orden.
-        $this->actingAs($this->jefe)->post(route('reciclaje.avisos.enviar'))->assertSessionHas('ok');
-        $primero = Aviso::withoutGlobalScopes()->orderBy('id')->firstOrFail();
-        $this->webhook(['type' => 'button', 'button' => ['text' => 'Ver mensajes', 'payload' => 'rec:'.$primero->id]])->assertOk();
-        $textos = collect($this->enviados)->where('type', 'text')->where('to', '50688881111')->pluck('text.body')->all();
-        Reciclaje::usar($this->rec);
-        $this->assertSame([$texto, Sms::resumenDia(now())], $textos);
-        Reciclaje::usar(null);
+        $aviso = Aviso::withoutGlobalScopes()->firstOrFail();
+        $this->webhook(['type' => 'button', 'button' => ['text' => 'Ver mensajes', 'payload' => 'rec:'.$aviso->id]])->assertOk();
+        $this->assertSame([$pich, $solv], collect($this->enviados)->where('type', 'text')->pluck('text.body')->all());
 
-        // Ventana abierta: el texto (aunque lo hayan editado en pantalla) sale directo.
+        // Ventana abierta: sale directo, aunque lo hayan editado en pantalla.
         $this->enviados = [];
-        $this->actingAs($this->jefe)->postJson(route('reciclaje.mensajes.whatsapp'), ['texto' => "Editado a mano\nlínea 2", 'destino' => 0])->assertOk();
+        $this->actingAs($this->jefe)->postJson(route('reciclaje.mensajes.whatsapp'), ['textos' => ["Editado a mano\nlínea 2"], 'para' => 'p:'.$berny->id])->assertOk();
         $this->assertSame([['text', "Editado a mano\nlínea 2"]], array_map(fn ($x) => [$x['type'], $x['text']['body'] ?? null], $this->enviados));
-        $this->actingAs($this->jefe)->postJson(route('reciclaje.mensajes.whatsapp'), ['texto' => 'x', 'destino' => 4])->assertStatus(422);
+
+        // Otro número; y validaciones.
+        $this->enviados = [];
+        $this->actingAs($this->jefe)->postJson(route('reciclaje.mensajes.whatsapp'), ['textos' => ['Hola'], 'para' => 'otro', 'telefono' => '+506 8777 6666'])->assertOk();
+        $this->assertSame('50687776666', $this->enviados[0]['to']);
+        $this->actingAs($this->jefe)->postJson(route('reciclaje.mensajes.whatsapp'), ['textos' => [], 'para' => 'p:'.$berny->id])->assertStatus(422);
+        $this->actingAs($this->jefe)->postJson(route('reciclaje.mensajes.whatsapp'), ['textos' => ['x'], 'para' => 'otro'])->assertStatus(422);
+        $this->actingAs($this->jefe)->postJson(route('reciclaje.mensajes.whatsapp'), ['textos' => ['x'], 'para' => 'p:999999'])->assertStatus(422);
+
+        // Reporte diario: elegir del personal (el número se toma de Personal al enviar).
+        $this->actingAs($this->jefe)->put(route('reciclaje.avisos.guardar'), ['aviso_hora' => '17:00', 'personal' => [$berny->id], 'incluir' => ['resumen']])->assertSessionHasNoErrors();
+        Reciclaje::usar($this->rec);
+        $berny->update(['telefono' => '8999 0000']);
+        $this->assertSame([['nombre' => 'Berny Rodríguez', 'telefono' => '8999 0000']], \App\Services\Reciclaje\Avisos::destinos());
+        Reciclaje::usar(null);
     }
 }

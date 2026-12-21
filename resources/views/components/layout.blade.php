@@ -353,6 +353,8 @@
     @endif
     @if($errors->any())
         jzAlerta({ icon: 'error', title: 'Revise los datos', text: @json($errors->first()) });
+    @elseif(session('error') && !request()->routeIs('reciclaje.*'))
+        jzAlerta({ icon: 'error', title: 'No se pudo completar', text: @json(session('error')) });
     @endif
 </script>
 <script>window.jzCamposConError = @json(isset($errors) ? $errors->keys() : []);</script>
