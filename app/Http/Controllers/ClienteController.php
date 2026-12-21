@@ -254,7 +254,7 @@ class ClienteController extends Controller
     public function show(Request $request, Cliente $cliente)
     {
         $this->autorizar($request, $cliente);
-        if (ClienteFacturacionController::aplica($request->user()) || $cliente->esFacturacion()) {
+        if (ClienteFacturacionController::aplica($request->user())) {
             return app(ClienteFacturacionController::class)->show($request, $cliente);
         }
         $cliente->load(['estudios', 'experiencias', 'idiomas', 'habilidades', 'referencias', 'creador', 'cybers', 'usuario']);
@@ -281,7 +281,7 @@ class ClienteController extends Controller
     {
         abort_unless($request->user()->tienePermiso("clientes.editar"),403);
         $this->autorizar($request, $cliente);
-        if (ClienteFacturacionController::aplica($request->user()) || $cliente->esFacturacion()) {
+        if (ClienteFacturacionController::aplica($request->user())) {
             return app(ClienteFacturacionController::class)->edit($request, $cliente);
         }
         $cliente->load(['estudios', 'experiencias', 'idiomas', 'habilidades', 'referencias', 'cybers']);
@@ -296,7 +296,7 @@ class ClienteController extends Controller
     {
         abort_unless($request->user()->tienePermiso("clientes.editar"),403);
         $this->autorizar($request, $cliente);
-        if (ClienteFacturacionController::aplica($request->user()) || $cliente->esFacturacion()) {
+        if (ClienteFacturacionController::aplica($request->user())) {
             return app(ClienteFacturacionController::class)->update($request, $cliente);
         }
         $guardar->actualizar($request, $cliente);
