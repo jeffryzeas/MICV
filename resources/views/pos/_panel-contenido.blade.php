@@ -155,7 +155,7 @@
     {{-- Últimas ventas --}}
     <div class="xl:col-span-2">
         <div class="table-wrap">
-            <table class="tabla">
+            <table class="tabla" data-tarjetas>
                 <thead><tr><th>Venta</th><th>Hora</th><th>Cajero</th><th>Cliente</th><th class="text-right">Total</th></tr></thead>
                 <tbody>
                     @forelse ($ultimas as $v)

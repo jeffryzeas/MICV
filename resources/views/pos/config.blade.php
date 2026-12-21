@@ -50,6 +50,34 @@
                 <p class="text-xs text-gray-400 mt-2">El logo es el de <a href="{{ auth()->user()->esAdmin() ? route('admin.cybers.index') : route('marca.edit') }}" class="underline">la marca del Negocio</a>.</p>
             </section>
 
+            {{-- Catálogo en línea: enlace fijo para mandarle a los clientes. --}}
+            <section id="catalogo" class="{{ $card }}">
+                <h2 class="font-semibold text-azul-950 mb-1 flex items-center gap-2"><x-icono name="store" class="size-[18px] text-oro-500" /> Catálogo en línea</h2>
+                <p class="mb-4 text-sm text-gray-500">Un enlace fijo con sus productos, fotos y precios. El cliente arma su pedido y se lo manda por WhatsApp.</p>
+                <input type="hidden" name="catalogo_activo" value="0">
+                <label class="flex items-center gap-2 font-semibold"><input type="checkbox" name="catalogo_activo" value="1" id="cCat" @checked(old('catalogo_activo', $cfg->catalogo_activo))> Publicar mi catálogo</label>
+                <div id="bloqueCat" class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2" @if(!old('catalogo_activo', $cfg->catalogo_activo)) hidden @endif>
+                    <div class="sm:col-span-2"><label class="{{ $lb }}">Dirección del enlace</label>
+                        <div class="flex items-stretch overflow-hidden rounded-lg border border-gray-300 focus-within:ring-2 focus-within:ring-azul-800"><span class="flex items-center bg-gray-50 px-3 text-sm text-gray-500">{{ preg_replace('#^https?://#', '', url('tienda')) }}/</span><input name="catalogo_slug" maxlength="60" value="{{ old('catalogo_slug', $cfg->catalogo_slug) }}" placeholder="Ej: {{ \Illuminate\Support\Str::slug($cfg->nombre_comercial ?: ($cyberPos->nombre ?? 'mi-negocio')) }}" class="min-w-0 flex-1 border-0 px-2 py-2 text-sm focus:ring-0"></div>
+                        <p class="mt-1 text-xs text-gray-500">Solo minúsculas, números y guiones. Si lo deja vacío se arma con el nombre del negocio. Si lo cambia, el enlace viejo deja de servir.</p></div>
+                    <div class="sm:col-span-2"><label class="{{ $lb }}">Mensaje de bienvenida</label><input name="catalogo_mensaje" maxlength="300" value="{{ old('catalogo_mensaje', $cfg->catalogo_mensaje) }}" placeholder="Ej: Entregas a domicilio en {{ $ej['ciudad'] }} · Pedidos de 7 am a 7 pm" class="{{ $in }}"></div>
+                    <label class="flex items-center gap-2 text-sm sm:col-span-2"><input type="hidden" name="catalogo_existencias" value="0"><input type="checkbox" name="catalogo_existencias" value="1" @checked(old('catalogo_existencias', $cfg->catalogo_existencias))> Mostrar cuántas unidades quedan</label>
+                    @if($cfg->catalogo_activo && $cfg->catalogo_slug)
+                        @php $enlace = route('catalogo.ver', $cfg->catalogo_slug); @endphp
+                        <div class="rounded-xl bg-emerald-50 p-3 sm:col-span-2">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-emerald-800">Su enlace</p>
+                            <a href="{{ $enlace }}" target="_blank" rel="noopener" class="block break-all font-semibold text-emerald-900 underline">{{ $enlace }}</a>
+                            <div class="mt-2 flex flex-wrap gap-2">
+                                <button type="button" class="btn btn-sec" onclick="navigator.clipboard.writeText(@js($enlace)).then(()=>{this.querySelector('span').textContent='¡Copiado!'})"><x-icono name="copy" class="size-4" /><span>Copiar</span></button>
+                                <a class="btn inline-flex items-center gap-2 bg-[#25D366] text-white" target="_blank" rel="noopener" href="https://wa.me/?text={{ rawurlencode('Vea nuestros productos y haga su pedido aquí: '.$enlace) }}"><x-icono name="message-circle" class="size-4" /> Mandar por WhatsApp</a>
+                                <a class="btn btn-sec" href="{{ $enlace }}" target="_blank" rel="noopener"><x-icono name="external-link" class="size-4" /> Abrir</a>
+                            </div>
+                        </div>
+                    @endif
+                    <p class="text-xs text-gray-500 sm:col-span-2">Salen los productos activos marcados «Mostrar en el catálogo en línea». Los pedidos llegan al WhatsApp para pedidos{{ $cfg->whatsapp || $cfg->telefono ? '' : ' (todavía no lo ha puesto arriba)' }}.</p>
+                </div>
+            </section>
+
             <section class="{{ $card }}">
                 <h2 class="font-semibold text-azul-950 mb-4 flex items-center gap-2"><x-icono name="credit-card" class="size-[18px] text-oro-500" /> Formas de pago</h2>
                 <div class="space-y-2">
@@ -122,6 +150,7 @@
         ['simbolo', 'decimales'].forEach(n => f(n).addEventListener('input', ejemplo));
     })();
             document.getElementById('cUsaImp')?.addEventListener('change', function () { document.getElementById('bloqueImp').hidden = !this.checked; });
+            document.getElementById('cCat')?.addEventListener('change', function () { document.getElementById('bloqueCat').hidden = !this.checked; });
     </script>
     @endpush
 </x-layout>

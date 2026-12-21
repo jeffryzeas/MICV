@@ -33,7 +33,7 @@
     </form>
 
     <div class="table-wrap">
-        <table class="tabla">
+        <table class="tabla" data-tarjetas>
             <thead><tr><th>Cliente</th><th>Estado</th><th class="text-right">Límite</th><th class="text-right">Disponible</th><th class="text-right">Saldo</th><th></th></tr></thead>
             <tbody>
                 @forelse ($cuentas as $c)

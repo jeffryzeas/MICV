@@ -3,13 +3,13 @@
     no esté en el campo) o la cámara del celular. Al leer un código, busca de una vez (envía el formulario).
     Uso: <x-pos.buscar :value="request('q')" placeholder="..." />  (dentro de un <form method="GET">)
 --}}
-@props(['name' => 'q', 'value' => null, 'placeholder' => 'Nombre o código', 'id' => null, 'enviar' => true])
+@props(['name' => 'q', 'value' => null, 'placeholder' => 'Nombre o SKU', 'id' => null, 'enviar' => true])
 @php $id = $id ?: 'busca-'.$name; @endphp
 <div {{ $attributes->class('flex min-w-0 gap-2') }} data-pos-buscar>
     <div class="relative min-w-0 flex-1">
         <x-icono name="scan-barcode" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-gray-400" />
         <input type="search" id="{{ $id }}" name="{{ $name }}" value="{{ $value }}" maxlength="100" autocomplete="off"
-               aria-label="Buscar producto por nombre o código" placeholder="{{ $placeholder }}" class="campo w-full !pl-9" @if($enviar) data-enviar @endif>
+               aria-label="Buscar producto por nombre o SKU" placeholder="{{ $placeholder }}" class="campo w-full !pl-9" @if($enviar) data-enviar @endif>
     </div>
     <button type="button" class="btn btn-sec shrink-0" data-escanear="#{{ $id }}" @if($enviar) data-escanear-enter @endif title="Escanear con la cámara" aria-label="Escanear el código con la cámara"><x-icono name="camera" class="size-4" /><span class="hidden sm:inline">Cámara</span></button>
 </div>

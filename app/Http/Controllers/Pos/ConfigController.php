@@ -55,6 +55,8 @@ class ConfigController extends PosBase
             'id_fiscal' => ['nullable', 'string', 'max:40'],
             'telefono' => ['nullable', 'string', 'max:40'],
             'whatsapp' => ['nullable', 'string', 'max:40', 'regex:/^[+0-9 ()\-]*$/'],
+            'catalogo_slug' => ['nullable', 'string', 'max:60', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', \Illuminate\Validation\Rule::unique('pos_config', 'catalogo_slug')->ignore($config->id)],
+            'catalogo_mensaje' => ['nullable', 'string', 'max:300'],
             'correo' => ['nullable', 'email', 'max:150'],
             'direccion' => ['nullable', 'string', 'max:200'],
             'pie_tiquete' => ['nullable', 'string', 'max:300'],
@@ -77,6 +79,13 @@ class ConfigController extends PosBase
         $d['precios_con_impuesto'] = $request->boolean('precios_con_impuesto');
         $d['usa_impuesto'] = $request->boolean('usa_impuesto');
         $d['credito_activo'] = $request->boolean('credito_activo');
+        $d['catalogo_activo'] = $request->boolean('catalogo_activo');
+        $d['catalogo_existencias'] = $request->boolean('catalogo_existencias');
+        if ($d['catalogo_activo'] && empty($d['catalogo_slug'])) {
+            $d['catalogo_slug'] = $config->catalogo_slug ?: self::slugLibre($d['nombre_comercial'] ?? null ?: ($config->nombre_comercial ?: \App\Models\Cyber::find($config->cyber_id)?->nombre));
+        } elseif (empty($d['catalogo_slug'])) {
+            $d['catalogo_slug'] = $config->catalogo_slug; // apagado: se guarda el enlace para cuando lo vuelva a publicar
+        }
         $d['usd_activo'] = $request->has('usd_activo') ? $request->boolean('usd_activo') : ($config->usd_activo ?? true);
         $d['tasa_usd'] = isset($d['tasa_usd']) && (float) $d['tasa_usd'] > 0 ? round((float) $d['tasa_usd'], 4) : null;
         if ((float) $d['tasa_usd'] !== (float) $config->tasa_usd) {
@@ -99,5 +108,17 @@ class ConfigController extends PosBase
             $cfg->update($d);
             $cfg->cyber->update(['pais' => $d['pais']]);
         });
+    }
+
+    /** Arma una dirección libre para el catálogo a partir del nombre del negocio. */
+    private static function slugLibre(?string $nombre): string
+    {
+        $base = \Illuminate\Support\Str::limit(\Illuminate\Support\Str::slug((string) $nombre) ?: 'mi-negocio', 50, '');
+        $base = rtrim($base, '-') ?: 'mi-negocio';
+        $slug = $base;
+        while (PosConfig::where('catalogo_slug', $slug)->exists()) {
+            $slug = $base.'-'.\Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(4));
+        }
+        return $slug;
     }
 }

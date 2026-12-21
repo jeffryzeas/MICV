@@ -34,20 +34,32 @@
     document.addEventListener('change', async e => {
         const input = e.target;
         if (!input.matches?.('input[type=file][data-reducir-foto]') || !input.files?.length) return;
-        const original = input.files[0], aviso = document.querySelector(input.dataset.aviso || '#_'), vista = document.querySelector(input.dataset.vista || '#_');
+        const originales = Array.from(input.files), aviso = document.querySelector(input.dataset.aviso || '#_');
+        const vista = document.querySelector(input.dataset.vista || '#_'), vistas = document.querySelector(input.dataset.vistas || '#_');
+        const max = +input.dataset.max || 0;
         const decir = (t, mal) => { if (aviso) { aviso.textContent = t; aviso.classList.toggle('text-red-600', !!mal); aviso.classList.toggle('text-emerald-700', !mal); } };
-        if (!/^image\//.test(original.type) && !/\.(heic|heif|jpe?g|png|webp|gif|bmp|avif)$/i.test(original.name)) { decir('Ese archivo no es una foto.', true); input.value = ''; return; }
-        decir('Preparando la foto…');
-        const form = input.form, boton = form?.querySelector('[type=submit]');
+        let lista = originales.filter(f => /^image\//.test(f.type) || /\.(heic|heif|jpe?g|png|webp|gif|bmp|avif)$/i.test(f.name));
+        if (!lista.length) { decir('Ese archivo no es una foto.', true); input.value = ''; return; }
+        let avisoMax = '';
+        if (max && lista.length > max) { lista = lista.slice(0, max); avisoMax = ' Solo caben ' + max + ' más; se tomaron las primeras.'; }
+        decir(lista.length > 1 ? 'Preparando ' + lista.length + ' fotos…' : 'Preparando la foto…');
+        const boton = input.form?.querySelector('[type=submit]');
         if (boton) boton.disabled = true;
-        try {
-            const lista = await reducir(original);
-            const dt = new DataTransfer(); dt.items.add(lista); input.files = dt.files;
-            if (vista) { vista.src = URL.createObjectURL(lista); vista.hidden = false; }
-            decir('✓ Foto lista: ' + kb(lista.size) + (original.size > lista.size ? ' (era ' + kb(original.size) + ')' : ''));
-        } catch (err) {
-            if (original.size > LIMITE) { decir('Este celular no puede abrir ese formato de foto. Tómela de nuevo o guárdela como JPG y súbala.', true); input.value = ''; }
-            else decir('Se subirá tal cual (' + kb(original.size) + ').');
-        } finally { if (boton) boton.disabled = false; }
+        const dt = new DataTransfer(); let antes = 0, despues = 0, malas = 0;
+        for (const f of lista) {
+            try { const r = await reducir(f); dt.items.add(r); antes += f.size; despues += r.size; }
+            catch (err) { if (f.size > LIMITE) malas++; else { dt.items.add(f); antes += f.size; despues += f.size; } }
+        }
+        input.files = dt.files;
+        if (vistas) {
+            vistas.innerHTML = '';
+            Array.from(dt.files).forEach(f => { const im = document.createElement('img'); im.src = URL.createObjectURL(f); im.alt = ''; im.className = 'aspect-square w-full rounded-lg object-cover ring-1 ring-gray-200'; vistas.appendChild(im); });
+            vistas.hidden = !dt.files.length;
+        }
+        if (vista && dt.files[0]) { vista.src = URL.createObjectURL(dt.files[0]); vista.hidden = false; }
+        if (!dt.files.length) decir('Este celular no puede abrir ese formato de foto. Tómela de nuevo o guárdela como JPG y súbala.', true);
+        else decir('✓ ' + (dt.files.length > 1 ? dt.files.length + ' fotos listas: ' : 'Foto lista: ') + kb(despues) + (antes > despues ? ' (era ' + kb(antes) + ')' : '') + '.'
+            + (malas ? ' ' + malas + ' no se pudo abrir; guárdela como JPG.' : '') + avisoMax, !!malas);
+        if (boton) boton.disabled = false;
     });
 })();

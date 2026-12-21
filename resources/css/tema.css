@@ -54,7 +54,7 @@
  .cv-choice small { @apply hidden text-xs text-gray-500 sm:block; }
  .cv-choice input { accent-color:rgb(var(--jz-azul-800)); }
  .cv-choice[hidden] { display:none; }
- [data-solo][hidden], #bloqueImp[hidden] { display:none !important; }
+ [data-solo][hidden], #bloqueImp[hidden], #bloqueCat[hidden] { display:none !important; }
  .doc-head { @apply flex flex-wrap items-center justify-between gap-4; }
  .doc-head h2 { @apply text-xl font-semibold text-azul-950; }
  .doc-head p { @apply mt-1 text-sm text-gray-500; }
@@ -1310,3 +1310,22 @@ html.pos-terminal .pos-barra small{display:none}
  .dark .rec .text-azul-950,.dark .rec .text-azul-900{color:#eef3fb !important;}
  .dark .rec .text-azul-800,.dark .rec .text-azul-700{color:#7fb0e8 !important;}
 }
+
+/* Tablas que en celular se ven como tarjetas: <table data-tarjetas>. Cada celda muestra el título de su columna. */
+@media(max-width:639px){
+table[data-tarjetas]{min-width:0!important;width:100%}
+table[data-tarjetas] thead{display:none}
+table[data-tarjetas],table[data-tarjetas] tbody{display:block}
+table[data-tarjetas] tr{display:block;padding:.65rem .85rem;border-bottom:1px solid #eef1f5}
+table[data-tarjetas] tfoot tr{background:#f8fafc;font-weight:700}
+table[data-tarjetas] td{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;padding:.2rem 0!important;border:0!important;text-align:right;white-space:normal!important}
+table[data-tarjetas] td::before{content:attr(data-label);flex:none;max-width:45%;text-align:left;font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.03em;color:#64748b}
+table[data-tarjetas] td:first-child{font-size:1rem}
+table[data-tarjetas] td[data-label=""]::before{display:none}
+table[data-tarjetas] td[data-label=""]{justify-content:flex-end}
+table[data-tarjetas] td[colspan]{justify-content:center;text-align:center}
+table[data-tarjetas] td[colspan]::before{display:none}
+table[data-tarjetas] td>*{margin-left:auto;text-align:right}
+.dark table[data-tarjetas] tr{border-color:#374151}
+}
+

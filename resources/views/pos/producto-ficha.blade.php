@@ -10,11 +10,17 @@
     <div class="mb-5 grid gap-5 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
         {{-- Foto y datos clave --}}
         <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-900/5">
+            @php $fotos = $p->fotosUrls(); @endphp
             <div class="grid aspect-square place-items-center overflow-hidden rounded-xl bg-gray-50">
-                @if($p->fotoUrl())<img src="{{ $p->fotoUrl() }}" alt="{{ $p->nombre }}" class="h-full w-full object-contain">@else<x-icono name="package" class="size-20 text-gray-300"/>@endif
+                @if($fotos)<img id="fotoGrande" src="{{ $fotos[0] }}" alt="{{ $p->nombre }}" class="h-full w-full object-contain">@else<x-icono name="package" class="size-20 text-gray-300"/>@endif
             </div>
+            @if(count($fotos) > 1)
+                <div class="mt-2 flex gap-2 overflow-x-auto pb-1">
+                    @foreach($fotos as $fotoUrl)<button type="button" onclick="document.getElementById('fotoGrande').src=this.dataset.src;this.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('ring-azul-800','ring-2'));this.classList.add('ring-azul-800','ring-2')" data-src="{{ $fotoUrl }}" class="size-14 shrink-0 overflow-hidden rounded-lg ring-1 ring-gray-200 {{ $loop->first ? 'ring-2 ring-azul-800' : '' }}"><img src="{{ $fotoUrl }}" alt="Foto {{ $loop->iteration }}" loading="lazy" class="h-full w-full object-cover"></button>@endforeach
+                </div>
+            @endif
             @if($p->codigo)
-                <div class="mt-3 text-center">@if($barras)<div class="mx-auto flex h-14 justify-center [&_svg]:h-full [&_svg]:max-w-full">{!! $barras !!}</div>@endif<p class="font-mono text-base tracking-widest text-gray-700">{{ $p->codigo }}</p></div>
+                <div class="mt-3 text-center">@if($barras)<div class="mx-auto flex h-14 justify-center [&_svg]:h-full [&_svg]:max-w-full">{!! $barras !!}</div>@endif<p class="font-mono text-base tracking-widest text-gray-700"><span class="font-sans text-xs font-bold tracking-normal text-gray-400">SKU </span>{{ $p->codigo }}</p></div>
             @endif
             {{-- Imagen HD para publicar: foto, precio, código y cómo pedir (WhatsApp/correo de Configuración). --}}
             <div class="mt-4 grid grid-cols-2 gap-2">

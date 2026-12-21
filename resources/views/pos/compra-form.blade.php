@@ -19,7 +19,7 @@
             <div class="flex max-w-lg gap-2">
             <div class="relative flex-1">
                 <x-icono name="search" class="size-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input type="search" id="buscaProd" autocomplete="off" placeholder="Buscar producto o escanear código" class="{{ $in }} pl-9">
+                <input type="search" id="buscaProd" autocomplete="off" placeholder="Buscar producto, SKU o escanear" class="{{ $in }} pl-9">
                 <div id="resProd" class="hidden absolute z-20 left-0 right-0 top-full mt-1 bg-white rounded-xl shadow-lg ring-1 ring-gray-200 max-h-64 overflow-y-auto"></div>
             </div>
             <button type="button" class="btn btn-sec shrink-0" data-escanear="#buscaProd" data-escanear-enter title="Escanear con la cámara" aria-label="Escanear el código con la cámara"><x-icono name="camera" class="size-4"/></button>

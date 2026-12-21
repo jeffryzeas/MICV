@@ -135,6 +135,7 @@ class Permisos
             "pos.caja.movimiento" => "pos.caja.movimientos",
             "pos.caja.cerrar" => "pos.caja.cerrar",
             "pos.productos.foto" => ["pos.vender", "pos.productos"],
+            "pos.productos.galeria" => ["pos.vender", "pos.productos"],
             "pos.productos.ficha.imagen" => ["pos.vender", "pos.productos"],
             "pos.productos.ajuste" => "pos.ajustar",
             "pos.productos.crear" => "pos.productos.editar",

@@ -27,6 +27,16 @@ class ProductoController extends PosBase
             'Cache-Control'=>'private, max-age=3600','Vary'=>'Cookie','X-Content-Type-Options'=>'nosniff',
         ]);
     }
+    /** Foto de la galería del producto. */
+    public function galeria(Request $request, PosProducto $producto, \App\Models\Pos\PosProductoFoto $foto)
+    {
+        $this->delCyber($request,$producto);
+        abort_unless($foto->producto_id === $producto->id && Archivos::existe($foto->ruta),404);
+        return response(Storage::disk(Archivos::DISCO)->get($foto->ruta),200,[
+            'Content-Type'=>Storage::disk(Archivos::DISCO)->mimeType($foto->ruta),
+            'Cache-Control'=>'private, max-age=3600','Vary'=>'Cookie','X-Content-Type-Options'=>'nosniff',
+        ]);
+    }
     public function index(Request $request)
     {
         $c = $this->comunes($request);
@@ -143,6 +153,7 @@ class ProductoController extends PosBase
         $html = view('pos.producto-ficha-imagen', [
             'p' => $producto, 'cfg' => $cfg, 'marca' => \App\Services\Exportar\Exportar::marca($cy),
             'negocio' => $cfg->nombre_comercial ?: $cy?->nombre, 'foto' => \App\Support\Archivos::dataUri($producto->foto),
+            'extras' => $producto->fotos()->limit(3)->get()->map(fn ($f) => \App\Support\Archivos::dataUri($f->ruta))->filter()->values()->all(),
             'barras' => $barras, 'whatsapp' => $wa, 'enlaceWa' => $digitos !== '' ? 'https://wa.me/' . $digitos . '?text=' . rawurlencode('Hola, me interesa: ' . $producto->nombre . ($producto->codigo ? ' (código ' . $producto->codigo . ')' : '')) : null,
             'fuentesCss' => \App\Services\CvDatos::fuentesCss('pro'), 'qrJs' => @file_get_contents(public_path('vendor/qr-code-styling.min.js')) ?: '',
         ])->render();
@@ -161,7 +172,7 @@ class ProductoController extends PosBase
         $this->delCyber($request, $producto);
         $c = $this->comunes($request);
         $cfg = $c['cfg'];
-        $producto->load('categoria', 'proveedor');
+        $producto->load('categoria', 'proveedor', 'fotos');
         $vendidas = fn ($desde = null) => \App\Models\Pos\PosVentaItem::where('producto_id', $producto->id)
             ->whereHas('venta', fn ($v) => $v->where('estado', '!=', 'anulada')->when($desde, fn ($w) => $w->where('created_at', '>=', $desde)));
         $tasa = $producto->tasa($cfg);

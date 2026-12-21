@@ -113,6 +113,13 @@ Route::prefix('solicitud-cv/{token}')->name('cv-enlace.')->group(function () {
     Route::post('/', [\App\Http\Controllers\CvSolicitudController::class, 'recibir'])->middleware('throttle:10,1,micv-enlace-recibir-')->name('recibir');
 });
 
+// Catálogo en línea del negocio (público): el cliente ve los productos y pide por WhatsApp.
+Route::prefix('tienda/{slug}')->name('catalogo.')->where(['slug' => '[a-z0-9-]{3,80}'])->middleware('throttle:180,1,micv-catalogo-')->group(function () {
+    Route::get('/', [\App\Http\Controllers\CatalogoPublicoController::class, 'index'])->name('ver');
+    Route::get('p/{producto}', [\App\Http\Controllers\CatalogoPublicoController::class, 'producto'])->name('producto')->whereNumber('producto');
+    Route::get('foto/{producto}/{foto?}', [\App\Http\Controllers\CatalogoPublicoController::class, 'foto'])->name('foto')->whereNumber(['producto', 'foto']);
+});
+
 // Autoservicio por QR (público: lo abre el cliente en su celular, con o sin sesión)
 Route::get("a/{codigo}", [AutoservicioController::class, "formulario"])->name(
     "autoservicio.formulario",
@@ -637,6 +644,7 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
                         $P . "VentaController",
                         "index",
                     ])->name("ventas");
+                    Route::get("ventas/exportar", [$P . "VentaController", "exportar"])->name("ventas.exportar")->middleware("throttle:10,1");
                     Route::get("ventas/{venta}", [
                         $P . "VentaController",
                         "show",
@@ -692,6 +700,7 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
                         $P . "ProductoController",
                         "foto",
                     ])->name("productos.foto");
+                    Route::get("productos/{producto}/fotos/{foto}", [$P . "ProductoController", "galeria"])->name("productos.galeria")->whereNumber("foto");
                     Route::get("productos/{producto}", [
                         $P . "ProductoController",
                         "editar",

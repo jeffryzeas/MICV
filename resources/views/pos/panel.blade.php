@@ -27,6 +27,7 @@
                 const r = await fetch(caja.dataset.url, { headers: { Accept: 'text/html' }, credentials: 'same-origin' });
                 if (!r.ok) return;
                 caja.innerHTML = await r.text();
+                window.jzTablasTarjetas?.(caja);
                 if (window.lucide) lucide.createIcons();
                 const h = new Date();
                 document.getElementById('panel-hora').textContent = '· ' + h.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });

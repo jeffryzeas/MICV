@@ -538,6 +538,14 @@
     const texto = document.getElementById('jzCargandoTexto');
     let temporizadorSeguridad = null;
 
+    // Tablas que en celular se ven como tarjetas: cada celda recibe el título de su columna.
+    window.jzTablasTarjetas = function (raiz) {
+        (raiz || document).querySelectorAll('table[data-tarjetas]').forEach(function (t) {
+            var tits = Array.prototype.map.call(t.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); });
+            t.querySelectorAll('tbody tr, tfoot tr').forEach(function (tr) { var i = 0; Array.prototype.forEach.call(tr.children, function (td) { if (!td.hasAttribute('data-label')) td.setAttribute('data-label', td.colSpan > 1 ? '' : (tits[i] || '')); i += td.colSpan || 1; }); });
+        });
+    };
+    window.jzTablasTarjetas();
     window.jzMostrarCargando = function (mensaje) {
         if (texto && mensaje) texto.textContent = mensaje;
         capa.classList.add('jz-visible');

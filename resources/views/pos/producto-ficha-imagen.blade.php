@@ -24,9 +24,16 @@ body{font-family:'CvSans',Arial,sans-serif;color:#0f172a;-webkit-font-smoothing:
 .neg{min-width:0}
 .neg strong{display:block;font-size:40px;font-weight:800;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:860px}
 .neg span{display:block;margin-top:6px;font-size:22px;font-weight:500;opacity:.85}
-.foto{position:relative;height:540px;flex:none;margin-top:10px;background:linear-gradient(180deg,{{ $c['claro'] }} 0%,#fff 100%);display:grid;place-items:center;overflow:hidden}
-.marco{position:absolute;top:96px;bottom:18px;left:56px;right:56px;display:flex;align-items:center;justify-content:center}
-.marco img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 18px 24px rgba(15,23,42,.16))}
+.foto{position:relative;height:560px;flex:none;margin-top:10px;display:grid;place-items:center;overflow:hidden;
+  background:radial-gradient(circle at 12% 20%,{{ $acc }}55 0 120px,transparent 121px),radial-gradient(circle at 92% 85%,{{ $pri }}33 0 190px,transparent 191px),radial-gradient({{ $pri }}22 2px,transparent 2.5px) 0 0/26px 26px,linear-gradient(160deg,{{ $c['claro'] }},#fff)}
+/* Fondo: la misma foto, grande y desenfocada, para que nunca quede en blanco. */
+.fondo{position:absolute;inset:-60px;background-size:cover;background-position:center;filter:blur(34px) saturate(1.6);transform:scale(1.2);opacity:.75;mix-blend-mode:multiply}
+.velo{position:absolute;inset:0;background:linear-gradient(180deg,transparent 75%,rgba(255,255,255,.85))}
+.cinta{position:absolute;left:-10%;right:-10%;top:58%;height:170px;background:{{ $pri }};transform:rotate(-6deg);box-shadow:0 14px 0 {{ $acc }}}
+.marco{position:absolute;top:92px;bottom:26px;left:50%;transform:translateX(-50%);width:640px;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:34px;padding:22px;box-shadow:0 30px 60px -20px rgba(15,23,42,.45),0 0 0 8px rgba(255,255,255,.7)}
+.marco img{width:100%;height:100%;object-fit:contain;border-radius:18px}
+.mini{position:absolute;right:40px;bottom:34px;display:flex;flex-direction:column;gap:12px;z-index:2}
+.mini img{width:104px;height:104px;object-fit:cover;border-radius:20px;background:#fff;box-shadow:0 0 0 5px #fff,0 10px 20px rgba(15,23,42,.25)}
 .chips{z-index:2}
 .sinfoto{width:360px;height:360px;border-radius:50%;background:{{ $pri }};color:#fff;display:grid;place-items:center;font-size:170px;font-weight:800;box-shadow:0 0 0 18px {{ $c['claro'] }},0 0 0 22px {{ $acc }}}
 .chips{position:absolute;top:30px;left:56px;right:56px;display:flex;justify-content:space-between}
@@ -43,6 +50,7 @@ h1{flex:none;font-size:{{ $tam }}px;line-height:1.08;font-weight:800;color:#0f17
 .codigo .bar{height:70px;display:flex;justify-content:center}
 .codigo .bar svg{height:100%;max-width:330px}
 .codigo p{margin-top:6px;font-size:22px;font-weight:600;letter-spacing:4px;color:#334155;font-family:monospace}
+.codigo p small{font-family:'CvSans',Arial,sans-serif;letter-spacing:1px;font-size:17px;font-weight:800;color:{{ $tinta }}}
 .pedir{margin-top:auto;display:flex;align-items:stretch;gap:28px;padding:20px 0 26px}
 .contacto{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:16px}
 .contacto .t{font-size:24px;font-weight:700;color:{{ $tinta }};text-transform:uppercase;letter-spacing:2px}
@@ -71,7 +79,9 @@ h1{flex:none;font-size:{{ $tam }}px;line-height:1.08;font-weight:800;color:#0f17
             <span class="chip">@if($p->categoria)<i></i> {{ $p->categoria->nombre }}@else {{ $p->tipo === 'servicio' ? 'Servicio' : 'Producto' }}@endif</span>
             @if($disponible)<span class="chip ok">✓ Disponible</span>@endif
         </div>
-        @if($foto)<div class="marco"><img src="{{ $foto }}" alt=""></div>@else<div class="sinfoto">{{ mb_strtoupper(mb_substr($nombre, 0, 1)) }}</div>@endif
+        @if($foto)<div class="cinta"></div><div class="fondo" style="background-image:url('{{ $foto }}')"></div><div class="velo"></div><div class="marco"><img src="{{ $foto }}" alt=""></div>
+            @if(!empty($extras))<div class="mini">@foreach($extras as $x)<img src="{{ $x }}" alt="">@endforeach</div>@endif
+        @else<div class="sinfoto">{{ mb_strtoupper(mb_substr($nombre, 0, 1)) }}</div>@endif
     </div>
 
     <div class="info">
@@ -79,7 +89,7 @@ h1{flex:none;font-size:{{ $tam }}px;line-height:1.08;font-weight:800;color:#0f17
         <div class="fila">
             <div class="precio"><strong>{{ $cfg->dinero($p->precio) }}</strong>@if($p->unidad && $p->unidad !== 'unidad')<small>/ {{ $p->unidad }}</small>@endif</div>
             @if($p->codigo)
-                <div class="codigo">@if($barras)<div class="bar">{!! $barras !!}</div>@endif<p>{{ $p->codigo }}</p></div>
+                <div class="codigo">@if($barras)<div class="bar">{!! $barras !!}</div>@endif<p><small>SKU</small> {{ $p->codigo }}</p></div>
             @endif
         </div>
 

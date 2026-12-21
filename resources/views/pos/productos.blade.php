@@ -17,8 +17,13 @@
         <a href="{{ route('pos.productos.crear') }}" class="inline-flex items-center gap-2 bg-azul-800 hover:bg-oro-500 text-white text-sm font-semibold px-4 py-2.5 rounded-lg"><x-icono name="plus" class="size-4" /> Producto</a>
         <a href="{{ route('pos.productos.crear', ['tipo' => 'servicio']) }}" class="btn btn-sec"><x-icono name="plus" class="size-4" /> Servicio</a>
         <a href="{{ route('pos.compras.crear') }}" class="btn btn-sec"><x-icono name="truck" class="size-4" /> Registrar compra</a>
+        @if($cfg->catalogo_activo && $cfg->catalogo_slug)
+            <a href="{{ route('catalogo.ver', $cfg->catalogo_slug) }}" target="_blank" rel="noopener" class="btn btn-sec !border-emerald-200 !text-emerald-700"><x-icono name="store" class="size-4" /> Mi catálogo en línea</a>
+        @elseif(auth()->user()->tienePermiso('pos.config'))
+            <a href="{{ route('pos.config') }}#catalogo" class="btn btn-sec"><x-icono name="store" class="size-4" /> Publicar catálogo</a>
+        @endif
         <form class="ml-auto flex flex-wrap gap-2">
-            <x-pos.buscar :value="request('q')" placeholder="Nombre o código · pistola o cámara" />
+            <x-pos.buscar :value="request('q')" placeholder="Nombre o SKU · pistola o cámara" />
             <select name="categoria" aria-label="Categoría" class="{{ $in }}" onchange="this.form.submit()"><option value="">Todas las categorías</option>@foreach($categorias as $c)<option value="{{ $c->id }}" @selected(request('categoria') == $c->id)>{{ $c->nombre }}</option>@endforeach</select>
             <select name="ver" aria-label="Mostrar" class="{{ $in }}" onchange="this.form.submit()"><option value="">Activos</option><option value="bajo" @selected(request('ver') === 'bajo')>Por agotarse</option><option value="inactivos" @selected(request('ver') === 'inactivos')>Desactivados</option></select>
         </form>
@@ -32,7 +37,7 @@
                 @forelse($productos as $p)
                     <tr class="border-b last:border-0">
                         <td class="p-3">@if($p->foto)<img src="{{ $p->fotoUrl() }}" loading="lazy" alt="" class="w-12 h-12 rounded-lg object-cover mb-2">@endif<a href="{{ route('pos.productos.ficha', $p) }}" class="font-semibold text-azul-950 hover:text-azul-800">@if($p->favorito)<span class="text-oro-500"><x-icono name="star" class="size-4"/></span> @endif{{ $p->nombre }}</a>
-                            <span class="block text-xs text-gray-400">{{ $p->tipo === 'servicio' ? 'Servicio' : 'Producto' }}@if($p->codigo) · <span class="font-mono">{{ $p->codigo }}</span>@endif @if($p->exento && $cfg->usaImpuesto()) · Exento @endif</span></td>
+                            <span class="block text-xs text-gray-400">{{ $p->tipo === 'servicio' ? 'Servicio' : 'Producto' }}@if($p->codigo) · <span class="font-mono">SKU {{ $p->codigo }}</span>@endif @if($p->exento && $cfg->usaImpuesto()) · Exento @endif</span></td>
                         <td class="p-3">@if($p->categoria)<span class="inline-flex items-center gap-1.5 text-xs"><span class="size-2 rounded-full" style="background: {{ $p->categoria->color }}"></span>{{ $p->categoria->nombre }}</span>@else<span class="text-gray-300">—</span>@endif</td>
                         <td class="p-3 text-right font-semibold tabular-nums {{ (float) $p->precio == 0 ? 'text-red-500' : '' }}">{{ $cfg->dinero($p->precio) }}</td>
                         <td class="p-3 text-right tabular-nums text-gray-500">{{ (float) $p->costo ? $cfg->dinero($p->costo) : '—' }}</td>
