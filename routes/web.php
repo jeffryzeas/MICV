@@ -114,7 +114,7 @@ Route::prefix('solicitud-cv/{token}')->name('cv-enlace.')->group(function () {
 });
 
 // Catálogo en línea del negocio (público): el cliente ve los productos y pide por WhatsApp.
-Route::prefix('tienda/{slug}')->name('catalogo.')->where(['slug' => '[a-z0-9-]{3,80}'])->middleware('throttle:180,1,micv-catalogo-')->group(function () {
+Route::prefix('tienda/{slug}')->name('catalogo.')->where(['slug' => '[A-Za-z0-9._-]{1,100}'])->middleware('throttle:180,1,micv-catalogo-')->group(function () {
     Route::get('/', [\App\Http\Controllers\CatalogoPublicoController::class, 'index'])->name('ver');
     Route::get('p/{producto}', [\App\Http\Controllers\CatalogoPublicoController::class, 'producto'])->name('producto')->whereNumber('producto');
     Route::get('foto/{producto}/{foto?}', [\App\Http\Controllers\CatalogoPublicoController::class, 'foto'])->name('foto')->whereNumber(['producto', 'foto']);

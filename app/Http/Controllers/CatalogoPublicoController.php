@@ -19,11 +19,26 @@ use Illuminate\Support\Facades\Storage;
  */
 class CatalogoPublicoController extends Controller
 {
+    /**
+     * Catálogo por su dirección. Si no está disponible se muestra una página clara
+     * (no un error en blanco), y al dueño con sesión se le ofrece publicarlo.
+     */
     private function config(string $slug): PosConfig
     {
-        $cfg = PosConfig::where('catalogo_slug', $slug)->where('catalogo_activo', true)->firstOrFail();
-        $cy = Cyber::find($cfg->cyber_id);
-        abort_unless($cy && $cy->activo, 404);
+        $limpio = \Illuminate\Support\Str::lower(trim($slug, " .-_"));
+        $cfg = PosConfig::where('catalogo_slug', $limpio)->first();
+        if ($cfg && $limpio !== $slug && request()->isMethod('GET')) {
+            abort(redirect()->to(str_replace('/tienda/'.rawurlencode($slug), '/tienda/'.$limpio, request()->fullUrl()), 301));
+        }
+        $cy = $cfg ? Cyber::find($cfg->cyber_id) : null;
+        if (!$cfg || !$cy || !$cfg->catalogo_activo || !$cy->activo) {
+            $u = request()->user();
+            $esDueno = $u && $cfg && ($u->esAdmin() || (int) $u->cyber_id === (int) $cfg->cyber_id);
+            abort(response()->view('catalogo.no-disponible', [
+                'motivo' => !$cfg ? 'no_existe' : (!$cfg->catalogo_activo ? 'apagado' : 'inactivo'),
+                'negocio' => $cfg ? ($cfg->nombre_comercial ?: $cy?->nombre) : null, 'esDueno' => $esDueno,
+            ], 404));
+        }
 
         return $cfg->setRelation('cyber', $cy);
     }
@@ -71,7 +86,12 @@ class CatalogoPublicoController extends Controller
             ->when($d['cat'] ?? null, fn ($w, $c) => $w->where('categoria_id', $c))
             ->orderByDesc('favorito')->orderBy('nombre')->paginate(24)->withQueryString();
 
-        return response()->view('catalogo.index', $this->comunes($cfg) + compact('productos', 'categorias', 'q') + ['cat' => (int) ($d['cat'] ?? 0)])
+        // Destacados (favoritos) en carrusel, solo en la portada sin filtros.
+        $destacados = ($q === '' && empty($d['cat']) && (int) $request->query('page', 1) === 1)
+            ? $this->productos($cfg)->where('favorito', true)->with('categoria')->withCount('fotos')->orderBy('nombre')->limit(12)->get() : collect();
+        if ($destacados->count() < 2) $destacados = collect();
+
+        return response()->view('catalogo.index', $this->comunes($cfg) + compact('productos', 'categorias', 'q', 'destacados') + ['cat' => (int) ($d['cat'] ?? 0)])
             ->header('X-Robots-Tag', 'noarchive');
     }
 
@@ -79,7 +99,7 @@ class CatalogoPublicoController extends Controller
     {
         $cfg = $this->config($slug);
         $p = $this->productos($cfg)->with('categoria', 'fotos')->findOrFail($producto);
-        $otros = $this->productos($cfg)->where('id', '!=', $p->id)->when($p->categoria_id, fn ($w) => $w->where('categoria_id', $p->categoria_id))
+        $otros = $this->productos($cfg)->with('categoria')->withCount('fotos')->where('id', '!=', $p->id)->when($p->categoria_id, fn ($w) => $w->where('categoria_id', $p->categoria_id))
             ->inRandomOrder()->limit(4)->get();
 
         return view('catalogo.producto', $this->comunes($cfg) + compact('p', 'otros'));

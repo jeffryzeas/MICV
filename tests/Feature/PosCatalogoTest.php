@@ -49,7 +49,7 @@ class PosCatalogoTest extends TestCase
 
         $this->get('/tienda/pulperia-la-esquina')->assertOk()->assertSee('Arroz 1 kg')->assertDontSee('Oculto')->assertDontSee('Inactivo')
             ->assertSee("₡1\u{00A0}250", false)->assertSee('50688887777')->assertSee('Enviar pedido por WhatsApp');
-        $this->get('/tienda/pulperia-la-esquina?q=arroz')->assertOk()->assertSee('1 resultado');
+        $this->get('/tienda/pulperia-la-esquina?q=arroz')->assertOk()->assertSee('1 producto')->assertSee('Para «arroz»', false);
         $this->get(route('catalogo.producto', ['pulperia-la-esquina', $a->id]))->assertOk()->assertSee('Grano entero')->assertSee('SKU 744100');
     }
 
@@ -134,5 +134,23 @@ class PosCatalogoTest extends TestCase
         // Un cajero ve el menú pero no puede cambiar los ajustes
         $cajero = User::create(['usuario' => 'CAJ', 'name' => 'Cajero', 'email' => 'c@example.test', 'password' => 'clave-segura', 'rol' => 'cyber', 'cyber_id' => $this->cy->id, 'activo' => true, 'permisos' => ['pos.vender']]);
         $this->actingAs($cajero)->put(route('pos.catalogo.guardar'), ['catalogo_activo' => 0])->assertForbidden();
+    }
+
+    public function test_enlace_robusto_y_pagina_clara_si_no_esta_disponible(): void
+    {
+        $this->publicar(['catalogo_activo' => false]);
+        $this->get('/tienda/pulperia-la-esquina')->assertNotFound()->assertSee('El catálogo está apagado por ahora')->assertDontSee('Ir a publicarlo');
+        $this->actingAs($this->u)->get('/tienda/pulperia-la-esquina')->assertNotFound()->assertSee('Ir a publicarlo');
+        $this->get('/tienda/otra-cosa')->assertNotFound()->assertSee('No encontramos este catálogo');
+        $this->publicar();
+        $this->get('/tienda/Pulperia-La-Esquina')->assertRedirect('/tienda/pulperia-la-esquina');
+        $this->get('/tienda/pulperia-la-esquina')->assertOk()->assertSee('Catálogo en línea')->assertSee('Compartir');
+    }
+
+    public function test_sms_de_pichingas_lleva_titulo(): void
+    {
+        $sms = \App\Support\Reciclaje\Sms::pichingas(now(), 'Juan Pérez');
+        $this->assertStringStartsWith('🧴 *ENVASES PLÁSTICOS LAVADOS (PICHINGAS)*', $sms);
+        $this->assertStringContainsString('👤 Lavó: *JUAN PÉREZ*', $sms);
     }
 }
