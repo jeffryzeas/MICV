@@ -18,6 +18,11 @@ class DashboardController extends Controller
         if ($u->esCliente()) {
             return redirect()->route('mi-cv.panel');
         }
+        // Negocio solo punto de venta: su panel es el de ventas (o «Vender» si no ve reportes).
+        if (!$u->esAdmin() && $u->cyber?->esSoloPos()) {
+            if ($u->tienePermiso('pos.reportes')) return redirect()->route('pos.panel');
+            if ($u->tienePermiso('pos.vender')) return redirect()->route('pos.vender');
+        }
         if (!$u->esAdmin() && in_array($u->cyber?->perfil_uso,['pos','contabilidad','pos_contabilidad'],true)) {
             if ($u->cyber->perfil_uso !== 'contabilidad' && $u->tienePermiso('pos.vender')) return redirect()->route('pos.vender');
             if ($u->tienePermiso('contabilidad.ver')) return redirect()->route('contabilidad.index');

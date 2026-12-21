@@ -47,6 +47,12 @@ class Cyber extends Model
         return $this->modulos === null || in_array($modulo, $this->modulos, true);
     }
 
+    /** Negocio que solo usa el punto de venta: sus clientes son para facturar, no para CV. */
+    public function esSoloPos(): bool
+    {
+        return $this->modulos !== null && $this->moduloHabilitado('pos') && !$this->moduloHabilitado('cv');
+    }
+
     public function qrAbierto(): bool
     {
         return $this->activo &&

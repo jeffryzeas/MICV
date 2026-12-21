@@ -32,7 +32,7 @@ class Cliente extends Model
         'correo', 'telefono_codigo_pais', 'telefono', 'telefono_red',
         'telefono_secundario', 'telefono_secundario_red', 'direccion',
         'nombre_padre', 'nombre_madre', 'notas', 'foto', 'activo', 'creado_por',
-        'linkedin', 'sitio_web', 'github', 'telefono_whatsapp', 'profesion_en', 'perfil_en',
+        'linkedin', 'sitio_web', 'github', 'telefono_whatsapp', 'tipo_ficha', 'tipo_persona', 'nombre_comercial', 'contacto_nombre', 'profesion_en', 'perfil_en',
     ];
 
     protected static function booted(): void
@@ -141,6 +141,12 @@ class Cliente extends Model
         return $this->hasMany(ClienteReferencia::class)->orderBy('orden');
     }
 
+    /** Cliente de facturación (negocios «solo punto de venta»), no ficha de CV. */
+    public function esFacturacion(): bool
+    {
+        return $this->tipo_ficha === 'facturacion';
+    }
+
     public function nombreCompleto(): string
     {
         return trim(collect([
@@ -169,6 +175,8 @@ class Cliente extends Model
     {
         return match ($this->tipo_documento) {
             'cedula', 'cedula_cr', 'cedula_co' => 'Cédula',
+            'juridica'           => 'Cédula jurídica',
+            'otro'               => 'Identificación',
             'pasaporte'          => 'Pasaporte',
             'residencia'         => 'Cédula de residencia',
             'partida_nacimiento' => 'Código de persona',
@@ -199,8 +207,12 @@ class Cliente extends Model
     /** Documento con guiones solo para mostrar (en BD va sin guiones). */
     public function documentoFormateado(): string
     {
-        if ($this->tipo_documento === 'cedula_pa') {
+        if (in_array($this->tipo_documento, ['cedula_pa', 'otro'], true)) {
             return (string) $this->numero_documento;
+        }
+        if ($this->tipo_documento === 'juridica') {
+            $j = preg_replace('/\D/', '', (string) $this->numero_documento);
+            return strlen($j) === 10 ? substr($j, 0, 1).'-'.substr($j, 1, 3).'-'.substr($j, 4) : (string) $this->numero_documento;
         }
         $n = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) $this->numero_documento));
         if ($this->tipo_documento === 'cedula' && strlen($n) === 14) {

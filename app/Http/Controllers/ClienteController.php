@@ -19,6 +19,9 @@ class ClienteController extends Controller
 
     public function index(Request $request)
     {
+        if (ClienteFacturacionController::aplica($request->user())) {
+            return app(ClienteFacturacionController::class)->index($request);
+        }
         $u = $request->user();
         $filtro = ClientesFiltro::desde($request);
         $cybers = $u->esAdmin() ? Cyber::orderBy('nombre')->get(['id', 'nombre']) : collect();
@@ -48,6 +51,9 @@ class ClienteController extends Controller
 
     public function exportar(Request $request)
     {
+        if (ClienteFacturacionController::aplica($request->user())) {
+            return app(ClienteFacturacionController::class)->exportar($request);
+        }
         abort_unless($request->user()->esAdmin() || ($request->user()->esCyber() && $request->user()->tienePermiso('clientes.ver')), 403);
         $request->validate(['formato' => 'required|in:pdf,excel']);
 
@@ -133,6 +139,9 @@ class ClienteController extends Controller
 
     public function create(Request $request)
     {
+        if (ClienteFacturacionController::aplica($request->user())) {
+            return app(ClienteFacturacionController::class)->create($request);
+        }
         $u = $request->user();
         if (!$u->esAdmin() && !$u->cyber_id) {
             return redirect()->route('dashboard')->withErrors(['general' => 'Su usuario no tiene un Cyber asignado. Hable con el administrador.']);
@@ -185,6 +194,9 @@ class ClienteController extends Controller
 
     public function store(Request $request, ClienteGuardar $guardar)
     {
+        if (ClienteFacturacionController::aplica($request->user())) {
+            return app(ClienteFacturacionController::class)->store($request);
+        }
         $request->validate(['autoservicio_id' => 'nullable|integer|min:1', 'solicitud_cv_id'=>'nullable|uuid', 'importacion_id'=>'nullable|uuid']);
         $enlace = $request->input('solicitud_cv_id');
         $importacionId = $request->input('importacion_id');
@@ -242,6 +254,9 @@ class ClienteController extends Controller
     public function show(Request $request, Cliente $cliente)
     {
         $this->autorizar($request, $cliente);
+        if (ClienteFacturacionController::aplica($request->user()) || $cliente->esFacturacion()) {
+            return app(ClienteFacturacionController::class)->show($request, $cliente);
+        }
         $cliente->load(['estudios', 'experiencias', 'idiomas', 'habilidades', 'referencias', 'creador', 'cybers', 'usuario']);
         $cfg = Configuracion::actual();
         $u = $request->user();
@@ -266,6 +281,9 @@ class ClienteController extends Controller
     {
         abort_unless($request->user()->tienePermiso("clientes.editar"),403);
         $this->autorizar($request, $cliente);
+        if (ClienteFacturacionController::aplica($request->user()) || $cliente->esFacturacion()) {
+            return app(ClienteFacturacionController::class)->edit($request, $cliente);
+        }
         $cliente->load(['estudios', 'experiencias', 'idiomas', 'habilidades', 'referencias', 'cybers']);
 
         return view('clientes.edit', [
@@ -278,6 +296,9 @@ class ClienteController extends Controller
     {
         abort_unless($request->user()->tienePermiso("clientes.editar"),403);
         $this->autorizar($request, $cliente);
+        if (ClienteFacturacionController::aplica($request->user()) || $cliente->esFacturacion()) {
+            return app(ClienteFacturacionController::class)->update($request, $cliente);
+        }
         $guardar->actualizar($request, $cliente);
         Actividad::registrar('cliente_editar', "#{$cliente->id} {$cliente->nombreCompleto()}");
 
