@@ -54,6 +54,7 @@
  .cv-choice small { @apply hidden text-xs text-gray-500 sm:block; }
  .cv-choice input { accent-color:rgb(var(--jz-azul-800)); }
  .cv-choice[hidden] { display:none; }
+ [data-solo][hidden] { display:none !important; }
  .doc-head { @apply flex flex-wrap items-center justify-between gap-4; }
  .doc-head h2 { @apply text-xl font-semibold text-azul-950; }
  .doc-head p { @apply mt-1 text-sm text-gray-500; }

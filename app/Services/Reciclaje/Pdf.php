@@ -54,9 +54,10 @@ class Pdf
     }
 
     /** Opciones del diseño «pro» (franja de colores + pie con página X de Y). */
-    public static function pro(string $izq, string $der = ''): array
+    /** @param  array{0:string,1:string,2:string}|null  $colores  franja de arriba y pie (por defecto, el verde de reciclaje) */
+    public static function pro(string $izq, string $der = '', ?string $centro = null, ?array $colores = null): array
     {
-        return ['formato' => 'letter', 'orientacion' => 'portrait', 'pro' => ['izq' => $izq, 'der' => $der]];
+        return ['formato' => 'letter', 'orientacion' => 'portrait', 'pro' => array_filter(['izq' => $izq, 'der' => $der, 'centro' => $centro, 'colores' => $colores], fn ($v) => $v !== null)];
     }
 
     /** Envuelve HTML suelto (o páginas) en un documento para imprimir. */

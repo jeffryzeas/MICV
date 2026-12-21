@@ -168,7 +168,7 @@ class ReciclajeTest extends TestCase
 
         // Menú y ruta de navegación.
         $html = $this->actingAs($this->jefe)->get(route('reciclaje.boletas.index'))->assertOk()->getContent();
-        $this->assertStringContainsString('Panel de reciclaje', $html);
+        $this->assertStringContainsString('href="'.route('reciclaje.inicio').'"', $html); // «Panel» de la recicladora en su menú
         $this->assertStringContainsString('aria-label="Ruta de navegación"', $html);
     }
 

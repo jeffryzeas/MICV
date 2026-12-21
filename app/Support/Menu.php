@@ -31,6 +31,40 @@ class Menu
         }
     }
 
+
+    /** Qué permiso necesita cada opción del menú. */
+    private const MAPA = [
+        'contabilidad'=>'contabilidad.ver',
+        'postulaciones'=>'cv', 'postulaciones-envios'=>'cv', 'postulaciones-nuevo'=>'cv', 'postulaciones-empresas'=>'cv', 'postulaciones-gmail'=>'cv',
+        "correos" => "correos",
+        "chat" => "chat",
+        "tarjetas" => "tarjetas",
+        "clientes-nuevo" => "clientes.editar",
+        "clientes-importar" => "clientes.editar",
+        "clientes" => "clientes.ver",
+        "cartas" => "cartas",
+        "fotos" => "fotos",
+        "autoservicio" => "autoservicio",
+        "solicitudes-cv" => "autoservicio",
+        "marca" => "marca",
+        "equipo" => "personal",
+        "documentos" => "documentos",
+        "pos-vender" => "pos.vender",
+        "pos-caja" => "pos.caja",
+        "pos-ventas" => "pos.ventas",
+        "pos-productos" => "pos.productos",
+        "pos-etiquetas" => "pos.productos",
+        "pos-conteos" => "pos.ajustar",
+        "pos-compras" => "pos.compras",
+        "pos-proveedores" => "pos.proveedores",
+        "pos-reportes" => "pos.reportes",
+        "pos-panel" => "pos.reportes",
+        "pos-devoluciones" => "pos.devoluciones",
+        "pos-cuentas" => "pos.credito",
+        "pos-config" => "pos.config",
+        "cumpleanos" => "clientes.ver",
+    ];
+
     public static function para(?User $u): array
     {
         return self::base($u);
@@ -102,6 +136,11 @@ class Menu
                     "label" => "Privacidad y cuenta",
                 ],
             ];
+        }
+
+        // Negocios «solo punto de venta»: menú propio, sin nada de CV.
+        if (!$u->esAdmin() && $u->cyber?->esSoloPos()) {
+            return self::soloPos($u);
         }
 
         $items = [
@@ -381,37 +420,16 @@ class Menu
         if ($u->esAdmin()) $items[]=['id'=>'whatsapp','url'=>route('whatsapp.index'),'icon'=>'message-circle','label'=>'WhatsApp','badge'=>\App\Models\WhatsApp\Contacto::where('no_leidos','>',0)->count() ?: null];
         if ($u->esAdmin()) $items[]=['id'=>'telegram-chat','url'=>route('admin.telegram-cv.chat'),'icon'=>'send','label'=>'Telegram (chats)'];
         if ($u->tienePermiso('contabilidad.ver')) $items[]=['id'=>'contabilidad','url'=>route('contabilidad.index'),'icon'=>'calculator','label'=>'Ingresos y gastos'];
-        if ($rec = \App\Support\Reciclaje::menu()) $items[] = $rec; // recicladoras (módulos de REI)
-        $mapa = [
-            'contabilidad'=>'contabilidad.ver',
-            'postulaciones'=>'cv', 'postulaciones-envios'=>'cv', 'postulaciones-nuevo'=>'cv', 'postulaciones-empresas'=>'cv', 'postulaciones-gmail'=>'cv',
-            "correos" => "correos",
-            "chat" => "chat",
-            "tarjetas" => "tarjetas",
-            "clientes-nuevo" => "clientes.editar",
-            "clientes-importar" => "clientes.editar",
-            "clientes" => "clientes.ver",
-            "cartas" => "cartas",
-            "fotos" => "fotos",
-            "autoservicio" => "autoservicio",
-            "solicitudes-cv" => "autoservicio",
-            "marca" => "marca",
-            "equipo" => "personal",
-            "documentos" => "documentos",
-            "pos-vender" => "pos.vender",
-            "pos-caja" => "pos.caja",
-            "pos-ventas" => "pos.ventas",
-            "pos-productos" => "pos.productos",
-            "pos-etiquetas" => "pos.productos",
-            "pos-conteos" => "pos.ajustar",
-            "pos-compras" => "pos.compras",
-            "pos-proveedores" => "pos.proveedores",
-            "pos-reportes" => "pos.reportes",
-            "pos-panel" => "pos.reportes",
-            "pos-devoluciones" => "pos.devoluciones",
-            "pos-cuentas" => "pos.credito",
-            "pos-config" => "pos.config",
-        ];
+        // Recicladoras: el administrador los ve agrupados (ve muchas cosas); la recicladora, como módulos normales.
+        $recSueltos = [];
+        if ($rec = \App\Support\Reciclaje::menu()) {
+            if ($u->esAdmin()) {
+                $items[] = $rec;
+            } else {
+                $recSueltos = $rec['hijos'];
+            }
+        }
+        $mapa = self::MAPA;
         foreach ($items as &$item) {
             if (!empty($item["hijos"])) {
                 $item["hijos"] = array_values(
@@ -428,7 +446,7 @@ class Menu
         $orden = array_flip(['dashboard', 'reciclaje', 'clientes', 'clientes-nuevo', 'clientes-importar', 'autoservicio', 'solicitudes-cv', 'pos', 'contabilidad', 'driver', 'documentos', 'pdf', 'nasa', 'fotos', 'tarjetas', 'cartas', 'postulaciones', 'correos', 'whatsapp', 'telegram-chat', 'chat', 'equipo', 'marca', 'cybers', 'usuarios', 'configuracion', 'seguridad', 'perfil']);
         usort($items, fn ($a, $b) => ($orden[$a['id']] ?? 16) <=> ($orden[$b['id']] ?? 16));
 
-        return array_values(
+        $lista = array_values(
             array_filter(
                 $items,
                 fn($i) => (!isset($mapa[$i["id"]]) ||
@@ -436,5 +454,65 @@ class Menu
                     ($i["id"] !== "pos" || !empty($i["hijos"])),
             ),
         );
+        if ($recSueltos) {
+            // Si su inicio es el de reciclaje, un solo «Panel» (no dos).
+            if ($u->cyber?->perfil_uso === 'reciclaje' || !$u->tienePermiso('clientes.ver')) {
+                $lista = array_values(array_filter($lista, fn ($i) => $i['id'] !== 'dashboard'));
+                $recSueltos[0]['label'] = 'Panel';
+            }
+            // Sus módulos van primero, justo después del panel general.
+            $pos = array_search('dashboard', array_column($lista, 'id'), true);
+            array_splice($lista, $pos === false ? 0 : $pos + 1, 0, $recSueltos);
+        }
+
+        return $lista;
+    }
+
+    /** Menú de un negocio que solo usa el punto de venta: lo del día primero, los ajustes al final. */
+    private static function soloPos(User $u): array
+    {
+        $items = [
+            ['id' => 'pos-panel', 'url' => route('pos.panel'), 'icon' => 'layout-dashboard', 'label' => 'Panel'],
+            ['id' => 'pos-vender', 'url' => route('pos.vender'), 'icon' => 'scan-barcode', 'label' => 'Vender'],
+            ['id' => 'pos-ventas', 'url' => route('pos.ventas'), 'icon' => 'receipt-text', 'label' => 'Ventas y comprobantes'],
+            ['id' => 'clientes', 'url' => route('clientes.index'), 'icon' => 'users', 'label' => 'Clientes'],
+            ['id' => 'pos-cuentas', 'url' => route('pos.cuentas.index'), 'icon' => 'hand-coins', 'label' => 'Cuentas por cobrar'],
+            ['id' => 'pos-productos', 'url' => route('pos.productos'), 'icon' => 'package', 'label' => 'Productos e inventario'],
+            ['id' => 'pos-compras', 'url' => route('pos.compras'), 'icon' => 'truck', 'label' => 'Compras'],
+            ['id' => 'pos-caja', 'url' => route('pos.caja'), 'icon' => 'wallet', 'label' => 'Caja (abrir / cerrar)'],
+            ['id' => 'pos-reportes', 'url' => route('pos.reportes'), 'icon' => 'chart-column', 'label' => 'Reportes'],
+            ['id' => 'pos-mas', 'icon' => 'boxes', 'label' => 'Inventario y más', 'hijos' => [
+                ['id' => 'pos-proveedores', 'url' => route('pos.proveedores'), 'icon' => 'factory', 'label' => 'Proveedores'],
+                ['id' => 'pos-conteos', 'url' => route('pos.conteos.index'), 'icon' => 'clipboard-check', 'label' => 'Conteos de inventario'],
+                ['id' => 'pos-etiquetas', 'url' => route('pos.etiquetas'), 'icon' => 'tag', 'label' => 'Etiquetas de productos'],
+                ['id' => 'pos-devoluciones', 'url' => route('pos.devoluciones.index'), 'icon' => 'undo-2', 'label' => 'Devoluciones'],
+            ]],
+        ];
+        if ($u->tienePermiso('contabilidad.ver')) {
+            $items[] = ['id' => 'contabilidad', 'url' => route('contabilidad.index'), 'icon' => 'calculator', 'label' => 'Ingresos y gastos'];
+        }
+        $ajustes = [['id' => 'pos-config', 'url' => route('pos.config'), 'icon' => 'settings', 'label' => 'Configuración del negocio']];
+        if ($u->esEncargado()) {
+            $ajustes[] = ['id' => 'equipo', 'url' => route('equipo.index'), 'icon' => 'users-round', 'label' => 'Mi equipo'];
+        }
+        $ajustes[] = ['id' => 'marca', 'url' => route('marca.edit'), 'icon' => 'palette', 'label' => 'Mi marca'];
+        $ajustes[] = ['id' => 'perfil', 'url' => route('perfil.edit'), 'icon' => 'user-circle', 'label' => 'Mi perfil y contraseña'];
+        $items[] = ['id' => 'pos-ajustes', 'icon' => 'sliders-horizontal', 'label' => 'Ajustes', 'hijos' => $ajustes];
+
+        $ok = fn ($i) => !isset(self::MAPA[$i['id']]) || $u->tienePermiso(self::MAPA[$i['id']]);
+        $lista = [];
+        foreach ($items as $i) {
+            if (!empty($i['hijos'])) {
+                $i['hijos'] = array_values(array_filter($i['hijos'], $ok));
+                if (!$i['hijos']) {
+                    continue;
+                }
+            } elseif (!$ok($i)) {
+                continue;
+            }
+            $lista[] = $i;
+        }
+
+        return $lista;
     }
 }

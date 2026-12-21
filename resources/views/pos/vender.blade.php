@@ -51,7 +51,8 @@
         {{-- Carrito --}}
         <section class="panel flex min-h-0 flex-col p-0" id="carritoCaja">
             <div class="relative z-30 shrink-0 rounded-t-xl border-b border-gray-100 bg-azul-800/5 p-3">
-                <label for="cliente" class="pos-cliente-etiqueta label-campo">Cliente de la venta · opcional <span class="font-normal normal-case text-gray-400">(F4)</span></label>
+                <div class="flex items-center justify-between gap-2"><label for="cliente" class="pos-cliente-etiqueta label-campo">Cliente de la venta · opcional <span class="font-normal normal-case text-gray-400">(F4)</span></label>
+                    @if(auth()->user()->cyber?->esSoloPos() && auth()->user()->tienePermiso('clientes.editar'))<a href="{{ route('clientes.create') }}" class="inline-flex items-center gap-1 text-xs font-semibold text-azul-800 hover:underline"><x-icono name="user-plus" class="size-3.5" />Nuevo cliente</a>@endif</div>
                 <div class="relative">
                     <x-icono name="user-round" class="absolute left-3 top-1/2 size-5 -translate-y-1/2 text-gray-400" />
                     <input id="cliente" type="text" autocomplete="off" placeholder="Buscar nombre o documento" class="campo pl-10 pr-10">
