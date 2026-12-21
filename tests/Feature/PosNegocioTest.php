@@ -75,7 +75,7 @@ class PosNegocioTest extends TestCase
             'tipo_documento' => 'juridica', 'numero_documento' => '3-101-123456', 'telefono_codigo_pais' => '+506', 'telefono' => '8765 4321',
             'telefono_whatsapp' => '1', 'correo' => 'Compras@ElSol.test', 'credito_limite' => '50000',
         ])->assertSessionHasNoErrors();
-        $e = Cliente::where('tipo_ficha', 'facturacion')->firstOrFail();
+        $e = Cliente::where('nombre_comercial', 'El Sol')->firstOrFail();
         $this->assertNull($e->primer_apellido);
         $this->assertSame('3101123456', $e->numero_documento);
         $this->assertSame('3-101-123456', $e->documentoFormateado());
@@ -101,6 +101,41 @@ class PosNegocioTest extends TestCase
         // Otro negocio no ve a estos clientes.
         [, $otro] = $this->negocio('pos');
         $this->actingAs($otro)->get(route('clientes.show', $e))->assertForbidden();
+    }
+
+    public function test_son_los_mismos_clientes_de_micv(): void
+    {
+        [$c, $u] = $this->negocio('pos');
+        // Misma validación de documentos que el CV.
+        $this->actingAs($u)->post(route('clientes.store'), ['tipo_persona' => 'fisica', 'primer_nombre' => 'Ana', 'tipo_documento' => 'cedula_cr', 'numero_documento' => '123'])
+            ->assertSessionHasErrors('numero_documento');
+        $this->actingAs($u)->post(route('clientes.store'), ['tipo_persona' => 'fisica', 'primer_nombre' => 'Ana', 'tipo_documento' => 'juridica', 'numero_documento' => '3101123456'])
+            ->assertSessionHasErrors(['tipo_documento' => 'La cédula jurídica es solo para empresas.']);
+        $this->actingAs($u)->post(route('clientes.store'), ['tipo_persona' => 'fisica', 'primer_nombre' => 'Ana', 'primer_apellido' => 'Mora', 'tipo_documento' => 'cedula_cr', 'numero_documento' => '1-0234-0567', 'telefono' => '8888 1111'])
+            ->assertSessionHasNoErrors();
+        $ana = Cliente::where('numero_documento', '102340567')->firstOrFail();
+        $this->assertSame('cedula_cr', $ana->tipo_documento);
+        $this->assertSame('CR', $ana->pais);
+
+        // Ya estaba en MiCV (otro negocio la registró): no se duplica, queda como cliente de los dos y solo se completa lo vacío.
+        [$c2, $u2] = $this->negocio('pos');
+        $this->actingAs($u2)->post(route('clientes.store'), ['tipo_persona' => 'fisica', 'primer_nombre' => 'Otra', 'tipo_documento' => 'cedula_cr', 'numero_documento' => '102340567', 'correo' => 'ana@example.test'])
+            ->assertSessionHas('mensaje', fn ($m) => str_contains($m, 'ya estaba en MiCV'));
+        $this->assertSame(1, Cliente::where('numero_documento', '102340567')->count());
+        $ana->refresh();
+        $this->assertSame('Ana', $ana->primer_nombre);
+        $this->assertSame('ana@example.test', $ana->correo);
+        $this->assertEqualsCanonicalizing([$c->id, $c2->id], $ana->cybers->pluck('id')->all());
+
+        // El administrador la ve en sus clientes y con la ficha de CV de siempre (para hacerle el CV).
+        $admin = User::create(['usuario' => 'ADM'.Str::random(4), 'email' => Str::random(6).'@example.test', 'name' => 'Admin', 'password' => 'Prueba12345678', 'rol' => 'admin', 'activo' => true]);
+        $this->actingAs($admin)->get(route('clientes.index'))->assertOk()->assertSee('Ana');
+        $this->actingAs($admin)->get(route('clientes.show', $ana))->assertOk()->assertDontSee('Últimas compras');
+        $this->actingAs($admin)->get(route('clientes.edit', $ana))->assertOk()->assertDontSee('¿Quién es el cliente?');
+        // Un cyber de CV al que se le pase también la ve como ficha de CV.
+        [$cv, $ana2] = $this->negocio('integral');
+        $ana->cybers()->syncWithoutDetaching([$cv->id]);
+        $this->actingAs($ana2)->get(route('clientes.show', $ana))->assertOk()->assertDontSee('Últimas compras');
     }
 
     public function test_recicladora_ve_sus_modulos_sin_grupo_y_el_admin_agrupados(): void

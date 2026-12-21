@@ -14,10 +14,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
- * Clientes de los negocios «solo punto de venta»: datos para facturar y controlar
- * (cédula física o jurídica, contacto, crédito), sin nada de CV.
+ * Formulario de clientes de los negocios «solo punto de venta»: datos para facturar y controlar
+ * (cédula, contacto, crédito). Son los mismos clientes de MiCV: misma tabla, mismos tipos de documento
+ * y misma validación que el CV; si el documento ya existe no se duplica (queda también como cliente
+ * del negocio). El administrador los ve en sus clientes, los puede pasar a un cyber y hacerles el CV.
  */
 class ClienteFacturacionController extends Controller
 {
@@ -26,6 +29,9 @@ class ClienteFacturacionController extends Controller
     {
         return !$u->esAdmin() && (bool) $u->cyber?->esSoloPos();
     }
+
+    /** País del negocio (el de los documentos), se fija al validar. */
+    private ?string $pais = null;
 
     private function cfg(User $u): ?PosConfig
     {
@@ -122,8 +128,19 @@ class ClienteFacturacionController extends Controller
         abort_unless($r->user()->tienePermiso('clientes.editar'), 403);
         $d = $this->validar($r);
         $u = $r->user();
-        $cliente = DB::transaction(function () use ($d, $u) {
-            $c = Cliente::create($this->campos($d) + ['tipo_ficha' => 'facturacion', 'activo' => true, 'creado_por' => $u->id]);
+        $yaEstaba = false;
+        $cliente = DB::transaction(function () use ($d, $u, &$yaEstaba) {
+            $campos = $this->campos($d);
+            // Misma lógica que el registro de CV: si el documento ya está en MiCV, se usa esa ficha.
+            $c = $campos['numero_documento']
+                ? Cliente::where('tipo_documento', $campos['tipo_documento'])->where('numero_documento', $campos['numero_documento'])->lockForUpdate()->first()
+                : null;
+            if ($c) {
+                $yaEstaba = true;
+                $c->update(array_filter($campos, fn ($v, $k) => filled($v) && blank($c->{$k}), ARRAY_FILTER_USE_BOTH)); // solo completa lo vacío
+            } else {
+                $c = Cliente::create($campos + ['activo' => true, 'creado_por' => $u->id]);
+            }
             if ($u->cyber_id) {
                 $c->cybers()->syncWithoutDetaching([$u->cyber_id => ['registrado_por' => $u->id]]);
             }
@@ -132,12 +149,13 @@ class ClienteFacturacionController extends Controller
             return $c;
         });
         Actividad::registrar('cliente_crear', "#{$cliente->id} ".self::nombre($cliente));
+        $aviso = $yaEstaba ? 'Esa identificación ya estaba en MiCV: quedó como su cliente y se completaron los datos que faltaban.' : 'Cliente registrado.';
 
         if ($r->input('despues') === 'vender' && $u->tienePermiso('pos.vender')) {
-            return redirect()->route('pos.vender', ['cliente' => $cliente->id])->with('mensaje', 'Cliente registrado. Ya puede venderle.');
+            return redirect()->route('pos.vender', ['cliente' => $cliente->id])->with('mensaje', $aviso.' Ya puede venderle.');
         }
 
-        return redirect()->route('clientes.show', $cliente)->with('mensaje', 'Cliente registrado.');
+        return redirect()->route('clientes.show', $cliente)->with('mensaje', $aviso);
     }
 
     public function show(Request $r, Cliente $cliente)
@@ -169,7 +187,7 @@ class ClienteFacturacionController extends Controller
         abort_unless($r->user()->tienePermiso('clientes.editar'), 403);
         $d = $this->validar($r, $cliente);
         DB::transaction(function () use ($d, $cliente, $r) {
-            $cliente->update($this->campos($d) + ['tipo_ficha' => 'facturacion']);
+            $cliente->update($this->campos($d));
             $this->guardarCredito($r->user(), $cliente, $d);
         });
         Actividad::registrar('cliente_editar', "#{$cliente->id} ".self::nombre($cliente));
@@ -183,10 +201,10 @@ class ClienteFacturacionController extends Controller
         return $c->nombreCompleto() ?: ($c->nombre_comercial ?: 'Cliente #'.$c->id);
     }
 
-    /** Tipos de identificación: los del país del negocio + cédula jurídica + otro. */
+    /** Los mismos tipos de documento del CV (los del país del negocio); a una empresa se le suma la cédula jurídica. */
     public static function documentos(?string $pais): array
     {
-        return Pais::de($pais ?: 'CR')['documentos'] + ['juridica' => 'Cédula jurídica / ID fiscal', 'otro' => 'Otro'];
+        return Pais::de($pais ?: 'CR')['documentos'] + ['juridica' => 'Cédula jurídica (empresa)'];
     }
 
     private function datosForm(Request $r, Cliente $c): array
@@ -202,8 +220,12 @@ class ClienteFacturacionController extends Controller
     private function validar(Request $r, ?Cliente $c = null): array
     {
         $juridica = $r->input('tipo_persona') === 'juridica';
+        $this->pais = $r->user()->cyber?->pais ?: 'CR';
+        if ($r->filled('numero_documento') && $r->input('tipo_documento') !== 'juridica') {
+            $r->merge(['numero_documento' => \App\Support\Documentos::limpiar($r->input('tipo_documento'), $r->input('numero_documento'))]);
+        }
 
-        return $r->validate([
+        $d = $r->validate([
             'tipo_persona' => 'required|in:fisica,juridica',
             'primer_nombre' => 'required|string|max:150',
             'primer_apellido' => [$juridica ? 'nullable' : 'nullable', 'string', 'max:80'],
@@ -222,14 +244,63 @@ class ClienteFacturacionController extends Controller
         ], [
             'primer_nombre.required' => $juridica ? 'Escriba la razón social.' : 'Escriba el nombre del cliente.',
             'correo.email' => 'El correo no es válido.',
+            'numero_documento.required_with' => 'Escriba el número de identificación.',
         ]);
+
+        return $this->validarDocumento($d, $r->user(), $c);
+    }
+
+    /** La misma revisión de documentos que el CV: bloqueados, formato de cada tipo y lo que se lee del número. */
+    private function validarDocumento(array $d, User $u, ?Cliente $c): array
+    {
+        $tipo = $d['tipo_documento'] ?? null;
+        $num = trim((string) ($d['numero_documento'] ?? ''));
+        if (!$tipo || $num === '') {
+            $d['tipo_documento'] = $num === '' ? null : $tipo;
+            $d['numero_documento'] = null;
+
+            return $d;
+        }
+        if ($tipo === 'juridica' && ($d['tipo_persona'] ?? '') !== 'juridica') {
+            throw ValidationException::withMessages(['tipo_documento' => 'La cédula jurídica es solo para empresas.']);
+        }
+        if (\App\Models\DocumentoBloqueado::estaBloqueado($num) && !$u->esAdmin()) {
+            throw ValidationException::withMessages(['numero_documento' => \App\Models\DocumentoBloqueado::MENSAJE]);
+        }
+        if ($tipo === 'juridica') {
+            $j = preg_replace('/\D/', '', $num);
+            if (!preg_match('/^\d{9,12}$/', $j)) {
+                throw ValidationException::withMessages(['numero_documento' => 'La cédula jurídica tiene 10 dígitos (ej. 3-101-123456).']);
+            }
+            $d['numero_documento'] = $j;
+        } elseif ($tipo === 'cedula') {
+            $v = \App\Services\CedulaValidator::validar($num);
+            if (!$v['valida']) {
+                throw ValidationException::withMessages(['numero_documento' => 'Cédula inválida: '.implode(' | ', $v['errores'])]);
+            }
+            $d['_leido'] = ['fecha_nacimiento' => $v['fecha_nacimiento'] ?? null];
+        } else {
+            $v = \App\Support\Documentos::validar($tipo, $num);
+            if (!$v['valida']) {
+                throw ValidationException::withMessages(['numero_documento' => $v['errores'][0]]);
+            }
+            $d['_leido'] = ['fecha_nacimiento' => $v['fecha_nacimiento'] ?? null, 'sexo' => $v['sexo'] ?? null];
+        }
+        // Ese documento ya es de otra ficha (al editar).
+        if ($c && Cliente::where('tipo_documento', $tipo)->where('numero_documento', $d['numero_documento'])->whereKeyNot($c->id)->exists()) {
+            throw ValidationException::withMessages(['numero_documento' => 'Ese documento ya pertenece a otra persona en MiCV.']);
+        }
+
+        return $d;
     }
 
     private function campos(array $d): array
     {
         $juridica = $d['tipo_persona'] === 'juridica';
 
-        return [
+        $leido = $juridica ? [] : array_filter((array) ($d['_leido'] ?? []));
+
+        return $leido + [
             'tipo_persona' => $d['tipo_persona'],
             'primer_nombre' => trim($d['primer_nombre']),
             'primer_apellido' => $juridica ? null : (trim((string) ($d['primer_apellido'] ?? '')) ?: null),
@@ -244,6 +315,7 @@ class ClienteFacturacionController extends Controller
             'correo' => ($m = mb_strtolower(trim((string) ($d['correo'] ?? '')))) !== '' ? $m : null,
             'direccion' => trim((string) ($d['direccion'] ?? '')) ?: null,
             'notas' => trim((string) ($d['notas'] ?? '')) ?: null,
+            'pais' => $this->pais,
         ];
     }
 
