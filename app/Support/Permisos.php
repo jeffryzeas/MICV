@@ -106,6 +106,7 @@ class Permisos
             return [];
         }
         $exactos = [
+            "pos.catalogo.guardar" => "pos.config", "pos.catalogo.producto" => "pos.productos.editar",
             "pos.etiquetas"=>"pos.productos", "pos.conteos.index"=>"pos.ajustar", "pos.conteos.crear"=>"pos.ajustar", "pos.conteos.guardar"=>"pos.ajustar",
             "clientes.acceso.permisos"=>"clientes.permisos",
             'contabilidad.index'=>'contabilidad.ver', 'contabilidad.create'=>'contabilidad.registrar', 'contabilidad.store'=>'contabilidad.registrar', 'contabilidad.anular'=>'contabilidad.anular', 'contabilidad.exportar'=>'contabilidad.exportar',
@@ -184,6 +185,7 @@ class Permisos
                 "pos.pendientes." => "pos.vender",
                 "pos.productos" => "pos.productos",
                 "pos.inventario" => "pos.productos",
+                "pos.catalogo" => "pos.productos",
                 "pos.categorias." => "pos.productos.editar",
                 "pos.compras" => "pos.compras",
                 "pos.proveedores" => "pos.proveedores",

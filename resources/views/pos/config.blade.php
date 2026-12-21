@@ -53,7 +53,7 @@
             {{-- Catálogo en línea: enlace fijo para mandarle a los clientes. --}}
             <section id="catalogo" class="{{ $card }}">
                 <h2 class="font-semibold text-azul-950 mb-1 flex items-center gap-2"><x-icono name="store" class="size-[18px] text-oro-500" /> Catálogo en línea</h2>
-                <p class="mb-4 text-sm text-gray-500">Un enlace fijo con sus productos, fotos y precios. El cliente arma su pedido y se lo manda por WhatsApp.</p>
+                <p class="mb-4 text-sm text-gray-500">Un enlace fijo con sus productos, fotos y precios. El cliente arma su pedido y se lo manda por WhatsApp. <a href="{{ route('pos.catalogo') }}" class="font-semibold text-azul-800 underline">Administrar catálogo, QR y productos →</a></p>
                 <input type="hidden" name="catalogo_activo" value="0">
                 <label class="flex items-center gap-2 font-semibold"><input type="checkbox" name="catalogo_activo" value="1" id="cCat" @checked(old('catalogo_activo', $cfg->catalogo_activo))> Publicar mi catálogo</label>
                 <div id="bloqueCat" class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2" @if(!old('catalogo_activo', $cfg->catalogo_activo)) hidden @endif>

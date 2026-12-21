@@ -798,6 +798,9 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
                         $P . "ConfigController",
                         "actualizar",
                     ])->name("config.actualizar");
+                    Route::get("catalogo", [$P . "CatalogoController", "index"])->name("catalogo");
+                    Route::put("catalogo", [$P . "CatalogoController", "guardar"])->name("catalogo.guardar");
+                    Route::patch("catalogo/producto/{producto}", [$P . "CatalogoController", "producto"])->name("catalogo.producto")->middleware("throttle:120,1");
                     Route::post("configuracion/tasa-dolar", [$P . "ConfigController", "tasa"])->name("config.tasa")->middleware("throttle:30,1");
                 });
         });

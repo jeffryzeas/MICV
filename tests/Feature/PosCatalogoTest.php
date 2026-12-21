@@ -115,4 +115,24 @@ class PosCatalogoTest extends TestCase
             ->assertSessionHasErrors('codigo');
         $this->assertStringContainsString('SKU', session('errors')->first('codigo'));
     }
+
+    public function test_catalogo_sale_en_el_menu_y_se_administra(): void
+    {
+        $this->actingAs($this->u)->get(route('pos.panel'))->assertOk()->assertSee(route('pos.catalogo'), false)->assertSee('Catálogo en línea');
+        $this->actingAs($this->u)->get(route('pos.catalogo'))->assertOk()->assertSee('Su catálogo está apagado');
+
+        $this->actingAs($this->u)->put(route('pos.catalogo.guardar'), ['catalogo_activo' => 1, 'catalogo_slug' => ''])->assertSessionHasNoErrors();
+        $cfg = $this->cfg->fresh();
+        $this->assertTrue($cfg->catalogo_activo);
+        $this->assertSame('pulperia-la-esquina', $cfg->catalogo_slug);
+        $this->actingAs($this->u)->get(route('pos.catalogo'))->assertOk()->assertSee('Su catálogo está publicado')->assertSee(route('catalogo.ver', 'pulperia-la-esquina'));
+
+        $p = PosProducto::create(['cyber_id' => $this->cy->id, 'nombre' => 'Arroz', 'precio' => 1, 'activo' => true]);
+        $this->actingAs($this->u)->patchJson(route('pos.catalogo.producto', $p), ['en_catalogo' => false])->assertOk()->assertJson(['en_catalogo' => false]);
+        $this->get('/tienda/pulperia-la-esquina')->assertOk()->assertDontSee('Arroz');
+
+        // Un cajero ve el menú pero no puede cambiar los ajustes
+        $cajero = User::create(['usuario' => 'CAJ', 'name' => 'Cajero', 'email' => 'c@example.test', 'password' => 'clave-segura', 'rol' => 'cyber', 'cyber_id' => $this->cy->id, 'activo' => true, 'permisos' => ['pos.vender']]);
+        $this->actingAs($cajero)->put(route('pos.catalogo.guardar'), ['catalogo_activo' => 0])->assertForbidden();
+    }
 }
