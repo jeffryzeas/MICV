@@ -40,7 +40,7 @@ class Ejemplos
         $codigo = str_pad($pref, 3, '0').'1234567890';
 
         return [
-            'telefono' => $tel, 'direccion' => $dir, 'ciudad' => $ciudad,
+            'telefono' => $tel, 'prefijo' => Pais::de(isset(self::PAISES[$p]) ? $p : 'CR')['telefono'] ?? '+506', 'direccion' => $dir, 'ciudad' => $ciudad,
             'codigo_barras' => substr($codigo, 0, 13),
             'precio' => $precio, 'costo' => $costo,
             'documento' => array_key_first($doc),

@@ -120,6 +120,42 @@ class ProductoController extends PosBase
     }
 
     /** Ficha del producto: lo que vale, lo que deja, lo que hay y cómo se vende. */
+    /**
+     * Ficha del producto como imagen HD (1080×1350 a doble resolución) para publicar en WhatsApp:
+     * foto, nombre, precio, código y cómo pedirlo (WhatsApp con QR, correo, dirección), con los colores del negocio.
+     */
+    public function fichaImagen(Request $request, PosProducto $producto)
+    {
+        $this->delCyber($request, $producto);
+        $cfg = $this->comunes($request)['cfg'];
+        $producto->load('categoria');
+        $cy = \App\Models\Cyber::find($producto->cyber_id);
+        $wa = trim((string) ($cfg->whatsapp ?: $cfg->telefono));
+        $digitos = preg_replace('/\D+/', '', $wa);
+        if ($digitos !== '' && strlen($digitos) <= 8) { // sin código de país: se le pone el del negocio
+            $digitos = preg_replace('/\D+/', '', \App\Support\Ejemplos::de($cfg->pais)['prefijo']) . $digitos;
+        }
+        $barras = null;
+        if ($producto->codigo && preg_match('/^[\x20-\x7E]{1,48}$/D', $producto->codigo)) {
+            $g = new \Picqer\Barcode\BarcodeGeneratorSVG;
+            $barras = preg_replace('/^.*?(?=<svg)/s', '', $g->getBarcode($producto->codigo, $g::TYPE_CODE_128, 2, 60));
+        }
+        $html = view('pos.producto-ficha-imagen', [
+            'p' => $producto, 'cfg' => $cfg, 'marca' => \App\Services\Exportar\Exportar::marca($cy),
+            'negocio' => $cfg->nombre_comercial ?: $cy?->nombre, 'foto' => \App\Support\Archivos::dataUri($producto->foto),
+            'barras' => $barras, 'whatsapp' => $wa, 'enlaceWa' => $digitos !== '' ? 'https://wa.me/' . $digitos . '?text=' . rawurlencode('Hola, me interesa: ' . $producto->nombre . ($producto->codigo ? ' (código ' . $producto->codigo . ')' : '')) : null,
+            'fuentesCss' => \App\Services\CvDatos::fuentesCss('pro'), 'qrJs' => @file_get_contents(public_path('vendor/qr-code-styling.min.js')) ?: '',
+        ])->render();
+        try {
+            $png = \App\Services\CvPdf::png($html, '.ficha', 2, 1080, 1350);
+        } catch (\Throwable $e) {
+            report($e);
+            return back()->with('error', 'No se pudo crear la imagen de la ficha. Intente de nuevo.');
+        }
+        $archivo = 'Ficha_' . \Illuminate\Support\Str::slug($producto->nombre) . '.png';
+        return response($png, 200, ['Content-Type' => 'image/png', 'Content-Disposition' => ($request->boolean('descargar') ? 'attachment' : 'inline') . '; filename="' . $archivo . '"', 'Cache-Control' => 'private, no-store']);
+    }
+
     public function ficha(Request $request, PosProducto $producto)
     {
         $this->delCyber($request, $producto);

@@ -1,6 +1,7 @@
 @php $card = 'bg-white rounded-xl border border-gray-200 shadow-sm'; $in = 'campo w-auto'; $cant = fn ($n) => rtrim(rtrim(number_format((float) $n, 2, '.', ''), '0'), '.'); @endphp
 <x-layout titulo="Productos e inventario" activo="pos-productos">
     @include('pos._barra')
+    <script src="{{ asset('js/compartir-imagen.js') }}?v={{ filemtime(public_path('js/compartir-imagen.js')) }}" defer></script>
     <x-module-menu :items="[['url'=>route('pos.etiquetas'),'label'=>'Imprimir etiquetas','icon'=>'scan-barcode']]">
         @if(auth()->user()->tienePermiso('pos.ajustar'))<x-ui.button :href="route('pos.conteos.index')" variant="secondary" icon="clipboard-check">Conteos de inventario</x-ui.button>@endif
     </x-module-menu>
@@ -46,7 +47,7 @@
                             @endif
                             @if($p->tipo === 'producto')<button type="button" class="jz-ajuste text-xs font-semibold text-azul-800 hover:underline mr-2" data-url="{{ route('pos.productos.ajuste', $p) }}" data-nombre="{{ $p->nombre }}" data-stock="{{ $cant($p->stock) }}">Ajustar</button>
                             <a href="{{ route('pos.productos.kardex', $p) }}" class="text-xs font-semibold text-azul-800 hover:underline mr-2">Movimientos</a>@endif
-                            <a href="{{ route('pos.productos.ficha', $p) }}" class="text-xs font-semibold text-azul-800 hover:underline mr-2">Ficha</a>
+                            <a href="{{ route('pos.productos.ficha', $p) }}" class="text-xs font-semibold text-azul-800 hover:underline mr-2">Ficha</a><button type="button" data-compartir-imagen="{{ route('pos.productos.ficha.imagen', $p) }}" data-archivo="Ficha_{{ \Illuminate\Support\Str::slug($p->nombre) }}.png" data-texto="{{ $p->nombre }} · {{ $cfg->dinero($p->precio) }}" class="mr-2 text-xs font-semibold text-emerald-700 hover:underline" title="Imagen HD para WhatsApp">WhatsApp</button>
                             <a href="{{ route('pos.productos.editar', $p) }}" class="text-xs font-semibold text-azul-800 hover:underline">Editar</a>
                         </td>
                     </tr>

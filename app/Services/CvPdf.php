@@ -39,9 +39,9 @@ class CvPdf
     }
 
     /** PNG de un elemento en alta resolución (escala 4 ≈ 380 ppp). Espera window.tarjetaLista. */
-    public static function png(string $html, string $selector, int $escala = 4): string
+    public static function png(string $html, string $selector, int $escala = 4, int $ancho = 900, int $alto = 700): string
     {
-        $b = self::navegador($html)->windowSize(900, 700)->select($selector)->hideBackground();
+        $b = self::navegador($html)->windowSize($ancho, $alto)->select($selector)->hideBackground();
         // Browsershot limita la escala a 3; Chrome acepta más, y para imprimir conviene 4.
         $b->setOption('viewport.deviceScaleFactor', max(1, min(5, $escala)));
         $b->waitForFunction('window.tarjetaLista === true', null, 15000);

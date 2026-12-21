@@ -5,6 +5,7 @@
 @endphp
 <x-layout :titulo="$p->nombre" activo="pos-productos">
     @include('pos._barra')
+    <script src="{{ asset('js/compartir-imagen.js') }}?v={{ filemtime(public_path('js/compartir-imagen.js')) }}" defer></script>
 
     <div class="mb-5 grid gap-5 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
         {{-- Foto y datos clave --}}
@@ -14,6 +15,15 @@
             </div>
             @if($p->codigo)
                 <div class="mt-3 text-center">@if($barras)<div class="mx-auto flex h-14 justify-center [&_svg]:h-full [&_svg]:max-w-full">{!! $barras !!}</div>@endif<p class="font-mono text-base tracking-widest text-gray-700">{{ $p->codigo }}</p></div>
+            @endif
+            {{-- Imagen HD para publicar: foto, precio, código y cómo pedir (WhatsApp/correo de Configuración). --}}
+            <div class="mt-4 grid grid-cols-2 gap-2">
+                <button type="button" data-compartir-imagen="{{ route('pos.productos.ficha.imagen', $p) }}" data-archivo="Ficha_{{ \Illuminate\Support\Str::slug($p->nombre) }}.png" data-titulo="{{ $p->nombre }}" data-texto="{{ $p->nombre }} · {{ $cfg->dinero($p->precio) }}" class="col-span-2 inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] py-3 text-sm font-bold text-white hover:bg-[#1ebe5b]"><x-icono name="message-circle" class="size-5" /> Compartir por WhatsApp</button>
+                <button type="button" data-descargar-imagen="{{ route('pos.productos.ficha.imagen', [$p, 'descargar' => 1]) }}" data-archivo="Ficha_{{ \Illuminate\Support\Str::slug($p->nombre) }}.png" class="btn btn-sec"><x-icono name="image-down" class="size-4" /> Descargar HD</button>
+                <a href="{{ route('pos.productos.ficha.imagen', $p) }}" target="_blank" rel="noopener" class="btn btn-sec"><x-icono name="eye" class="size-4" /> Ver imagen</a>
+            </div>
+            @if(!$cfg->whatsapp && !$cfg->telefono && !$cfg->correo && $u->tienePermiso('pos.config'))
+                <p class="mt-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-800">La imagen no lleva cómo pedir. Ponga su WhatsApp o correo en <a class="font-semibold underline" href="{{ route('pos.config') }}">Configuración</a>.</p>
             @endif
             <div class="mt-3 flex flex-wrap justify-center gap-2">
                 @if($u->tienePermiso('pos.productos.editar'))<x-ui.button :href="route('pos.productos.editar', $p)" variant="secondary" icon="pencil">Editar</x-ui.button>@endif
