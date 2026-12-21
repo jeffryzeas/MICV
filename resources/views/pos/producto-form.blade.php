@@ -10,11 +10,40 @@
     @include('pos._barra')
     <form method="POST" enctype="multipart/form-data" action="{{ $nuevo ? route('pos.productos.guardar') : route('pos.productos.actualizar', $p) }}" class="bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5 p-5 sm:p-6 max-w-3xl space-y-5">
         @csrf @unless($nuevo) @method('PUT') @endunless
-        <fieldset class="border border-gray-200 rounded-xl p-4"><legend class="text-sm font-bold">Foto del producto</legend>
-            @if($p->foto)<img src="{{ $p->fotoUrl() }}" alt="{{ $p->nombre }}" class="w-24 h-24 object-cover rounded-lg mb-3"><label class="text-sm"><input type="checkbox" name="quitar_foto" value="1"> Quitar foto actual</label>@endif
-            <img id="fotoVista" hidden alt="Vista previa" class="mb-2 h-32 w-32 rounded-lg object-contain ring-1 ring-gray-200 bg-gray-50">
-            <input type="file" name="foto" accept="image/*" data-reducir-foto data-vista="#fotoVista" data-aviso="#fotoAviso" aria-label="Foto del producto" class="block w-full text-sm mt-2 file:mr-3 file:rounded-lg file:border-0 file:bg-azul-50 file:px-4 file:py-2 file:font-semibold file:text-azul-800">
-            <p id="fotoAviso" class="text-xs text-gray-500 mt-1" aria-live="polite">Del tamaño que sea, desde la cámara o la galería: se ajusta sola antes de subir.</p>
+        @php $galeria = $p->exists ? $p->fotos : collect(); $caben = \App\Services\Pos\CatalogoProductos::MAX_FOTOS - ($p->foto ? 1 : 0) - $galeria->count(); @endphp
+        <fieldset class="rounded-xl border border-gray-200 p-4"><legend class="px-1 text-sm font-bold">Fotos del producto <span class="font-normal text-gray-500">(hasta {{ \App\Services\Pos\CatalogoProductos::MAX_FOTOS }})</span></legend>
+            @if($p->foto || $galeria->isNotEmpty())
+                <div class="mb-3 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+                    @if($p->foto)
+                        <div class="relative overflow-hidden rounded-xl ring-2 ring-azul-800">
+                            <img src="{{ $p->fotoUrl() }}" alt="Foto principal" class="aspect-square w-full object-cover">
+                            <span class="absolute left-1 top-1 rounded-full bg-azul-800 px-2 py-0.5 text-[10px] font-bold text-white">Principal</span>
+                            <label class="flex items-center gap-1.5 bg-white px-2 py-1 text-[11px] font-semibold text-red-600"><input type="checkbox" name="quitar_foto" value="1"> Quitar</label>
+                        </div>
+                    @endif
+                    @foreach($galeria as $f)
+                        <div class="relative overflow-hidden rounded-xl ring-1 ring-gray-200">
+                            <img src="{{ $f->url() }}" alt="Foto {{ $loop->iteration + 1 }}" loading="lazy" class="aspect-square w-full object-cover">
+                            <div class="divide-y divide-gray-100 bg-white text-[11px] font-semibold">
+                                <label class="flex items-center gap-1.5 px-2 py-1 text-azul-800" title="Usar como foto principal"><input type="radio" name="principal" value="{{ $f->id }}"> Principal</label>
+                                <label class="flex items-center gap-1.5 px-2 py-1 text-red-600"><input type="checkbox" name="quitar_fotos[]" value="{{ $f->id }}"> Quitar</label>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+            <div id="fotosVistas" hidden class="mb-2 grid grid-cols-4 gap-2 sm:grid-cols-6"></div>
+            @if($caben > 0)
+                <label class="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-gray-300 px-4 py-5 text-center hover:border-azul-800 hover:bg-azul-50/40">
+                    <x-icono name="image-plus" class="size-7 text-azul-800" />
+                    <span class="text-sm font-semibold text-azul-900">{{ $p->foto ? 'Agregar más fotos' : 'Subir fotos' }}</span>
+                    <span class="text-xs text-gray-500">Puede elegir varias a la vez · quedan {{ $caben }}</span>
+                    <input type="file" name="fotos[]" multiple accept="image/*" data-reducir-foto data-max="{{ $caben }}" data-vistas="#fotosVistas" data-aviso="#fotoAviso" aria-label="Fotos del producto" class="sr-only">
+                </label>
+            @else
+                <p class="text-xs text-gray-500">Ya tiene el máximo de fotos. Quite alguna para subir otra.</p>
+            @endif
+            <p id="fotoAviso" class="mt-1 text-xs text-gray-500" aria-live="polite">Del tamaño que sea, desde la cámara o la galería: se ajustan solas antes de subir. La primera es la principal.</p>
             <script src="{{ asset('js/foto-reducir.js') }}?v={{ filemtime(public_path('js/foto-reducir.js')) }}" defer></script>
         </fieldset>
         <div class="grid grid-cols-2 gap-2 max-w-sm">
@@ -25,7 +54,8 @@
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="sm:col-span-2"><label class="{{ $lb }}">Nombre *</label><input type="text" name="nombre" required maxlength="150" value="{{ old('nombre', $p->nombre) }}" autofocus class="{{ $in }}" placeholder="Ej: Tijera escolar Maped"></div>
-            <div><label class="{{ $lb }}">Código de barras</label><div class="flex gap-2"><input type="text" id="codigoProd" name="codigo" maxlength="60" value="{{ old('codigo', $p->codigo) }}" class="{{ $in }} font-mono" placeholder="Escanee o escriba · ej. {{ $ej['codigo_barras'] }}" autocomplete="off"><button type="button" class="btn btn-sec shrink-0" data-escanear="#codigoProd" title="Escanear con la cámara" aria-label="Escanear el código con la cámara"><x-icono name="camera" class="size-4"/></button></div></div>
+            <div class="sm:col-span-2"><label class="{{ $lb }}">Descripción <span class="font-normal normal-case text-gray-400">(opcional, sale en el catálogo)</span></label><textarea name="descripcion" rows="2" maxlength="600" class="{{ $in }}" placeholder="Ej: Presentación de 1 kg, grano entero, ideal para el gallo pinto.">{{ old('descripcion', $p->descripcion) }}</textarea></div>
+            <div><label class="{{ $lb }}">SKU <span class="font-normal normal-case text-gray-400">(código de barras o interno)</span></label><div class="flex gap-2"><input type="text" id="codigoProd" name="codigo" maxlength="60" value="{{ old('codigo', $p->codigo) }}" class="{{ $in }} font-mono" placeholder="Escanee o escriba · ej. {{ $ej['codigo_barras'] }}" autocomplete="off"><button type="button" class="btn btn-sec shrink-0" data-escanear="#codigoProd" title="Escanear con la cámara" aria-label="Escanear el código con la cámara"><x-icono name="camera" class="size-4"/></button></div></div>
             @include('pos._escaner')
             <div><label class="{{ $lb }}">Precio de venta *@if($cfg->usaImpuesto()) ({{ $cfg->precios_con_impuesto ? 'con' : 'sin' }} {{ $cfg->impuesto_nombre }})@endif</label><input type="number" name="precio" required min="0" step="any" value="{{ old('precio', $p->exists ? (float) $p->precio : '') }}" class="{{ $in }} text-right font-semibold" placeholder="Ej: {{ $ej['precio'] }}" inputmode="decimal"></div>
             <div><label class="{{ $lb }}">Costo (lo que le cuesta)</label><input type="number" name="costo" min="0" step="any" value="{{ old('costo', $p->exists ? (float) $p->costo : '') }}" class="{{ $in }} text-right" placeholder="Ej: {{ $ej['costo'] }}" inputmode="decimal"></div>
@@ -59,6 +89,7 @@
         <div class="flex flex-wrap gap-4 text-sm">
             <label class="inline-flex items-center gap-2"><input type="checkbox" name="favorito" value="1" @checked(old('favorito', $p->favorito))> <x-icono name="star" class="size-4"/> Favorito (sale primero en la caja)</label>
             <input type="hidden" name="activo" value="0"><label class="inline-flex items-center gap-2"><input type="checkbox" name="activo" value="1" @checked(old('activo', $p->activo ?? true))> Activo</label>
+            <input type="hidden" name="en_catalogo" value="0"><label class="inline-flex items-center gap-2"><input type="checkbox" name="en_catalogo" value="1" @checked(old('en_catalogo', $p->en_catalogo ?? true))> <x-icono name="store" class="size-4"/> Mostrar en el catálogo en línea</label>
         </div>
 
         <div class="flex flex-wrap items-center gap-2 pt-2 border-t">

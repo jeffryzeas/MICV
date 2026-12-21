@@ -11,7 +11,7 @@
         <x-ui.button type="submit" variant="secondary" icon="search">Buscar</x-ui.button>
     </form>
     <div class="table-wrap">
-        <table class="tabla">
+        <table class="tabla" data-tarjetas>
             <thead><tr><th>Nota</th><th>Fecha</th><th>Venta</th><th>Cliente</th><th>Reembolso</th><th>Atendió</th><th class="text-right">Total</th></tr></thead>
             <tbody>
                 @forelse ($devoluciones as $d)

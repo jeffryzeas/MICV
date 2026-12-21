@@ -61,6 +61,6 @@ class PosFichaImagenTest extends TestCase
     public function test_formulario_acepta_fotos_de_cualquier_tamano(): void
     {
         $this->actingAs($this->u)->get(route('pos.productos.crear'))->assertOk()
-            ->assertSee('data-reducir-foto', false)->assertSee('accept="image/*"', false)->assertSee('se ajusta sola');
+            ->assertSee('data-reducir-foto', false)->assertSee('accept="image/*"', false)->assertSee('se ajustan solas')->assertSee('name="fotos[]" multiple', false);
     }
 }

@@ -23,10 +23,11 @@
     <div class="flex flex-wrap gap-2 mb-4"><x-ui.button :href="route('pos.reportes.inventario.pdf')" variant="secondary" icon="file-down" data-sin-cargando>Inventario en PDF</x-ui.button><x-ui.button :href="route('pos.reportes.inventario.pdf',['bajos'=>1])" variant="secondary" icon="triangle-alert" data-sin-cargando>Existencias bajas en PDF</x-ui.button></div>
     <p class="text-sm text-gray-500 mb-3">Del {{ $desde->format('d/m/Y') }} al {{ $hasta->format('d/m/Y') }}</p>
 
-    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
-        @foreach([['Ventas', number_format($tot->n), 'receipt-text', 'text-azul-800 bg-blue-50'], ['Vendido', $cfg->dinero($tot->total), 'trending-up', 'text-emerald-700 bg-emerald-50'], ['Ticket promedio', $cfg->dinero($tot->n ? $tot->total / $tot->n : 0), 'calculator', 'text-violet-700 bg-violet-50'], ['Ganancia bruta', $cfg->dinero($ganancia) . ' · ' . $margen . ' %', 'piggy-bank', 'text-oro-700 bg-amber-50'], [$cfg->impuesto_nombre . ' cobrado', $cfg->dinero($tot->impuesto), 'landmark', 'text-gray-700 bg-gray-100']] as [$t, $n, $ic, $col])
-            <div class="{{ $card }} p-4"><div class="flex items-center justify-between"><span class="text-[11px] uppercase font-bold text-gray-500">{{ $t }}</span><span class="size-8 rounded-lg {{ $col }} flex items-center justify-center"><i data-lucide="{{ $ic }}" class="size-4"></i></span></div>
-                <div class="text-xl font-bold text-azul-950 mt-2 tabular-nums">{{ $n }}</div></div>
+    <div class="grid grid-cols-2 gap-3 {{ ($cfg->usaImpuesto() || (float) $tot->impuesto > 0) ? 'lg:grid-cols-5' : 'lg:grid-cols-4' }}">
+        @foreach([['Ventas', number_format($tot->n), 'receipt-text', 'text-azul-800 bg-blue-50'], ['Vendido', $cfg->dinero($tot->total), 'trending-up', 'text-emerald-700 bg-emerald-50'], ['Ticket promedio', $cfg->dinero($tot->n ? $tot->total / $tot->n : 0), 'calculator', 'text-violet-700 bg-violet-50'], ['Ganancia bruta', $cfg->dinero($ganancia), 'piggy-bank', 'text-oro-700 bg-amber-50', 'Margen de ' . $margen . ' %'], ...(($cfg->usaImpuesto() || (float) $tot->impuesto > 0) ? [[$cfg->impuesto_nombre . ' cobrado', $cfg->dinero($tot->impuesto), 'landmark', 'text-gray-700 bg-gray-100']] : [])] as $kpi)
+            @php [$t, $n, $ic, $col] = $kpi; $sub = $kpi[4] ?? null; @endphp
+            <div class="{{ $card }} min-w-0 p-3 sm:p-4"><div class="flex items-center justify-between gap-2"><span class="text-[11px] uppercase font-bold leading-tight text-gray-500">{{ $t }}</span><span class="size-8 shrink-0 rounded-lg {{ $col }} flex items-center justify-center"><i data-lucide="{{ $ic }}" class="size-4"></i></span></div>
+                <div class="mt-2 break-words text-lg font-bold leading-tight text-azul-950 tabular-nums sm:text-xl">{{ $n }}</div>@if($sub)<div class="mt-0.5 text-xs font-semibold text-emerald-700">{{ $sub }}</div>@endif</div>
         @endforeach
     </div>
     <p class="text-[11px] text-gray-400 mt-2">Ganancia bruta = {{ $cfg->usaImpuesto() ? 'ventas sin '.$cfg->impuesto_nombre : 'lo vendido' }} − costo de lo vendido. Los servicios sin costo cuentan completos. {{ $anuladas ? $anuladas . ' venta(s) anulada(s) no se cuentan.' : '' }}</p>
@@ -71,9 +72,15 @@
     <div class="grid grid-cols-1 xl:grid-cols-3 gap-5 mt-5">
         <section class="{{ $card }} p-4 sm:p-5 xl:col-span-2 overflow-x-auto">
             <h2 class="font-semibold text-azul-950 mb-3">Lo más vendido</h2>
-            <table class="w-full text-sm">
-                <thead><tr class="text-left text-xs uppercase text-gray-500 border-b"><th class="py-2">Producto o servicio</th><th class="py-2 text-right">Cantidad</th><th class="py-2 text-right">Vendido</th><th class="py-2 text-right">Ganancia</th></tr></thead>
-                <tbody>@forelse($top as $t)<tr class="border-b last:border-0"><td class="py-2">{{ $t->descripcion }}</td><td class="py-2 text-right tabular-nums">{{ rtrim(rtrim(number_format((float) $t->cant, 2, '.', ''), '0'), '.') }}</td><td class="py-2 text-right font-semibold tabular-nums">{{ $cfg->dinero($t->total) }}</td><td class="py-2 text-right tabular-nums text-gray-500">{{ $cfg->dinero($t->ganancia) }}</td></tr>@empty<tr><td colspan="4" class="py-6 text-center text-gray-400">Sin ventas en el período.</td></tr>@endforelse</tbody>
+            <ul class="divide-y divide-gray-100 sm:hidden">
+                @forelse($top as $t)
+                    <li class="py-2.5"><p class="text-sm font-semibold text-gray-900">{{ $t->descripcion }}</p>
+                        <p class="mt-0.5 flex flex-wrap gap-x-3 text-xs text-gray-500 tabular-nums"><span>{{ rtrim(rtrim(number_format((float) $t->cant, 2, '.', ''), '0'), '.') }} vendidos</span><span class="font-semibold text-azul-950">{{ $cfg->dinero($t->total) }}</span><span class="text-emerald-700">gana {{ $cfg->dinero($t->ganancia) }}</span></p></li>
+                @empty<li class="py-6 text-center text-sm text-gray-400">Sin ventas en el período.</li>@endforelse
+            </ul>
+            <table class="hidden w-full text-sm sm:table">
+                <thead><tr class="text-left text-xs uppercase text-gray-500 border-b"><th class="py-2">Producto o servicio</th><th class="py-2 pl-3 text-right">Cantidad</th><th class="py-2 pl-3 text-right">Vendido</th><th class="py-2 pl-3 text-right">Ganancia</th></tr></thead>
+                <tbody>@forelse($top as $t)<tr class="border-b last:border-0"><td class="py-2">{{ $t->descripcion }}</td><td class="py-2 pl-3 text-right tabular-nums">{{ rtrim(rtrim(number_format((float) $t->cant, 2, '.', ''), '0'), '.') }}</td><td class="whitespace-nowrap py-2 pl-3 text-right font-semibold tabular-nums">{{ $cfg->dinero($t->total) }}</td><td class="whitespace-nowrap py-2 pl-3 text-right tabular-nums text-gray-500">{{ $cfg->dinero($t->ganancia) }}</td></tr>@empty<tr><td colspan="4" class="py-6 text-center text-gray-400">Sin ventas en el período.</td></tr>@endforelse</tbody>
             </table>
         </section>
         <section class="{{ $card }} p-4 sm:p-5">

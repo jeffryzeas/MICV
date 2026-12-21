@@ -33,7 +33,7 @@
                 <div class="flex gap-2">
                     <div class="relative flex-1">
                         <x-icono name="scan-barcode" class="absolute left-3 top-1/2 size-5 -translate-y-1/2 text-gray-400" />
-                        <input id="buscar" type="search" autocomplete="off" placeholder="Nombre, código o escanee · 3*código = 3 unidades (F2)" class="campo pl-10 pr-3">
+                        <input id="buscar" type="search" autocomplete="off" placeholder="Nombre, SKU o escanee · 3*SKU = 3 unidades (F2)" class="campo pl-10 pr-3">
                     </div>
                     <button type="button" id="btnCamara" class="btn btn-sec shrink-0" title="Escanear con la cámara" aria-label="Escanear código de barras con la cámara"><x-icono name="camera" /><span class="hidden sm:inline">Escanear</span></button>
                     <button type="button" id="btnLibre" class="btn btn-sec shrink-0" title="Cobrar algo que no está en la lista (F8)"><x-icono name="plus" /><span class="hidden sm:inline">Otro</span></button>
@@ -291,7 +291,7 @@
         // ── Lector de códigos: pistola (en cualquier parte de la caja) y cámara.
         async function porCodigo(codigo, n = 1) {
             const p = await productoPorCodigo(codigo);
-            if (!p) { aviso('No hay ningún producto con el código ' + codigo); return false; }
+            if (!p) { aviso("No hay ningún producto con el SKU " + codigo); return false; }
             if (agregar(p, null, n)) { actualizarCantidades(); aviso(p.n, 'success'); }
             return true;
         }
@@ -693,7 +693,7 @@
             ['F1', 'Ver esta ayuda'], ['F2', 'Buscar o escanear'], ['F4', 'Elegir cliente'], ['F6', 'Descuento a toda la venta'],
             ['F7', 'Poner la venta en espera'], ['F8', 'Artículo que no está en la lista'], ['F9', 'Cobrar'], ['F10', 'Reimprimir la última venta'],
             ['+ / −', 'Sumar o restar una unidad a la línea marcada'], ['Supr', 'Quitar la línea marcada'],
-            ['3*código', 'Agregar 3 unidades de una vez'], ['Enter', 'Confirmar el cobro'], ['Esc', 'Cerrar el cobro o empezar otra venta'],
+            ["3*SKU", "Agregar 3 unidades de una vez"], ['Enter', 'Confirmar el cobro'], ['Esc', 'Cerrar el cobro o empezar otra venta'],
         ];
         function mostrarAtajos() {
             Swal.fire({ title: 'Atajos de teclado', confirmButtonText: 'Entendido', confirmButtonColor: '#0B3C74',

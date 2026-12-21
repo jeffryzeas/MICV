@@ -44,7 +44,7 @@ class InventarioController extends PosBase
             'nombre' => 'Inventario',
             'nota' => 'Valor al costo = existencias × costo. Valor a la venta = existencias × precio. Ganancia = lo que dejaría venderlo todo'.($cfg->preciosIncluyen() ? ' (sin el impuesto incluido en el precio)' : '').'.',
             'columnas' => [
-                ['nombre' => 'Código', 'ancho' => 16], ['nombre' => 'Producto', 'ancho' => 36], ['nombre' => 'Categoría', 'ancho' => 18],
+                ['nombre' => 'SKU', 'ancho' => 16], ['nombre' => 'Producto', 'ancho' => 36], ['nombre' => 'Categoría', 'ancho' => 18],
                 ['nombre' => 'Existencias', 'tipo' => 'decimal', 'total' => true], ['nombre' => 'Unidad', 'ancho' => 9],
                 ['nombre' => 'Costo unitario', 'tipo' => 'decimal', 'ancho' => 15], ['nombre' => 'Precio de venta', 'tipo' => 'decimal', 'ancho' => 15],
                 ['nombre' => 'Valor al costo', 'tipo' => 'decimal', 'total' => true, 'ancho' => 17], ['nombre' => 'Valor a la venta', 'tipo' => 'decimal', 'total' => true, 'ancho' => 17],

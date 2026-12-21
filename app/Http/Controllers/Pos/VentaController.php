@@ -19,9 +19,51 @@ class VentaController extends PosBase
             $encontrada=PosVenta::where('cyber_id',$c['cyberPos']->id)->where('id',ltrim($m[1],'0')?:'0')->first();
             if($encontrada)return redirect()->route('pos.ventas.show',$encontrada);
         }
+        [$q, $desde, $hasta] = $this->consulta($request, $c['cyberPos']->id);
+        $totales = (clone $q)->where('estado', 'pagada')->selectRaw('COUNT(*) n, COALESCE(SUM(total),0) total, COALESCE(SUM(impuesto),0) impuesto')->first();
+        return view('pos.ventas', $c + [
+            'ventas' => $q->with('usuario', 'cliente', 'pagos')->latest('id')->paginate(30)->withQueryString(),
+            'totales' => $totales, 'desde' => $desde, 'hasta' => $hasta,
+        ]);
+    }
+
+    /** Lista de ventas con los mismos filtros, en Excel o PDF. */
+    public function exportar(Request $request)
+    {
+        $c = $this->comunes($request);
+        $formato = $request->validate(['formato' => 'required|in:excel,pdf', 'q' => 'nullable|string|max:100', 'desde' => 'nullable|date_format:Y-m-d', 'hasta' => 'nullable|date_format:Y-m-d'])['formato'];
+        [$q, $desde, $hasta] = $this->consulta($request, $c['cyberPos']->id);
+        $cfg = $c['cfg'];
+        $ventas = $q->with('usuario', 'cliente', 'pagos')->oldest('id')->limit(5000)->get();
+        $periodo = 'Del '.$desde->format('d/m/Y').' al '.$hasta->format('d/m/Y');
+        $nombre = 'Ventas-'.$desde->format('Ymd').'-'.$hasta->format('Ymd');
+        $pagadas = $ventas->where('estado', 'pagada');
+        if ($formato === 'pdf') {
+            return \App\Services\Exportar\Exportar::pdf($c['cyberPos'], 'pos.ventas-pdf', compact('ventas', 'cfg', 'periodo', 'pagadas'), $nombre, 'Ventas · '.$periodo);
+        }
+        $imp = $cfg->usaImpuesto() || (float) $pagadas->sum('impuesto') > 0;
+        $cols = [['nombre' => 'Número', 'ancho' => 14], ['nombre' => 'Fecha', 'ancho' => 18], ['nombre' => 'Cliente', 'ancho' => 30], ['nombre' => 'Atendió', 'ancho' => 18],
+            ['nombre' => 'Pago', 'ancho' => 18], ['nombre' => 'Estado', 'ancho' => 11]];
+        if ($imp) $cols[] = ['nombre' => $cfg->impuesto_nombre, 'tipo' => 'decimal', 'total' => true, 'ancho' => 14];
+        $cols[] = ['nombre' => 'Total', 'tipo' => 'decimal', 'total' => true, 'ancho' => 16];
+
+        return \App\Services\Exportar\Exportar::excel($c['cyberPos'], 'Ventas', $periodo, [[
+            'nombre' => 'Ventas', 'nota' => 'Los totales suman solo las ventas pagadas; las anuladas se listan en cero.',
+            'columnas' => $cols,
+            'filas' => $ventas->map(fn ($v) => array_values(array_filter([
+                $v->numero, $v->created_at->format('d/m/Y H:i'), $v->nombreCliente(), $v->usuario?->name,
+                $v->pagos->map(fn ($p) => $cfg->nombreMetodo($p->metodo))->unique()->implode(' + '), $v->estado === 'anulada' ? 'Anulada' : 'Pagada',
+                $imp ? ($v->estado === 'pagada' ? (float) $v->impuesto : 0) : '__x', $v->estado === 'pagada' ? (float) $v->total : 0,
+            ], fn ($x) => $x !== '__x')))->all(),
+            'totales' => true,
+        ]], $nombre);
+    }
+
+    private function consulta(Request $request, int $cyberId): array
+    {
         $desde = $request->date('desde') ?? today();
         $hasta = $request->date('hasta') ?? today();
-        $q = PosVenta::where('cyber_id', $c['cyberPos']->id)
+        $q = PosVenta::where('cyber_id', $cyberId)
             ->whereBetween('created_at', [$desde->copy()->startOfDay(), $hasta->copy()->endOfDay()])
             ->when($request->filled('estado'), fn ($q) => $q->where('estado', $request->input('estado')))
             ->when($request->filled('metodo'), fn ($q) => $q->whereHas('pagos', fn ($p) => $p->where('metodo', $request->input('metodo'))))
@@ -30,11 +72,8 @@ class VentaController extends PosBase
                 $q->where(fn ($w) => $w->where('numero', 'like', "%$t%")->orWhere('cliente_nombre', 'like', "%$t%")
                     ->orWhereHas('cliente', fn ($cl) => $cl->where('primer_nombre', 'like', "%$t%")->orWhere('primer_apellido', 'like', "%$t%")));
             });
-        $totales = (clone $q)->where('estado', 'pagada')->selectRaw('COUNT(*) n, COALESCE(SUM(total),0) total, COALESCE(SUM(impuesto),0) impuesto')->first();
-        return view('pos.ventas', $c + [
-            'ventas' => $q->with('usuario', 'cliente', 'pagos')->latest('id')->paginate(30)->withQueryString(),
-            'totales' => $totales, 'desde' => $desde, 'hasta' => $hasta,
-        ]);
+
+        return [$q, $desde, $hasta];
     }
 
     public function show(Request $request, PosVenta $venta)

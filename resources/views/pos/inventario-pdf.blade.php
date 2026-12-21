@@ -18,7 +18,7 @@
     <thead><tr><th>Producto</th><th class="r">Exist.</th><th class="r">Costo</th><th class="r">Precio</th><th class="r">Valor costo</th><th class="r">Valor venta</th><th class="r">Ganancia</th><th class="r">Margen</th></tr></thead>
     <tbody>
     @forelse($filas as $x)
-      <tr><td><b>{{ $x->producto->nombre }}</b>@if($x->producto->codigo)<br><span class="sub">{{ $x->producto->codigo }}</span>@endif</td>
+      <tr><td><b>{{ $x->producto->nombre }}</b>@if($x->producto->codigo)<br><span class="sub">SKU {{ $x->producto->codigo }}</span>@endif</td>
         <td class="r n">{{ $cant($x->stock) }}</td><td class="r n">{{ $x->sin_costo ? '—' : $cfg->dinero($x->costo) }}</td><td class="r n">{{ $cfg->dinero($x->precio) }}</td>
         <td class="r n">{{ $cfg->dinero($x->valor_costo) }}</td><td class="r n">{{ $cfg->dinero($x->valor_venta) }}</td>
         <td class="r big">{{ $cfg->dinero($x->ganancia) }}</td><td class="r sub">{{ $x->margen !== null ? $cant($x->margen).' %' : '—' }}</td></tr>

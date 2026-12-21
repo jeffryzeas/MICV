@@ -46,7 +46,7 @@
 
     <form method="GET" class="toolbar">
         <label class="min-w-[200px] flex-1">Buscar
-            <x-pos.buscar :value="$f['q'] ?? ''" :placeholder="'Nombre o código · ej. '.$ej['codigo_barras']" /></label>
+            <x-pos.buscar :value="$f['q'] ?? ''" :placeholder="'Nombre o SKU · ej. '.$ej['codigo_barras']" /></label>
         <label>Categoría
             <select name="categoria" class="campo" onchange="this.form.submit()"><option value="">Todas</option>@foreach($categorias as $c)<option value="{{ $c->id }}" @selected(($f['categoria'] ?? '') == $c->id)>{{ $c->nombre }}</option>@endforeach</select></label>
         <label>Mostrar
@@ -80,7 +80,7 @@
             @forelse($filas as $x)
                 <tr>
                     <td><a href="{{ route('pos.productos.ficha', $x->producto) }}" class="font-semibold text-azul-950 hover:underline">{{ $x->producto->nombre }}</a>
-                        <span class="block text-xs text-gray-500">{{ $x->producto->categoria?->nombre ?? 'Sin categoría' }}@if($x->producto->codigo) · <span class="font-mono">{{ $x->producto->codigo }}</span>@endif</span></td>
+                        <span class="block text-xs text-gray-500">{{ $x->producto->categoria?->nombre ?? 'Sin categoría' }}@if($x->producto->codigo) · <span class="font-mono">SKU {{ $x->producto->codigo }}</span>@endif</span></td>
                     <td @class(['text-right tabular-nums font-semibold', 'text-red-600' => $x->bajo])>{{ $cant($x->stock) }} <span class="text-xs font-normal text-gray-400">{{ $x->producto->unidad }}</span></td>
                     <td @class(['text-right tabular-nums', 'text-amber-600' => $x->sin_costo])>{{ $x->sin_costo ? 'Sin costo' : $cfg->dinero($x->costo) }}</td>
                     <td class="text-right tabular-nums">{{ $cfg->dinero($x->precio) }}</td>

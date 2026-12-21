@@ -2,7 +2,7 @@
 
 namespace App\Services\Pos;
 
-use App\Models\Pos\{PosProducto,PosVentaItem};
+use App\Models\Pos\{PosProducto,PosProductoFoto,PosVentaItem};
 use App\Services\FotoProducto;
 use App\Support\Archivos;
 use Illuminate\Http\Request;
@@ -20,6 +20,7 @@ class CatalogoProductos
         try {
             return DB::transaction(function () use ($request,$tenant,$data,$initial,$photo) {
                 $product = PosProducto::create($data+['cyber_id'=>$tenant,'stock'=>0,'foto'=>$photo]);
+                self::galeria($request,$product);
                 if ($product->controla_stock && $initial != 0) {
                     Inventario::mover($product,$initial,'inicial','Al crear el producto',$request->user()->id,(float)$product->costo);
                 }
@@ -39,7 +40,10 @@ class CatalogoProductos
         $photo = $request->hasFile('foto') ? FotoProducto::guardar($request->file('foto')) : null;
         if ($photo || $request->boolean('quitar_foto')) $data['foto'] = $photo;
         try {
-            $product->update($data);
+            DB::transaction(function () use ($request,$product,$data) {
+                $product->update($data);
+                self::galeria($request,$product);
+            });
         } catch (\Throwable $error) {
             Archivos::borrar($photo);
             throw $error;
@@ -55,10 +59,50 @@ class CatalogoProductos
             $product->update(['activo'=>false]);
             return false;
         }
-        $photo = $product->foto;
+        $photos = array_merge([$product->foto], $product->fotos()->pluck('ruta')->all());
         $product->delete();
-        DB::afterCommit(fn()=>Archivos::borrar($photo));
+        DB::afterCommit(fn()=>array_map(fn($r)=>Archivos::borrar($r),$photos));
         return true;
+    }
+
+    /** Máximo de fotos por producto (principal + galería). */
+    public const MAX_FOTOS = 8;
+
+    /**
+     * Galería: quita las marcadas, pone otra como principal y agrega las nuevas (máx. 8 en total).
+     */
+    private static function galeria(Request $request, PosProducto $product): void
+    {
+        $quitar = array_map('intval', (array) $request->input('quitar_fotos', []));
+        $borrar = [];
+        if ($quitar) {
+            $q = PosProductoFoto::where('producto_id', $product->id)->whereIn('id', $quitar);
+            $borrar = $q->pluck('ruta')->all();
+            $q->delete();
+        }
+        // «Usar como principal»: intercambia la foto de la galería con la principal.
+        if ($id = (int) $request->input('principal')) {
+            $f = PosProductoFoto::where('producto_id', $product->id)->find($id);
+            if ($f) {
+                $antes = $product->foto;
+                $product->update(['foto' => $f->ruta]);
+                $antes ? $f->update(['ruta' => $antes]) : $f->delete();
+            }
+        }
+        $nuevas = array_filter((array) $request->file('fotos', []));
+        $lugar = self::MAX_FOTOS - ($product->foto ? 1 : 0) - PosProductoFoto::where('producto_id', $product->id)->count();
+        $orden = (int) PosProductoFoto::where('producto_id', $product->id)->max('orden');
+        foreach (array_slice($nuevas, 0, max(0, $lugar)) as $archivo) {
+            $ruta = FotoProducto::guardar($archivo);
+            if (!$product->foto) { $product->update(['foto' => $ruta]); continue; } // sin principal: la primera nueva lo es
+            PosProductoFoto::create(['producto_id' => $product->id, 'ruta' => $ruta, 'orden' => ++$orden]);
+        }
+        // Si quitaron la principal, la primera de la galería pasa a serlo.
+        if (!$product->foto && ($f = PosProductoFoto::where('producto_id', $product->id)->orderBy('orden')->first())) {
+            $product->update(['foto' => $f->ruta]);
+            $f->delete();
+        }
+        if ($borrar) DB::afterCommit(fn () => array_map(fn ($r) => Archivos::borrar($r), $borrar));
     }
 
     private static function validar(Request $request, int $cyberId, ?int $id = null): array
@@ -66,6 +110,11 @@ class CatalogoProductos
         $d = $request->validate([
             'foto'=>['nullable','image','mimes:jpg,jpeg,png,webp','max:51200'],
             'quitar_foto'=>['nullable','boolean'],
+            'fotos'=>['nullable','array','max:'.self::MAX_FOTOS],
+            'fotos.*'=>['image','mimes:jpg,jpeg,png,webp','max:51200'],
+            'quitar_fotos'=>['nullable','array'], 'quitar_fotos.*'=>['integer'],
+            'principal'=>['nullable','integer'],
+            'descripcion'=>['nullable','string','max:600'],
             'tipo' => ['required', 'in:producto,servicio'],
             'nombre' => ['required', 'string', 'max:150'],
             'codigo' => ['nullable', 'string', 'max:60', Rule::unique('pos_productos', 'codigo')->where('cyber_id', $cyberId)->ignore($id)],
@@ -82,8 +131,12 @@ class CatalogoProductos
             'foto.uploaded' => 'La foto no se pudo subir. Vuelva a elegirla: el sistema la ajusta sola antes de enviarla.',
             'foto.image' => 'Ese archivo no es una foto. Use una imagen de la cámara o la galería.',
             'foto.mimes' => 'Use una foto JPG, PNG o WebP.',
-        ], ['codigo' => 'código', 'precio' => 'precio de venta', 'impuesto_tasa' => 'tasa de impuesto']);
-        unset($d['foto'],$d['quitar_foto']);
+            'fotos.max' => 'Máximo '.self::MAX_FOTOS.' fotos por producto.',
+            'fotos.*.image' => 'Uno de los archivos no es una foto.',
+            'fotos.*.uploaded' => 'Una foto no se pudo subir. Vuelva a elegirla.',
+        ], ['codigo' => 'SKU', 'precio' => 'precio de venta', 'impuesto_tasa' => 'tasa de impuesto']);
+        unset($d['foto'],$d['quitar_foto'],$d['fotos'],$d['quitar_fotos'],$d['principal']);
+        $d['en_catalogo'] = $request->boolean('en_catalogo', true);
         if (!empty($d['impuesto'])) {
             $d['exento'] = $d['impuesto'] === 'exento';
             $d['impuesto_tasa'] = $d['impuesto'] === 'propio' ? $d['impuesto_tasa'] : null;
