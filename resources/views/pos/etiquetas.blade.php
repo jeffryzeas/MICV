@@ -6,7 +6,7 @@
     <x-ui.panel title="Preparar etiquetas" icon="scan-barcode">
         <form method="GET" class="grid gap-4 sm:grid-cols-4 items-end print:hidden">
             <input type="hidden" name="cyber" value="{{ $cyberPos->id }}">
-            <x-ui.field label="Buscar producto o código" for="q"><input class="campo" id="q" name="q" value="{{ request('q') }}" maxlength="100" placeholder="Nombre o código exacto"></x-ui.field>
+            <x-ui.field label="Buscar producto o código" for="q"><x-pos.buscar id="q" :value="request('q')" placeholder="Nombre o código exacto" /></x-ui.field>
             <x-ui.field label="Copias por artículo" for="copias"><input class="campo" type="number" id="copias" name="copias" min="1" max="20" value="{{ $copias }}"></x-ui.field>
             <x-ui.field label="Precio en la etiqueta" for="precio"><select class="campo" id="precio" name="precio"><option value="1" @selected($conPrecio)>Mostrar precio</option><option value="0" @selected(!$conPrecio)>Solo nombre y código</option></select></x-ui.field>
             <x-ui.button type="submit" icon="search">Preparar</x-ui.button>

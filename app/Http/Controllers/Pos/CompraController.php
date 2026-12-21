@@ -37,8 +37,11 @@ class CompraController extends PosBase
         return view('pos.compra-form', $c + [
             'reponer' => $reponer,
             'proveedores' => PosProveedor::where('cyber_id', $id)->where('activo', true)->orderBy('nombre')->get(),
-            'productos' => PosProducto::where('cyber_id', $id)->where('activo', true)->where('tipo', 'producto')->orderBy('nombre')
+            // Ya no se cargan todos: se buscan en el servidor. Aquí solo el que se manda a reponer.
+            'productos' => PosProducto::where('cyber_id', $id)->where('activo', true)->where('tipo', 'producto')
+                ->when($reponer, fn ($q) => $q->whereKey($reponer['id']), fn ($q) => $q->whereRaw('1 = 0'))
                 ->get(['id', 'nombre', 'codigo', 'costo', 'stock', 'unidad', 'proveedor_id']),
+            'hayProductos' => PosProducto::where('cyber_id', $id)->where('activo', true)->where('tipo', 'producto')->exists(),
         ]);
     }
 

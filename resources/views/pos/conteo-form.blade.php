@@ -2,7 +2,7 @@
     @include('pos._barra')
     <x-module-menu :items="[['url'=>route('pos.conteos.index'),'label'=>'Volver al historial','icon'=>'arrow-left']]"/>
     <x-ui.panel title="Seleccione los artículos que va a contar" icon="search">
-        <form method="GET" class="flex flex-wrap gap-3"><input type="hidden" name="cyber" value="{{ $cyberPos->id }}"><input class="campo max-w-sm" type="search" aria-label="Buscar productos" id="q" name="q" value="{{ request('q') }}" maxlength="100" placeholder="Nombre o código"><x-ui.button type="submit" icon="search" variant="secondary">Buscar</x-ui.button></form>
+        <form method="GET" class="flex flex-wrap gap-3"><input type="hidden" name="cyber" value="{{ $cyberPos->id }}"><x-pos.buscar class="w-full max-w-md" :value="request('q')" placeholder="Nombre o código · escanee con la pistola o la cámara" /><x-ui.button type="submit" icon="search" variant="secondary">Buscar</x-ui.button></form>
     </x-ui.panel>
     <form method="POST" action="{{ route('pos.conteos.guardar',['cyber'=>$cyberPos->id]) }}" class="mt-5">
     @csrf<input type="hidden" name="token" value="{{ $token }}">

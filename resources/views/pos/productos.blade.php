@@ -17,7 +17,7 @@
         <a href="{{ route('pos.productos.crear', ['tipo' => 'servicio']) }}" class="btn btn-sec"><x-icono name="plus" class="size-4" /> Servicio</a>
         <a href="{{ route('pos.compras.crear') }}" class="btn btn-sec"><x-icono name="truck" class="size-4" /> Registrar compra</a>
         <form class="ml-auto flex flex-wrap gap-2">
-            <input type="search" name="q" value="{{ request('q') }}" placeholder="Nombre o código" class="{{ $in }}">
+            <x-pos.buscar :value="request('q')" placeholder="Nombre o código · pistola o cámara" />
             <select name="categoria" aria-label="Categoría" class="{{ $in }}" onchange="this.form.submit()"><option value="">Todas las categorías</option>@foreach($categorias as $c)<option value="{{ $c->id }}" @selected(request('categoria') == $c->id)>{{ $c->nombre }}</option>@endforeach</select>
             <select name="ver" aria-label="Mostrar" class="{{ $in }}" onchange="this.form.submit()"><option value="">Activos</option><option value="bajo" @selected(request('ver') === 'bajo')>Por agotarse</option><option value="inactivos" @selected(request('ver') === 'inactivos')>Desactivados</option></select>
         </form>

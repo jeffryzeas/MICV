@@ -19,7 +19,7 @@
                 <button type="button" id="btnTasa" class="btn btn-sec !border-emerald-200 !text-emerald-700" title="Tipo de cambio del dólar (compra)"><x-icono name="dollar-sign" /><span id="lblTasa">{{ $cfg->tasaDolar() ? 'US$1 = '.$cfg->tasaTxt() : 'Poner tasa US$' }}</span></button>
             @endif
             <button type="button" id="btnAtajos" class="btn btn-sec hidden lg:inline-flex" title="Atajos de teclado (F1)"><x-icono name="keyboard" /><span class="hidden xl:inline">Atajos</span></button>
-            <button type="button" id="btnTerminal" class="btn btn-sec hidden lg:inline-flex" title="Ocultar el menú para usar toda la pantalla"><x-icono name="monitor" /><span id="lblTerminal">Modo terminal</span></button>
+            <button type="button" id="btnTerminal" class="btn btn-sec" title="Ocultar el menú para usar toda la pantalla (también en celular)"><x-icono name="monitor" /><span id="lblTerminal">Modo terminal</span></button>
             <button type="button" id="pos-fullscreen" class="btn btn-sec hidden lg:inline-flex"><x-icono name="maximize" /><span class="hidden xl:inline">Pantalla completa</span></button>
             <x-ui.button :href="route('pos.caja')" variant="secondary" icon="wallet">Caja</x-ui.button>
         </div>
@@ -32,7 +32,7 @@
                 <div class="flex gap-2">
                     <div class="relative flex-1">
                         <x-icono name="scan-barcode" class="absolute left-3 top-1/2 size-5 -translate-y-1/2 text-gray-400" />
-                        <input id="buscar" type="search" autocomplete="off" placeholder="Buscar o escanear código · 3*código para 3 unidades  (F2)" class="campo pl-10 pr-3">
+                        <input id="buscar" type="search" autocomplete="off" placeholder="Nombre, código o escanee · 3*código = 3 unidades (F2)" class="campo pl-10 pr-3">
                     </div>
                     <button type="button" id="btnCamara" class="btn btn-sec shrink-0" title="Escanear con la cámara" aria-label="Escanear código de barras con la cámara"><x-icono name="camera" /><span class="hidden sm:inline">Escanear</span></button>
                     <button type="button" id="btnLibre" class="btn btn-sec shrink-0" title="Cobrar algo que no está en la lista (F8)"><x-icono name="plus" /><span class="hidden sm:inline">Otro</span></button>
@@ -45,6 +45,7 @@
                     @endforeach
                 </div>
             </div>
+            <p id="gridEstado" class="px-3 pt-2 text-xs text-gray-500" aria-live="polite"></p>
             <div id="grid" class="grid max-h-[60vh] flex-1 grid-cols-[repeat(auto-fill,minmax(125px,1fr))] content-start gap-2 overflow-y-auto p-3 lg:max-h-none"></div>
         </section>
 
@@ -148,7 +149,15 @@
     (function () {
         const CFG = @json($cfg->paraJs());
         const PUEDE_PRECIO = @json(auth()->user()->tienePermiso('pos.precios')), PUEDE_DESCUENTO = @json(auth()->user()->tienePermiso('pos.descuentos'));
-        let PRODUCTOS = @json($productos);
+        let PRODUCTOS = @json($productos);           // memoria de productos ya vistos (rápidos + búsquedas)
+        const RAPIDOS = PRODUCTOS.map(p => p.id);     // favoritos y lo más vendido: lo que se ve sin buscar
+        const EJ = @json(\App\Support\Ejemplos::de($cfg->pais)), TOTAL_PRODUCTOS = @json($totalProductos), URL_BUSCAR = @json(route('pos.vender.buscar'));
+        const guardarEnMemoria = lista => { lista.forEach(n => { const i = PRODUCTOS.findIndex(p => p.id === n.id); if (i >= 0) PRODUCTOS[i] = n; else PRODUCTOS.push(n); }); return lista; };
+        async function buscarServidor(params) {
+            const r = await fetch(URL_BUSCAR + '?' + new URLSearchParams(params), { headers: { Accept: 'application/json' } });
+            if (!r.ok) throw new Error('busqueda');
+            return guardarEnMemoria((await r.json()).productos || []);
+        }
         const COLORES = @json($categorias->pluck('color', 'id'));
         const URL_VENTA = @json(route('pos.ventas.guardar')), URL_CLIENTES = @json(route('cartas.buscar'));
         const URL_PENDIENTES = @json(route('pos.pendientes.guardar'));
@@ -215,9 +224,24 @@
             if (p.min !== null && p.s <= p.min) return `<span class="pos-insignia bg-amber-50 text-amber-800">Quedan ${nfCant(p.s)}</span>`;
             return `<span class="pos-insignia bg-gray-100 text-gray-500">${nfCant(p.s)} ${esc(p.u)}</span>`;
         }
+        // Sin buscar: solo los rápidos. Al escribir o elegir categoría se pregunta al servidor (hasta 60).
+        let ultimaLista = null, temporizador = null, turno = 0;
         function pintarProductos() {
-            const q = $('buscar').value.trim().toLowerCase().replace(/^\d+(?:[.,]\d+)?\s*[*x]\s*/, '');
-            const lista = PRODUCTOS.filter(p => (!catActual || (catActual === 'fav' ? p.f : String(p.cat) === catActual)) && (!q || p.n.toLowerCase().includes(q) || (p.c || '').toLowerCase() === q)).slice(0, 120);
+            const q = $('buscar').value.trim().replace(/^\d+(?:[.,]\d+)?\s*[*x]\s*/, '');
+            if (!q && !catActual) { dibujar(RAPIDOS.map(id => PRODUCTOS.find(p => p.id === id)).filter(Boolean), ''); return; }
+            clearTimeout(temporizador);
+            $('gridEstado').textContent = 'Buscando…';
+            temporizador = setTimeout(async () => {
+                const mio = ++turno;
+                try { const lista = await buscarServidor({ q, cat: catActual }); if (mio === turno) dibujar(lista, q); }
+                catch (e) { if (mio === turno) $('gridEstado').textContent = 'No se pudo buscar. Revise la conexión.'; }
+            }, q ? 220 : 0);
+        }
+        function dibujar(lista, q) {
+            ultimaLista = lista;
+            $('gridEstado').textContent = q || catActual
+                ? (lista.length >= 60 ? 'Mostrando 60. Escriba más para afinar.' : lista.length + ' resultado(s).')
+                : (TOTAL_PRODUCTOS > lista.length ? 'Favoritos y lo más vendido. Escriba o escanee para buscar entre ' + TOTAL_PRODUCTOS + ' productos.' : '');
             $('grid').innerHTML = lista.length ? lista.map(p => {
                 const cant = enCarrito(p.id);
                 return `<button type="button" data-id="${p.id}" class="jz-prod pos-prod ${p.s !== null && p.s <= 0 ? 'opacity-50' : ''}" style="--cat:${esc(COLORES[p.cat] || 'transparent')}">
@@ -227,7 +251,7 @@
                     <span class="mt-2 flex items-end justify-between gap-1"><span class="text-base font-bold tabular-nums text-azul-800">${din(p.p)}</span>${insigniaStock(p)}</span>
                 </button>`;
             }).join('')
-                : `<div class="col-span-full py-10 text-center text-gray-400">${PRODUCTOS.length ? 'Nada coincide con la búsqueda.' : 'Todavía no hay productos. <a class="font-semibold text-azul-800 underline" href="{{ route('pos.productos') }}">Agregar productos</a>'}</div>`;
+                : `<div class="col-span-full py-10 text-center text-gray-400">${TOTAL_PRODUCTOS ? 'Nada coincide con «' + esc(q) + '».' : 'Todavía no hay productos. <a class="font-semibold text-azul-800 underline" href="{{ route('pos.productos') }}">Agregar productos</a>'}</div>`;
         }
         // Actualiza solo los contadores de las tarjetas, sin volver a dibujar la cuadrícula.
         function actualizarCantidades() {
@@ -243,24 +267,28 @@
             pintarProductos();
         });
         $('buscar').addEventListener('input', pintarProductos);
-        $('buscar').addEventListener('keydown', e => {
+        $('buscar').addEventListener('keydown', async e => {
             if (e.key !== 'Enter') return; e.preventDefault();
-            let q = $('buscar').value.trim().toLowerCase(); if (!q) return;
+            let q = $('buscar').value.trim(); if (!q) return;
             // Multiplicador: "3*código" o "3x código" agrega 3 unidades.
-            let n = 1; const m = q.match(/^(\d+(?:[.,]\d+)?)\s*[*x]\s*(.+)$/);
+            let n = 1; const m = q.match(/^(\d+(?:[.,]\d+)?)\s*[*x]\s*(.+)$/i);
             if (m) { n = +m[1].replace(',', '.'); q = m[2].trim(); }
             if (!(n > 0)) return;
-            const exacto = PRODUCTOS.find(p => (p.c || '').toLowerCase() === q);
-            const vis = PRODUCTOS.filter(p => p.n.toLowerCase().includes(q));
-            const p = exacto || (vis.length === 1 ? vis[0] : null);
+            // 1) código exacto (lector, cámara o escrito); 2) si la búsqueda dejó uno solo, ese.
+            const p = await productoPorCodigo(q) || (ultimaLista && ultimaLista.length === 1 ? ultimaLista[0] : null);
             if (p) { if (agregar(p, null, n)) { $('buscar').value = ''; pintarProductos(); } }
-            else if (!vis.length) aviso('No hay ningún producto con ese código');
+            else if (!ultimaLista || !ultimaLista.length) aviso('No hay ningún producto con «' + q + '»');
         });
+        async function productoPorCodigo(codigo) {
+            const q = String(codigo).trim().toLowerCase();
+            const enMemoria = PRODUCTOS.find(x => (x.c || '').toLowerCase() === q);
+            if (enMemoria) return enMemoria;
+            try { return (await buscarServidor({ codigo: String(codigo).trim() }))[0] || null; } catch (e) { return null; }
+        }
 
         // ── Lector de códigos: pistola (en cualquier parte de la caja) y cámara.
-        function porCodigo(codigo, n = 1) {
-            const q = String(codigo).trim().toLowerCase();
-            const p = PRODUCTOS.find(x => (x.c || '').toLowerCase() === q);
+        async function porCodigo(codigo, n = 1) {
+            const p = await productoPorCodigo(codigo);
             if (!p) { aviso('No hay ningún producto con el código ' + codigo); return false; }
             if (agregar(p, null, n)) { actualizarCantidades(); aviso(p.n, 'success'); }
             return true;
@@ -282,10 +310,13 @@
         }
         async function articuloLibre() {
             if (!PUEDE_PRECIO) return;
-            const r = await Swal.fire({ title: 'Otro artículo o servicio', html:
-                '<input id="lDesc" class="swal2-input" placeholder="Descripción (ej: Impresión 3 hojas)" maxlength="150">' +
-                '<input id="lPrecio" type="number" min="0" step="any" class="swal2-input" placeholder="Precio unitario">' +
-                '<input id="lCant" type="number" min="1" step="any" value="1" class="swal2-input" placeholder="Cantidad">',
+            // Campos a lo ancho (se ve bien en celular) y con ejemplos del país del negocio.
+            const r = await Swal.fire({ title: 'Otro artículo o servicio', width: 'min(32rem, 94vw)', customClass: { title: '!text-xl !pt-5', htmlContainer: '!mx-3 !mt-3' }, html:
+                '<div class="grid gap-3 text-left">' +
+                '<label class="label-campo">¿Qué es?<input id="lDesc" class="campo mt-1.5 w-full" placeholder="Ej: ' + esc(EJ.servicio) + '" maxlength="150" autocomplete="off"></label>' +
+                '<div class="grid grid-cols-2 gap-3"><label class="label-campo">Precio unitario<input id="lPrecio" type="number" min="0" step="any" inputmode="decimal" class="campo mt-1.5 w-full" placeholder="Ej: ' + esc(EJ.precio) + '"></label>' +
+                '<label class="label-campo">Cantidad<input id="lCant" type="number" min="1" step="any" inputmode="decimal" value="1" class="campo mt-1.5 w-full"></label></div>' +
+                '<p class="text-xs text-gray-500">Para cobrar algo que no está en la lista de productos (no descuenta inventario).</p></div>',
                 showCancelButton: true, confirmButtonText: 'Agregar', cancelButtonText: 'Cancelar', confirmButtonColor: '#0B3C74', focusConfirm: false,
                 didOpen: () => document.getElementById('lDesc').focus(),
                 preConfirm: () => { const d = document.getElementById('lDesc').value.trim(), p = +document.getElementById('lPrecio').value, c = +document.getElementById('lCant').value || 1;
@@ -646,7 +677,7 @@
         // ── Modo terminal
         function pintarTerminal() {
             const on = document.documentElement.classList.contains('pos-terminal');
-            $('lblTerminal').textContent = on ? 'Salir de modo terminal' : 'Modo terminal';
+            $('lblTerminal').textContent = on ? 'Salir de terminal' : 'Modo terminal';
         }
         $('btnTerminal').addEventListener('click', () => {
             const on = document.documentElement.classList.toggle('pos-terminal');
