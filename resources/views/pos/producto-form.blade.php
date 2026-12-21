@@ -23,14 +23,15 @@
             <div class="sm:col-span-2"><label class="{{ $lb }}">Nombre *</label><input type="text" name="nombre" required maxlength="150" value="{{ old('nombre', $p->nombre) }}" autofocus class="{{ $in }}" placeholder="Ej: Tijera escolar Maped"></div>
             <div><label class="{{ $lb }}">Código de barras</label><div class="flex gap-2"><input type="text" id="codigoProd" name="codigo" maxlength="60" value="{{ old('codigo', $p->codigo) }}" class="{{ $in }} font-mono" placeholder="Escanéelo aquí con la pistola" autocomplete="off"><button type="button" class="btn btn-sec shrink-0" data-escanear="#codigoProd" title="Escanear con la cámara" aria-label="Escanear el código con la cámara"><x-icono name="camera" class="size-4"/></button></div></div>
             @include('pos._escaner')
-            <div><label class="{{ $lb }}">Precio de venta * ({{ $cfg->precios_con_impuesto ? 'con' : 'sin' }} {{ $cfg->impuesto_nombre }})</label><input type="number" name="precio" required min="0" step="any" value="{{ old('precio', $p->exists ? (float) $p->precio : '') }}" class="{{ $in }} text-right font-semibold"></div>
-            <div><label class="{{ $lb }}">Costo (lo que le cuesta)</label><input type="number" name="costo" min="0" step="any" value="{{ old('costo', $p->exists ? (float) $p->costo : '') }}" class="{{ $in }} text-right"></div>
+            <div><label class="{{ $lb }}">Precio de venta *@if($cfg->usaImpuesto()) ({{ $cfg->precios_con_impuesto ? 'con' : 'sin' }} {{ $cfg->impuesto_nombre }})@endif</label><input type="number" name="precio" required min="0" step="any" value="{{ old('precio', $p->exists ? (float) $p->precio : '') }}" class="{{ $in }} text-right font-semibold" placeholder="Ej: 1500" inputmode="decimal"></div>
+            <div><label class="{{ $lb }}">Costo (lo que le cuesta)</label><input type="number" name="costo" min="0" step="any" value="{{ old('costo', $p->exists ? (float) $p->costo : '') }}" class="{{ $in }} text-right" placeholder="Ej: 900" inputmode="decimal"></div>
             <div><label class="{{ $lb }}">Ganancia</label><p id="ganancia" class="py-2.5 text-sm font-semibold text-gray-500">—</p></div>
             <div><label class="{{ $lb }}">Categoría</label><select name="categoria_id" class="{{ $in }}"><option value="">Sin categoría</option>@foreach($categorias as $c)<option value="{{ $c->id }}" @selected(old('categoria_id', $p->categoria_id) == $c->id)>{{ $c->nombre }}</option>@endforeach</select></div>
             <div><label class="{{ $lb }}">Proveedor</label><select name="proveedor_id" class="{{ $in }}"><option value="">—</option>@foreach($proveedores as $pr)<option value="{{ $pr->id }}" @selected(old('proveedor_id', $p->proveedor_id) == $pr->id)>{{ $pr->nombre }}</option>@endforeach</select></div>
             <div><label class="{{ $lb }}">Unidad</label><input type="text" name="unidad" maxlength="15" value="{{ old('unidad', $p->unidad) }}" list="unidades" class="{{ $in }}"><datalist id="unidades">@foreach(['unid.', 'paquete', 'caja', 'resma', 'hoja', 'metro', 'serv.', 'hora'] as $u)<option value="{{ $u }}">@endforeach</datalist></div>
         </div>
 
+        @if($cfg->usaImpuesto())
         <fieldset class="rounded-xl border border-gray-200 p-4">
             <legend class="px-1 text-sm font-semibold text-azul-950">{{ $cfg->impuesto_nombre }}</legend>
             <div class="flex flex-wrap gap-4 text-sm">
@@ -39,6 +40,7 @@
                 <label class="inline-flex items-center gap-2"><input type="radio" name="impuesto" value="propio" @checked($imp === 'propio')> Otra tasa: <input type="number" name="impuesto_tasa" min="0" max="100" step="any" value="{{ old('impuesto_tasa', $p->impuesto_tasa !== null ? (float) $p->impuesto_tasa : '') }}" class="w-20 border border-gray-300 rounded-lg px-2 py-1 text-sm"> %</label>
             </div>
         </fieldset>
+        @endif
 
         <fieldset class="rounded-xl border border-gray-200 p-4" id="bloqueStock">
             <legend class="px-1 text-sm font-semibold text-azul-950">Inventario</legend>
@@ -69,10 +71,10 @@
     (function () {
         const precio = document.querySelector('[name=precio]'), costo = document.querySelector('[name=costo]'), g = document.getElementById('ganancia');
         const dec = @json((int) $cfg->decimales), nf = new Intl.NumberFormat(@json($cfg->locale), { minimumFractionDigits: dec, maximumFractionDigits: dec });
-        const incluido = @json((bool) $cfg->precios_con_impuesto), tasaGen = @json((float) $cfg->impuesto_tasa);
+        const incluido = @json($cfg->preciosIncluyen()), tasaGen = @json($cfg->tasaVigente());
         function ver() {
             const p = +precio.value || 0, c = +costo.value || 0; if (!p || !c) { g.textContent = '—'; return; }
-            const modo = document.querySelector('[name=impuesto]:checked').value, t = modo === 'exento' ? 0 : (modo === 'propio' ? (+document.querySelector('[name=impuesto_tasa]').value || 0) : tasaGen);
+            const modo = (document.querySelector('[name=impuesto]:checked') || {value: 'general'}).value, t = modo === 'exento' ? 0 : (modo === 'propio' ? (+document.querySelector('[name=impuesto_tasa]').value || 0) : tasaGen);
             const base = incluido ? p / (1 + t / 100) : p, gan = base - c;
             g.textContent = @json($cfg->simbolo) + nf.format(gan) + ' (' + Math.round(gan / base * 100) + ' %)'; g.className = 'py-2.5 text-sm font-semibold ' + (gan >= 0 ? 'text-emerald-700' : 'text-red-600');
         }

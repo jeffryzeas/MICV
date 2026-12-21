@@ -29,7 +29,7 @@
                 <div class="text-xl font-bold text-azul-950 mt-2 tabular-nums">{{ $n }}</div></div>
         @endforeach
     </div>
-    <p class="text-[11px] text-gray-400 mt-2">Ganancia bruta = ventas sin {{ $cfg->impuesto_nombre }} − costo de lo vendido. Los servicios sin costo cuentan completos. {{ $anuladas ? $anuladas . ' venta(s) anulada(s) no se cuentan.' : '' }}</p>
+    <p class="text-[11px] text-gray-400 mt-2">Ganancia bruta = {{ $cfg->usaImpuesto() ? 'ventas sin '.$cfg->impuesto_nombre : 'lo vendido' }} − costo de lo vendido. Los servicios sin costo cuentan completos. {{ $anuladas ? $anuladas . ' venta(s) anulada(s) no se cuentan.' : '' }}</p>
 
     <div class="grid grid-cols-1 xl:grid-cols-3 gap-5 mt-5">
         <section class="{{ $card }} p-4 sm:p-5 xl:col-span-2">

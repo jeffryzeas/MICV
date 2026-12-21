@@ -19,4 +19,5 @@ class PosVentaItem extends Model
 
     public $timestamps = false;
     public function producto(): BelongsTo { return $this->belongsTo(PosProducto::class, 'producto_id'); }
+    public function venta(): BelongsTo { return $this->belongsTo(PosVenta::class, 'venta_id'); }
 }

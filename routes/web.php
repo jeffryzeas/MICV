@@ -678,10 +678,6 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
                         $P . "ProductoController",
                         "guardar",
                     ])->name("productos.guardar");
-                    Route::post("productos/sugeridos", [
-                        $P . "ProductoController",
-                        "sugeridos",
-                    ])->name("productos.sugeridos");
                     Route::get("categorias/nueva", [$P."ProductoController","categoriaCrear"])->name("categorias.crear");
                     Route::post("categorias", [
                         $P . "ProductoController",
@@ -711,6 +707,10 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
                         $P . "ProductoController",
                         "ajuste",
                     ])->name("productos.ajuste");
+                    // Inventario valorizado (costo, venta, ganancia) y ficha de producto
+                    Route::get("inventario", [$P . "InventarioController", "index"])->name("inventario");
+                    Route::get("inventario/exportar", [$P . "InventarioController", "exportar"])->name("inventario.exportar")->middleware("throttle:10,1");
+                    Route::get("productos/{producto}/ficha", [$P . "ProductoController", "ficha"])->name("productos.ficha");
                     Route::get("productos/{producto}/kardex", [
                         $P . "ProductoController",
                         "kardex",

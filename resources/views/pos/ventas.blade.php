@@ -12,7 +12,7 @@
     <div class="grid grid-cols-3 gap-3 mb-4">
         <div class="bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5 p-4"><p class="text-[11px] uppercase font-bold text-gray-500">Ventas</p><p class="text-2xl font-bold text-azul-950">{{ $totales->n }}</p></div>
         <div class="bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5 p-4"><p class="text-[11px] uppercase font-bold text-gray-500">Total</p><p class="text-2xl font-bold text-azul-950 tabular-nums">{{ $cfg->dinero($totales->total) }}</p></div>
-        <div class="bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5 p-4"><p class="text-[11px] uppercase font-bold text-gray-500">{{ $cfg->impuesto_nombre }}</p><p class="text-2xl font-bold text-azul-950 tabular-nums">{{ $cfg->dinero($totales->impuesto) }}</p></div>
+        <div @class(['bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5 p-4', 'hidden' => !$cfg->usaImpuesto() && (float) $totales->impuesto <= 0])><p class="text-[11px] uppercase font-bold text-gray-500">{{ $cfg->impuesto_nombre }}</p><p class="text-2xl font-bold text-azul-950 tabular-nums">{{ $cfg->dinero($totales->impuesto) }}</p></div>
     </div>
     <div class="bg-white rounded-2xl shadow-sm ring-1 ring-gray-900/5 overflow-x-auto">
         <table class="w-full text-sm">

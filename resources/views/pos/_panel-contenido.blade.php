@@ -11,7 +11,7 @@
         ['Vendido hoy', $cfg->dinero($hoy['total']), 'trending-up', $variacion['total'], 'Ayer a esta hora: ' . $cfg->dinero($ayer['total'])],
         ['Ventas', number_format($hoy['ventas']), 'receipt-text', $variacion['ventas'], 'Ayer a esta hora: ' . number_format($ayer['ventas'])],
         ['Tiquete promedio', $cfg->dinero($hoy['promedio']), 'shopping-bag', $variacion['promedio'], 'Ayer: ' . $cfg->dinero($ayer['promedio'])],
-        ['Ganancia estimada', $cfg->dinero($hoy['ganancia']), 'piggy-bank', $variacion['ganancia'], 'Sin impuesto y descontando el costo'],
+        ['Ganancia estimada', $cfg->dinero($hoy['ganancia']), 'piggy-bank', $variacion['ganancia'], $cfg->usaImpuesto() ? 'Sin impuesto y descontando el costo' : 'Lo vendido menos el costo'],
     ];
 @endphp
 
@@ -123,6 +123,16 @@
 
     {{-- Stock bajo --}}
     <x-ui.panel title="Por agotarse" icon="triangle-alert">
+        @isset($inventario)
+            <a href="{{ route('pos.inventario') }}" class="mb-3 block rounded-xl bg-emerald-50 p-3 ring-1 ring-emerald-100 hover:ring-emerald-300">
+                <span class="flex items-center justify-between text-xs font-semibold text-emerald-800"><span class="flex items-center gap-1.5"><x-icono name="boxes" class="size-4"/>Inventario de hoy</span><span>Ver →</span></span>
+                <span class="mt-1 grid grid-cols-3 gap-2 text-center text-[11px] text-gray-600">
+                    <span>Costo<b class="block text-sm tabular-nums text-azul-950">{{ $cfg->dinero($inventario['valor_costo']) }}</b></span>
+                    <span>Venta<b class="block text-sm tabular-nums text-azul-950">{{ $cfg->dinero($inventario['valor_venta']) }}</b></span>
+                    <span>Ganancia<b class="block text-sm tabular-nums text-emerald-700">{{ $cfg->dinero($inventario['ganancia']) }}</b></span>
+                </span>
+            </a>
+        @endisset
         @forelse ($bajos as $p)
             <div class="flex items-center justify-between gap-3 border-t border-gray-100 py-2.5 first:border-0 first:pt-0">
                 <span class="min-w-0 truncate text-sm font-semibold text-azul-950">{{ $p->nombre }}</span>

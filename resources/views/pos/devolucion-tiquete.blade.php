@@ -18,7 +18,7 @@
 <hr><table class="detalle"><thead><tr><th>ARTÍCULO DEVUELTO / CANT.</th><th class="r">IMPORTE</th></tr></thead><tbody>
 @foreach($d->items as $it)<tr class="item"><td colspan="2">{{ $it->descripcion }}</td></tr><tr><td class="peq">{{ $cant($it->cantidad) }} × {{ $f($it->precio) }}{{ $it->repone ? '' : ' · no repone' }}</td><td class="importe b">{{ $f($it->total) }}</td></tr>@endforeach
 </tbody></table><hr class="doble">
-<table><tr><td>Subtotal</td><td class="r">{{ $f($d->subtotal) }}</td></tr><tr><td>{{ $cfg->impuesto_nombre ?: 'Impuestos' }}</td><td class="r">{{ $f($d->impuesto) }}</td></tr><tr class="total"><td>TOTAL DEVUELTO</td><td class="r">{{ $f($d->total) }}</td></tr></table>
+<table><tr><td>Subtotal</td><td class="r">{{ $f($d->subtotal) }}</td></tr>@if((float) $d->impuesto > 0)<tr><td>{{ $cfg->impuesto_nombre ?: 'Impuestos' }}</td><td class="r">{{ $f($d->impuesto) }}</td></tr>@endif<tr class="total"><td>TOTAL DEVUELTO</td><td class="r">{{ $f($d->total) }}</td></tr></table>
 <hr><p class="peq texto"><b>Forma de reembolso:</b> {{ $d->formaReembolso($cfg) }}</p>
 <p class="peq texto"><b>Motivo:</b> {{ $d->motivo }}</p>
 <hr><p class="c peq separacion">Firma del cliente</p><p class="c separacion">______________________</p>

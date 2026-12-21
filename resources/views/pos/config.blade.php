@@ -19,12 +19,19 @@
                     <div><label class="{{ $lb }}">Moneda</label><input name="moneda" maxlength="3" value="{{ $v('moneda') }}" class="{{ $in }} uppercase"></div>
                     <div><label class="{{ $lb }}">Símbolo</label><input name="simbolo" maxlength="6" value="{{ $v('simbolo') }}" class="{{ $in }}"></div>
                     <div><label class="{{ $lb }}">Decimales</label><select name="decimales" class="{{ $in }}"><option value="2" @selected($v('decimales') == 2)>2 (ej. 10,50)</option><option value="0" @selected($v('decimales') == 0)>Sin decimales</option></select></div>
-                    <div><label class="{{ $lb }}">Nombre del impuesto</label><input name="impuesto_nombre" maxlength="30" value="{{ $v('impuesto_nombre') }}" class="{{ $in }}"></div>
-                    <div><label class="{{ $lb }}">Tasa general (%)</label><input name="impuesto_tasa" type="number" min="0" max="100" step="any" value="{{ (float) $v('impuesto_tasa') }}" class="{{ $in }}"></div>
                     <input type="hidden" name="locale" value="{{ $v('locale') }}">
-                    <div class="flex items-end"><p class="text-sm text-gray-500">Ejemplo: <b id="ejemplo" class="text-azul-950">{{ $cfg->dinero(1234.5) }}</b></p></div>
+                    <div class="col-span-2 flex items-end"><p class="text-sm text-gray-500">Así se ven los montos: <b id="ejemplo" class="text-azul-950">{{ $cfg->dinero(1234.5) }}</b></p></div>
                 </div>
-                <label class="mt-4 inline-flex items-center gap-2 text-sm"><input type="checkbox" name="precios_con_impuesto" value="1" @checked($v('precios_con_impuesto'))> Los precios ya incluyen el impuesto (lo normal en tiendas)</label>
+                {{-- IVA opcional: apagado, no se cobra ni aparece en ningún lado. --}}
+                <div class="mt-5 rounded-xl border border-gray-200 p-4">
+                    <label class="flex items-start gap-3"><input type="hidden" name="usa_impuesto" value="0"><input type="checkbox" name="usa_impuesto" value="1" id="cUsaImp" class="mt-1" @checked($v('usa_impuesto'))>
+                        <span><b class="text-azul-950">Trabajo con {{ $v('impuesto_nombre') ?: 'IVA' }}</b><span class="block text-xs text-gray-500">Si no lo marca, las ventas no llevan impuesto y no se muestra en tiquetes, facturas, productos ni reportes.</span></span></label>
+                    <div id="bloqueImp" class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4" @if(!$v('usa_impuesto')) hidden @endif>
+                        <div><label class="{{ $lb }}">Nombre del impuesto</label><input name="impuesto_nombre" maxlength="30" value="{{ $v('impuesto_nombre') }}" class="{{ $in }}" placeholder="Ej: IVA"></div>
+                        <div><label class="{{ $lb }}">Tasa general (%)</label><input name="impuesto_tasa" type="number" min="0" max="100" step="any" value="{{ (float) $v('impuesto_tasa') }}" class="{{ $in }}" placeholder="Ej: 13"></div>
+                        <label class="col-span-2 inline-flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" name="precios_con_impuesto" value="1" @checked($v('precios_con_impuesto'))> Los precios ya incluyen el impuesto (lo normal en tiendas)</label>
+                    </div>
+                </div>
             </section>
 
             <section class="{{ $card }}">
@@ -112,6 +119,7 @@
         });
         ['simbolo', 'decimales'].forEach(n => f(n).addEventListener('input', ejemplo));
     })();
+            document.getElementById('cUsaImp')?.addEventListener('change', function () { document.getElementById('bloqueImp').hidden = !this.checked; });
     </script>
     @endpush
 </x-layout>

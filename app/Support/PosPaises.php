@@ -59,13 +59,6 @@ class PosPaises
     public const AVISO_FISCAL = 'Comprobante interno de venta. No sustituye la factura electrónica.';
 
     /** Servicios típicos de un Cyber para empezar (el precio se pone después). */
-    public const SERVICIOS_SUGERIDOS = [
-        ['CV impreso', 'Servicios de CV'], ['Carta impresa', 'Servicios de CV'], ['Fotos carné (hoja)', 'Servicios de CV'],
-        ['Tarjetas de presentación (hoja de 10)', 'Servicios de CV'], ['Impresión blanco y negro (página)', 'Impresiones'],
-        ['Impresión a color (página)', 'Impresiones'], ['Fotocopia (página)', 'Impresiones'], ['Escaneo (página)', 'Impresiones'],
-        ['Enmicado / plastificado', 'Impresiones'], ['Uso de computadora (hora)', 'Internet'], ['Trámite en línea', 'Internet'],
-    ];
-
     public static function de(?string $pais): array
     {
         [$moneda, $simbolo, $dec, $imp, $tasa, $idf, $locale, $transf] = self::PAISES[$pais] ?? ['USD', '$', 2, 'Impuesto', 0, 'ID fiscal', 'es', 'Transferencia'];

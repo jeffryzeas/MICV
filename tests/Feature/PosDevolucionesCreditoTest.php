@@ -37,7 +37,7 @@ class PosDevolucionesCreditoTest extends TestCase
         $this->cy = Cyber::create(['codigo' => 'DEV', 'nombre' => 'Cyber Devoluciones']);
         $this->u = User::create(['usuario' => 'DUENA', 'name' => 'Dueña', 'email' => 'duena@example.test', 'password' => 'clave-segura', 'rol' => 'admin', 'cyber_id' => $this->cy->id, 'activo' => true]);
         $this->cfg = PosConfig::para($this->cy);
-        $this->cfg->update(['impuesto_tasa' => 13, 'precios_con_impuesto' => true, 'credito_activo' => true, 'credito_limite' => 10000,
+        $this->cfg->update(['impuesto_tasa' => 13, 'usa_impuesto' => true, 'precios_con_impuesto' => true, 'credito_activo' => true, 'credito_limite' => 10000,
             'metodos' => [['clave' => 'efectivo', 'nombre' => 'Efectivo', 'activo' => true], ['clave' => 'tarjeta', 'nombre' => 'Tarjeta', 'activo' => true]]]);
         $this->caja = PosCaja::create(['cyber_id' => $this->cy->id, 'user_id' => $this->u->id, 'abierta_en' => now(), 'monto_inicial' => 5000]);
         $this->agua = PosProducto::create(['cyber_id' => $this->cy->id, 'nombre' => 'Agua', 'codigo' => 'AGUA', 'precio' => 600, 'costo' => 300, 'stock' => 20, 'stock_minimo' => 2, 'controla_stock' => true, 'activo' => true]);

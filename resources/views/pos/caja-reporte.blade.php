@@ -20,7 +20,7 @@
         <table class="w-full mt-4 text-sm">
             <tr class="border-t"><td class="py-1.5 text-gray-500">Ventas</td><td class="text-right">{{ $r['ventas'] }} ({{ $r['anuladas'] }} anuladas)</td></tr>
             <tr><td class="py-1.5 text-gray-500">Total vendido</td><td class="text-right font-semibold">{{ $f($r['total']) }}</td></tr>
-            <tr><td class="py-1.5 text-gray-500">{{ $cfg->impuesto_nombre }}</td><td class="text-right">{{ $f($r['impuesto']) }}</td></tr>
+            @if((float) $r['impuesto'] > 0)<tr><td class="py-1.5 text-gray-500">{{ $cfg->impuesto_nombre }}</td><td class="text-right">{{ $f($r['impuesto']) }}</td></tr>@endif
             <tr class="border-t"><td class="py-1.5 text-gray-500">Fondo inicial</td><td class="text-right">{{ $f($caja->monto_inicial) }}</td></tr>
             @foreach($cfg->metodosActivos() as $m)<tr><td class="py-1.5 text-gray-500">{{ $m['nombre'] }}</td><td class="text-right">{{ $f($r['por_metodo'][$m['clave']] ?? 0) }}</td></tr>@endforeach
             <tr><td class="py-1.5 text-gray-500">Entradas de efectivo</td><td class="text-right">+{{ $f($r['ingresos']) }}</td></tr>

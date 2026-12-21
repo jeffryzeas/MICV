@@ -4,18 +4,18 @@
     <x-module-menu :items="[['url'=>route('pos.etiquetas'),'label'=>'Imprimir etiquetas','icon'=>'scan-barcode']]">
         @if(auth()->user()->tienePermiso('pos.ajustar'))<x-ui.button :href="route('pos.conteos.index')" variant="secondary" icon="clipboard-check">Conteos de inventario</x-ui.button>@endif
     </x-module-menu>
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-4">
         <div class="{{ $card }} p-4"><p class="text-[11px] uppercase font-bold text-gray-500">Productos y servicios</p><p class="text-2xl font-bold text-azul-950">{{ $total }}</p></div>
         <a href="?ver=bajo" class="{{ $card }} p-4 hover:ring-red-200"><p class="text-[11px] uppercase font-bold text-gray-500">Por agotarse</p><p class="text-2xl font-bold {{ $bajos ? 'text-red-600' : 'text-azul-950' }}">{{ $bajos }}</p></a>
-        <div class="{{ $card }} p-4"><p class="text-[11px] uppercase font-bold text-gray-500">Inventario al costo</p><p class="text-2xl font-bold text-azul-950 tabular-nums">{{ $cfg->dinero($valor->costo) }}</p></div>
-        <div class="{{ $card }} p-4"><p class="text-[11px] uppercase font-bold text-gray-500">Inventario a precio de venta</p><p class="text-2xl font-bold text-azul-950 tabular-nums">{{ $cfg->dinero($valor->venta) }}</p></div>
+        <a href="{{ route('pos.inventario') }}" class="{{ $card }} p-4 hover:ring-2 hover:ring-azul-100"><p class="text-[11px] uppercase font-bold text-gray-500">Inventario al costo</p><p class="text-2xl font-bold text-azul-950 tabular-nums">{{ $cfg->dinero($valor['valor_costo']) }}</p></a>
+        <a href="{{ route('pos.inventario') }}" class="{{ $card }} p-4 hover:ring-2 hover:ring-azul-100"><p class="text-[11px] uppercase font-bold text-gray-500">Inventario a la venta</p><p class="text-2xl font-bold text-azul-950 tabular-nums">{{ $cfg->dinero($valor['valor_venta']) }}</p></a>
+        <a href="{{ route('pos.inventario') }}" class="col-span-2 lg:col-span-1 rounded-xl bg-emerald-600 p-4 text-white shadow-sm hover:bg-emerald-700"><p class="text-[11px] uppercase font-bold text-emerald-50">Ganancia del inventario</p><p class="text-2xl font-bold tabular-nums">{{ $cfg->dinero($valor['ganancia']) }}</p><p class="text-[11px] text-emerald-50">Ver inventario valorizado →</p></a>
     </div>
 
     <div class="flex flex-wrap items-center gap-2 mb-3">
         <a href="{{ route('pos.productos.crear') }}" class="inline-flex items-center gap-2 bg-azul-800 hover:bg-oro-500 text-white text-sm font-semibold px-4 py-2.5 rounded-lg"><x-icono name="plus" class="size-4" /> Producto</a>
         <a href="{{ route('pos.productos.crear', ['tipo' => 'servicio']) }}" class="btn btn-sec"><x-icono name="plus" class="size-4" /> Servicio</a>
         <a href="{{ route('pos.compras.crear') }}" class="btn btn-sec"><x-icono name="truck" class="size-4" /> Registrar compra</a>
-        @if(($cyberPos->tipo_negocio ?? 'cyber')==='cyber' && !$cyberPos->esSoloPos())<form method="POST" action="{{ route('pos.productos.sugeridos') }}">@csrf<button class="inline-flex items-center gap-2 bg-white border border-dashed border-gray-300 hover:border-azul-800 text-gray-600 text-sm font-semibold px-4 py-2.5 rounded-lg"><x-icono name="sparkles" class="size-4" /> Agregar servicios de cyber</button></form>@endif
         <form class="ml-auto flex flex-wrap gap-2">
             <input type="search" name="q" value="{{ request('q') }}" placeholder="Nombre o código" class="{{ $in }}">
             <select name="categoria" aria-label="Categoría" class="{{ $in }}" onchange="this.form.submit()"><option value="">Todas las categorías</option>@foreach($categorias as $c)<option value="{{ $c->id }}" @selected(request('categoria') == $c->id)>{{ $c->nombre }}</option>@endforeach</select>
@@ -30,8 +30,8 @@
                 <tbody>
                 @forelse($productos as $p)
                     <tr class="border-b last:border-0">
-                        <td class="p-3">@if($p->foto)<img src="{{ $p->fotoUrl() }}" loading="lazy" alt="" class="w-12 h-12 rounded-lg object-cover mb-2">@endif<a href="{{ route('pos.productos.editar', $p) }}" class="font-semibold text-azul-950 hover:text-azul-800">@if($p->favorito)<span class="text-oro-500"><x-icono name="star" class="size-4"/></span> @endif{{ $p->nombre }}</a>
-                            <span class="block text-xs text-gray-400">{{ $p->tipo === 'servicio' ? 'Servicio' : 'Producto' }}@if($p->codigo) · <span class="font-mono">{{ $p->codigo }}</span>@endif @if($p->exento) · Exento @endif</span></td>
+                        <td class="p-3">@if($p->foto)<img src="{{ $p->fotoUrl() }}" loading="lazy" alt="" class="w-12 h-12 rounded-lg object-cover mb-2">@endif<a href="{{ route('pos.productos.ficha', $p) }}" class="font-semibold text-azul-950 hover:text-azul-800">@if($p->favorito)<span class="text-oro-500"><x-icono name="star" class="size-4"/></span> @endif{{ $p->nombre }}</a>
+                            <span class="block text-xs text-gray-400">{{ $p->tipo === 'servicio' ? 'Servicio' : 'Producto' }}@if($p->codigo) · <span class="font-mono">{{ $p->codigo }}</span>@endif @if($p->exento && $cfg->usaImpuesto()) · Exento @endif</span></td>
                         <td class="p-3">@if($p->categoria)<span class="inline-flex items-center gap-1.5 text-xs"><span class="size-2 rounded-full" style="background: {{ $p->categoria->color }}"></span>{{ $p->categoria->nombre }}</span>@else<span class="text-gray-300">—</span>@endif</td>
                         <td class="p-3 text-right font-semibold tabular-nums {{ (float) $p->precio == 0 ? 'text-red-500' : '' }}">{{ $cfg->dinero($p->precio) }}</td>
                         <td class="p-3 text-right tabular-nums text-gray-500">{{ (float) $p->costo ? $cfg->dinero($p->costo) : '—' }}</td>
@@ -46,6 +46,7 @@
                             @endif
                             @if($p->tipo === 'producto')<button type="button" class="jz-ajuste text-xs font-semibold text-azul-800 hover:underline mr-2" data-url="{{ route('pos.productos.ajuste', $p) }}" data-nombre="{{ $p->nombre }}" data-stock="{{ $cant($p->stock) }}">Ajustar</button>
                             <a href="{{ route('pos.productos.kardex', $p) }}" class="text-xs font-semibold text-azul-800 hover:underline mr-2">Movimientos</a>@endif
+                            <a href="{{ route('pos.productos.ficha', $p) }}" class="text-xs font-semibold text-azul-800 hover:underline mr-2">Ficha</a>
                             <a href="{{ route('pos.productos.editar', $p) }}" class="text-xs font-semibold text-azul-800 hover:underline">Editar</a>
                         </td>
                     </tr>

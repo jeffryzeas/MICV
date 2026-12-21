@@ -68,7 +68,7 @@
                     <button type="button" id="btnDesc" class="inline-flex items-center gap-1 hover:text-azul-800"><x-icono name="percent" class="size-3.5" /> Descuento <span id="descPct"></span> <span class="text-xs text-gray-400">(F6)</span></button>
                     <span id="tDesc" class="tabular-nums"></span>
                 </div>
-                <div class="pos-desglose flex justify-between text-gray-500"><span>{{ $cfg->impuesto_nombre }} {{ $cfg->precios_con_impuesto ? '(incluido)' : '' }}</span><span id="tImp" class="tabular-nums"></span></div>
+                <div @class(['pos-desglose flex justify-between text-gray-500', 'hidden' => !$cfg->usaImpuesto()])><span>{{ $cfg->impuesto_nombre }} {{ $cfg->preciosIncluyen() ? '(incluido)' : '' }}</span><span id="tImp" class="tabular-nums"></span></div>
                 <div class="pos-total mt-2">
                     <div><span class="font-semibold">Total</span><small id="tItems">0 artículos</small></div>
                     <strong id="tTotal"></strong>

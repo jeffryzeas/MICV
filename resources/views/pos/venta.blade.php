@@ -16,7 +16,7 @@
             <div class="mt-4 ml-auto max-w-xs space-y-1 text-sm">
                 <div class="flex justify-between"><span class="text-gray-500">Subtotal</span><span class="tabular-nums">{{ $f($v->subtotal) }}</span></div>
                 @if((float) $v->descuento)<div class="flex justify-between"><span class="text-gray-500">Descuento</span><span class="tabular-nums">−{{ $f($v->descuento) }}</span></div>@endif
-                <div class="flex justify-between"><span class="text-gray-500">{{ $cfg->impuesto_nombre }}</span><span class="tabular-nums">{{ $f($v->impuesto) }}</span></div>
+                @if((float) $v->impuesto > 0)<div class="flex justify-between"><span class="text-gray-500">{{ $cfg->impuesto_nombre }}</span><span class="tabular-nums">{{ $f($v->impuesto) }}</span></div>@endif
                 <div class="flex justify-between text-lg font-bold text-azul-950 border-t pt-1"><span>Total</span><span class="tabular-nums">{{ $f($v->total) }}</span></div>
                 @foreach($v->pagos as $p)<div class="flex justify-between text-gray-600"><span>{{ $cfg->nombreMetodo($p->metodo) }}{{ $p->referencia ? ' · ' . $p->referencia : '' }}@if($p->moneda === 'USD') · {{ \App\Models\Pos\PosConfig::dolares($p->monto_moneda) }} × {{ $cfg->tasaTxt((float) $p->tasa) }}@endif</span><span class="tabular-nums">{{ $f($p->monto) }}</span></div>@endforeach
                 @if((float) $v->cambio)<div class="flex justify-between text-gray-600"><span>Cambio</span><span class="tabular-nums">{{ $f($v->cambio) }}</span></div>@endif
