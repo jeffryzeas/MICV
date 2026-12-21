@@ -12,7 +12,7 @@ class Pdf
 {
     /**
      * @param  string  $html  documento completo
-     * @param  array{formato?:string,orientacion?:string,pie?:string,margen?:array,css_page?:bool}  $o
+     * @param  array{formato?:string,orientacion?:string,pie?:string,pro?:array{izq?:string,centro?:string,der?:string},margen?:array,css_page?:bool}  $o
      */
     public function generar(string $html, array $o = []): string
     {
@@ -22,6 +22,7 @@ class Pdf
             'formato' => $o['formato'] ?? 'letter',
             'orientacion' => $o['orientacion'] ?? 'portrait',
             'pie' => $o['pie'] ?? null,
+            'pro' => $o['pro'] ?? null,
             'margen' => $o['margen'] ?? null,
             'css_page' => $o['css_page'] ?? false,
             'ancho_mm' => (int) ($o['ancho_mm'] ?? 0),
@@ -50,6 +51,12 @@ class Pdf
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    /** Opciones del diseño «pro» (franja de colores + pie con página X de Y). */
+    public static function pro(string $izq, string $der = ''): array
+    {
+        return ['formato' => 'letter', 'orientacion' => 'portrait', 'pro' => ['izq' => $izq, 'der' => $der]];
     }
 
     /** Envuelve HTML suelto (o páginas) en un documento para imprimir. */

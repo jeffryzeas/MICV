@@ -144,9 +144,9 @@ class InsumoController extends Controller
             ->orderBy('fecha')->orderBy('id')->get();
 
         // PDF con Chromium (antes mPDF)
-        $html = \App\Services\Reciclaje\Pdf::documento(view('reciclaje.pdf.informe_insumo', compact('insumo', 'movimientos', 'desde', 'hasta', 'tipoHistorial'))->render(), '', 'Informe');
+        $html = view('reciclaje.pdf.informe_insumo', compact('insumo', 'movimientos', 'desde', 'hasta', 'tipoHistorial'))->render();
         $nombre = 'historial-insumo-' . $insumo->id . '-' . $desde . '-a-' . $hasta . '.pdf';
-        return app(\App\Services\Reciclaje\Pdf::class)->respuesta($html, $nombre, ['formato' => 'a4', 'orientacion' => 'portrait', 'margen' => ['top' => '14mm', 'right' => '12mm', 'bottom' => '14mm', 'left' => '12mm'], 'pie' => null]);
+        return app(\App\Services\Reciclaje\Pdf::class)->respuesta($html, $nombre, \App\Services\Reciclaje\Pdf::pro('Documento controlado · Historial de insumo'));
     }
 
     private function validar(Request $request): array

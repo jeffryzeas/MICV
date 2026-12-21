@@ -1,20 +1,45 @@
-<!DOCTYPE html><html><head><meta charset="utf-8">
-@php $p = $perfil ?? \App\Models\Reciclaje\PerfilNegocio::actual(); $azul = optional($p)->color_primario ?: '#0B3C74'; @endphp
-<style>
-body{font-family:sans-serif;color:#111;font-size:11px}h1{color:{{ $azul }};font-size:17px;margin:0}.sub{color:#555;font-size:10px;margin-top:3px}.rule{border-bottom:2px solid {{ $azul }};margin:8px 0 12px}.cards{width:100%;margin-bottom:10px}.card{border:1px solid #dfe7f0;padding:7px;background:#f7f9fc}.label{font-size:9px;color:#666;text-transform:uppercase}.value{font-size:14px;font-weight:bold;color:{{ $azul }}}table{width:100%;border-collapse:collapse;margin-top:8px}th{background:#eef3fb;color:{{ $azul }};text-align:left;padding:6px;border:1px solid #cfe0f3;font-size:9px}td{padding:6px;border:1px solid #e5e5e5;font-size:10px}.der{text-align:right}.centro{text-align:center}.tot{font-weight:bold;background:#f7f9fc}
-</style></head><body>
-@include('reciclaje.pdf._cabecera_reporte')
-<h1>Historial de Solvente — {{ $solvente->nombre }}</h1>
-<div class="sub">{{ $solvente->codigo ? 'Código: '.$solvente->codigo.' · ' : '' }}Período: {{ \Illuminate\Support\Carbon::parse($desde)->format('d/m/Y') }} al {{ \Illuminate\Support\Carbon::parse($hasta)->format('d/m/Y') }} · {{ $p->nombre ?? 'REI' }}</div>
-<div class="rule"></div>
-<table class="cards"><tr><td class="card"><div class="label">Total registrado</div><div class="value">{{ rtrim(rtrim(number_format($solvente->galones_total,2),'0'),'.') }} gal</div></td><td class="card"><div class="label">Consumido histórico</div><div class="value">{{ rtrim(rtrim(number_format($solvente->consumido(),2),'0'),'.') }} gal</div></td><td class="card"><div class="label">Disponible actual</div><div class="value">{{ rtrim(rtrim(number_format($solvente->disponible(),2),'0'),'.') }} gal</div></td><td class="card"><div class="label">Estado</div><div class="value">{{ ucfirst($solvente->estado) }}</div></td></tr></table>
-<table>
-<tr><th>Fecha</th><th>Persona</th><th class="der">Galones</th>@if($solvente->proposito==='lavar')<th class="der">Lavados</th><th class="der">Revisados</th><th class="der">Pendientes</th>@endif<th>Nota</th></tr>
-@php $total=0; @endphp
-@forelse($consumos as $c)
-@php $total += (float)$c->galones; @endphp
-<tr><td>{{ optional($c->fecha)->format('d/m/Y') }}</td><td>{{ $c->persona ?? '—' }}{{ $c->uso_vario ? ' (uso vario)' : '' }}</td><td class="der">{{ rtrim(rtrim(number_format($c->galones,2),'0'),'.') }}</td>@if($solvente->proposito==='lavar')<td class="der">{{ $c->estanones_lavados ?? '—' }}</td><td class="der">{{ $c->revisados ?? '—' }}</td><td class="der">{{ $c->pendientes ?? '—' }}</td>@endif<td>{{ $c->nota ?? '—' }}</td></tr>
-@empty<tr><td colspan="{{ $solvente->proposito==='lavar' ? 7 : 4 }}" class="centro" style="color:#888">Sin movimientos en el período seleccionado.</td></tr>@endforelse
-@if($consumos->count())<tr class="tot"><td colspan="2">TOTAL PERÍODO</td><td class="der">{{ rtrim(rtrim(number_format($total,2),'0'),'.') }} gal</td>@if($solvente->proposito==='lavar')<td colspan="4"></td>@else<td></td>@endif</tr>@endif
-</table>
-</body></html>
+@php
+    $f = fn ($d) => \Illuminate\Support\Carbon::parse($d)->format('d/m/Y');
+    $g = fn ($v) => rtrim(rtrim(number_format((float) $v, 2), '0'), '.');
+    $lavar = $solvente->proposito === 'lavar';
+    $total = (float) $consumos->sum('galones');
+    $lav = (int) $consumos->sum('estanones_lavados');
+    $n = 0;
+@endphp
+<x-reciclaje.pdf titulo="Historial de Solvente" proceso="Control de consumo"
+    :strip="[['Código', $solvente->codigo ?: '—', true], ['Solvente', $solvente->nombre], ['Período', $f($desde).' al '.$f($hasta)], ['Estado', ucfirst((string) $solvente->estado)], ['Emitido', now()->format('d-m-Y')]]">
+
+  <div class="sec"><span class="num">{{ ++$n }}</span><h2>Información del solvente</h2><span class="ln"></span></div>
+  <div class="grid g3">
+    <div class="f"><span class="l">Nombre</span><span class="v">{{ $solvente->nombre }}</span></div>
+    <div class="f"><span class="l">Tipo</span><span class="v">{{ ucfirst((string) $solvente->tipo) }}</span></div>
+    <div class="f"><span class="l">Uso</span><span class="v">{{ $lavar ? 'Lavar estañones' : ucfirst((string) $solvente->proposito) }}</span></div>
+  </div>
+  <div class="kpis" style="margin-top:6px">
+    <div class="kpi"><span class="l">Total registrado</span><span class="v">{{ $g($solvente->galones_total) }} <small>gal</small></span></div>
+    <div class="kpi"><span class="l">Consumido histórico</span><span class="v">{{ $g($solvente->consumido()) }} <small>gal</small></span></div>
+    <div class="kpi ok"><span class="l">Disponible actual</span><span class="v">{{ $g($solvente->disponible()) }} <small>gal</small></span></div>
+    <div class="kpi az"><span class="l">Consumo del período</span><span class="v">{{ $g($total) }} <small>gal</small></span></div>
+  </div>
+
+  <div class="sec"><span class="num">{{ ++$n }}</span><h2>Consumos del período</h2><span class="ln"></span></div>
+  <table class="t">
+    <thead><tr><th style="width:72px">Fecha</th><th>Persona</th><th class="r">Galones</th>@if($lavar)<th class="r">Lavados</th><th class="r">Revisados</th><th class="r">Pendientes</th>@endif<th>Nota</th></tr></thead>
+    <tbody>
+    @forelse($consumos as $c)
+      <tr><td>{{ optional($c->fecha)->format('d/m/Y') }}</td><td><b>{{ $c->persona ?? '—' }}</b>{!! $c->uso_vario ? ' <span class="sub">(uso vario)</span>' : '' !!}</td>
+        <td class="r big">{{ $g($c->galones) }}</td>
+        @if($lavar)<td class="r n">{{ $c->estanones_lavados ?? '—' }}</td><td class="r n">{{ $c->revisados ?? '—' }}</td><td class="r n">{{ $c->pendientes ?? '—' }}</td>@endif
+        <td>{{ $c->nota ?: '—' }}</td></tr>
+    @empty
+      <tr><td colspan="{{ $lavar ? 7 : 4 }}" class="vacio">Sin consumos en el período seleccionado.</td></tr>
+    @endforelse
+    </tbody>
+    @if($consumos->count())<tfoot><tr><td colspan="2">TOTAL DEL PERÍODO</td><td class="r">{{ $g($total) }} gal</td>@if($lavar)<td class="r">{{ $lav }}</td><td colspan="2"></td>@endif<td></td></tr></tfoot>@endif
+  </table>
+
+  <div class="firmas f2">
+    <div class="sig"><div class="role">Responsable de bodega</div><div class="name">{{ $solvente->responsable }}</div><div class="line">Firma</div></div>
+    <div class="sig alt"><div class="role">Revisado por</div><div class="name"></div><div class="line">Firma</div></div>
+  </div>
+</x-reciclaje.pdf>

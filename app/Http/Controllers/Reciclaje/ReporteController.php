@@ -32,10 +32,10 @@ class ReporteController extends Controller
         $datos = $this->datos($desde, $hasta);
 
         // PDF con Chromium (antes mPDF)
-        $html = \App\Services\Reciclaje\Pdf::documento(view('reciclaje.pdf.informe_inventario', array_merge($datos, compact('desde', 'hasta')))->render(), '', 'Informe general ' . $desde . ' a ' . $hasta);
+        $html = view('reciclaje.pdf.informe_inventario', array_merge($datos, compact('desde', 'hasta')))->render();
 
         $nombre = 'informe-general-' . $desde . '-a-' . $hasta . '.pdf';
-        return app(\App\Services\Reciclaje\Pdf::class)->respuesta($html, $nombre, ['formato' => 'a4', 'orientacion' => 'portrait', 'margen' => ['top' => '12mm', 'right' => '11mm', 'bottom' => '12mm', 'left' => '11mm'], 'pie' => null]);
+        return app(\App\Services\Reciclaje\Pdf::class)->respuesta($html, $nombre, \App\Services\Reciclaje\Pdf::pro('Documento controlado · Informe general'));
     }
 
     private function datos(string $desde, string $hasta): array

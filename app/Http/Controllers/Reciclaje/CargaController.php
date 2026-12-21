@@ -234,6 +234,44 @@ class CargaController extends Controller
         return back()->with('ok', 'Producto registrado en ' . $bloque->titulo . '.');
     }
 
+    /**
+     * Registro rápido: un solo formulario arriba donde se elige el bloque (o «Nuevo bloque»), el producto y la cantidad.
+     * Deja anotado el último registro para poder deshacerlo con un toque si hubo un error.
+     */
+    public function registrar(Request $request, Carga $carga)
+    {
+        $this->asegurarEditable($carga);
+        $data = $request->validate([
+            'bloque' => ['required', 'regex:/^(nuevo|\d+)$/'],
+            'carga_producto_id' => ['required', 'integer', Rule::exists('rec_carga_productos', 'id')->where(fn ($q) => $q->where('carga_id', $carga->id))],
+            'cantidad' => 'required|integer|min:1|max:1000000',
+            'comentario' => 'nullable|string|max:255',
+        ], [
+            'carga_producto_id.required' => 'Toque el producto que está cargando.',
+            'cantidad.required' => 'Escriba la cantidad.',
+            'cantidad.min' => 'La cantidad debe ser mayor que cero.',
+        ]);
+
+        $item = DB::transaction(function () use ($data, $carga) {
+            if ($data['bloque'] === 'nuevo') {
+                $actual = Carga::whereKey($carga->id)->lockForUpdate()->firstOrFail();
+                $bloque = $actual->bloques()->create(['numero' => ((int) $actual->bloques()->max('numero')) + 1, 'creado_por' => auth()->id()]);
+            } else {
+                $bloque = $carga->bloques()->whereKey((int) $data['bloque'])->firstOrFail();
+            }
+            $producto = $carga->productos()->findOrFail($data['carga_producto_id']);
+
+            return $bloque->items()->create([
+                'carga_producto_id' => $producto->id, 'producto_nombre' => $producto->nombre,
+                'cantidad' => $data['cantidad'], 'comentario' => $data['comentario'] ?? null, 'creado_por' => auth()->id(),
+            ]);
+        });
+        $item->load('bloque');
+
+        // Sin ventana de «Listo» (estorba si se registra rápido): la barra verde con «Deshacer» lo confirma.
+        return back()->with('carga_ultimo', $item->id)->with('carga_bloque', $item->bloque_id)->with('carga_producto', $item->carga_producto_id);
+    }
+
     public function actualizarItem(Request $request, Carga $carga, CargaBloque $bloque, CargaBloqueItem $item)
     {
         $this->asegurarEditable($carga);
@@ -317,11 +355,12 @@ class CargaController extends Controller
         $totales = $carga->resumenProductos();
         $perfil = PerfilNegocio::actual();
 
-        // PDF con Chromium (antes mPDF)
-        $html = \App\Services\Reciclaje\Pdf::documento(view('reciclaje.pdf.carga', compact('carga', 'totales', 'perfil', 'modo'))->render(), '', ($modo === 'general' ? 'Auditoría general de carga ' : 'Productos cargados ') . $carga->codigo);
-
+        // PDF con Chromium, diseño igual al del Despacho (pie con «Página X de Y» en cada hoja).
+        $html = view('reciclaje.pdf.carga', compact('carga', 'totales', 'perfil', 'modo'))->render();
         $nombre = 'Carga-' . preg_replace('/[^A-Za-z0-9_-]/', '-', (string) $carga->codigo) . '-' . $modo . '.pdf';
-        return app(\App\Services\Reciclaje\Pdf::class)->respuesta($html, $nombre, ['formato' => 'letter', 'orientacion' => 'portrait', 'margen' => ['top' => '8mm', 'right' => '10mm', 'bottom' => '14mm', 'left' => '10mm'], 'pie' => $carga->codigo]);
+
+        return app(\App\Services\Reciclaje\Pdf::class)->respuesta($html, $nombre,
+            \App\Services\Reciclaje\Pdf::pro('Documento controlado · Carga de viajes', (string) $carga->codigo));
     }
 
     private function asegurarEditable(Carga $carga): void

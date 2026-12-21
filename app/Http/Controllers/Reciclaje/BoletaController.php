@@ -135,12 +135,10 @@ class BoletaController extends Controller
         [$resumen, $porProveedor] = $this->resumenBoletas($boletas);
 
         // PDF con Chromium (antes mPDF)
-        $html = \App\Services\Reciclaje\Pdf::documento(view('reciclaje.pdf.informe_boletas', compact(
-            'boletas', 'porProveedor', 'resumen', 'desde', 'hasta'
-        ))->render(), '', 'Reporte de boletas ' . $desde . ' a ' . $hasta);
+        $html = view('reciclaje.pdf.informe_boletas', compact('boletas', 'porProveedor', 'resumen', 'desde', 'hasta'))->render();
 
         $nombre = 'reporte-boletas-' . $desde . '-a-' . $hasta . '.pdf';
-        return app(\App\Services\Reciclaje\Pdf::class)->respuesta($html, $nombre, ['formato' => 'a4', 'orientacion' => 'portrait', 'margen' => ['top' => '12mm', 'right' => '11mm', 'bottom' => '12mm', 'left' => '11mm'], 'pie' => null]);
+        return app(\App\Services\Reciclaje\Pdf::class)->respuesta($html, $nombre, \App\Services\Reciclaje\Pdf::pro('Documento controlado · Reporte de boletas'));
     }
 
     public function create()
