@@ -65,7 +65,7 @@
                         <div id="campoBoletaComentario" style="display:none"><label class="block text-xs text-gray-500 mb-1">N.º de boleta</label><select name="boleta_numero" class="w-full rounded-lg border-gray-300 text-sm"><option value="">Seleccione</option>@foreach($boletas as $num)<option value="{{ $num }}">{{ $num }}</option>@endforeach</select></div>
                     </div>
                     <textarea name="comentario" rows="2" required placeholder="Comentario que desea aplicar…" class="w-full rounded-lg border-gray-300 text-sm"></textarea>
-                    <div class="flex items-center justify-between gap-3"><select name="modo" class="rounded-lg border-gray-300 text-sm"><option value="agregar">Agregar al comentario existente</option><option value="reemplazar">Reemplazar comentario manual</option></select><button class="bg-azul-800 hover:bg-oro-500 text-white text-sm font-semibold px-4 py-2 rounded-lg">Aplicar</button></div>
+                    <div class="flex flex-wrap items-center justify-between gap-3"><select name="modo" class="min-w-0 flex-1 rounded-lg border-gray-300 text-sm"><option value="agregar">Agregar al comentario existente</option><option value="reemplazar">Reemplazar comentario manual</option></select><button class="bg-azul-800 hover:bg-oro-500 text-white text-sm font-semibold px-4 py-2 rounded-lg">Aplicar</button></div>
                 </form>
             </div>
         </div>

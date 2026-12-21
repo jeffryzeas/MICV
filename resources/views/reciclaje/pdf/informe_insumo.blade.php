@@ -1,20 +1,39 @@
-<!DOCTYPE html><html><head><meta charset="utf-8">
-@php $p = $perfil ?? \App\Models\Reciclaje\PerfilNegocio::actual(); $azul = optional($p)->color_primario ?: '#0B3C74'; @endphp
-<style>
-body{font-family:sans-serif;color:#111;font-size:11px}h1{color:{{ $azul }};font-size:17px;margin:0}.sub{color:#555;font-size:10px;margin-top:3px}.rule{border-bottom:2px solid {{ $azul }};margin:8px 0 12px}table{width:100%;border-collapse:collapse;margin-top:8px}th{background:#eef3fb;color:{{ $azul }};text-align:left;padding:6px;border:1px solid #cfe0f3;font-size:9px}td{padding:6px;border:1px solid #e5e5e5;font-size:10px}.der{text-align:right}.centro{text-align:center}.tot{font-weight:bold;background:#f7f9fc}.entrada{color:#087b50}.salida{color:#9a5a00}
-</style></head><body>
-@include('reciclaje.pdf._cabecera_reporte')
-<h1>Historial de Insumo — {{ $insumo->nombre }}</h1>
-<div class="sub">{{ $insumo->codigo ? 'Código: '.$insumo->codigo.' · ' : '' }}Período: {{ \Illuminate\Support\Carbon::parse($desde)->format('d/m/Y') }} al {{ \Illuminate\Support\Carbon::parse($hasta)->format('d/m/Y') }} · Filtro: {{ $tipoHistorial === 'todos' ? 'entradas y salidas' : $tipoHistorial }} · {{ $p->nombre ?? 'REI' }}</div>
-<div class="rule"></div>
-<div style="margin-bottom:8px">Stock actual: <b>{{ rtrim(rtrim(number_format($insumo->stock(),2),'0'),'.') }} {{ $insumo->unidad }}</b></div>
-<table>
-<tr><th>Fecha</th><th>Tipo</th><th class="der">Cantidad</th><th>Responsable</th><th>Nota</th></tr>
-@php $entradas=0;$salidas=0; @endphp
-@forelse($movimientos as $m)
-@php if($m->tipo==='entrada') $entradas += (float)$m->cantidad; else $salidas += (float)$m->cantidad; @endphp
-<tr><td>{{ optional($m->fecha)->format('d/m/Y') }}</td><td class="{{ $m->tipo==='entrada' ? 'entrada' : 'salida' }}">{{ ucfirst($m->tipo) }}</td><td class="der">{{ rtrim(rtrim(number_format($m->cantidad,2),'0'),'.') }}</td><td>{{ $m->responsable ?? '—' }}</td><td>{{ $m->nota ?? '—' }}</td></tr>
-@empty<tr><td colspan="5" class="centro" style="color:#888">Sin movimientos en el período seleccionado.</td></tr>@endforelse
-@if($movimientos->count())<tr class="tot"><td colspan="2">TOTALES DEL PERÍODO</td><td class="der">Entradas: {{ rtrim(rtrim(number_format($entradas,2),'0'),'.') }} / Salidas: {{ rtrim(rtrim(number_format($salidas,2),'0'),'.') }}</td><td colspan="2"></td></tr>@endif
-</table>
-</body></html>
+@php
+    $f = fn ($d) => \Illuminate\Support\Carbon::parse($d)->format('d/m/Y');
+    $g = fn ($v) => rtrim(rtrim(number_format((float) $v, 2), '0'), '.');
+    $ent = (float) $movimientos->where('tipo', 'entrada')->sum('cantidad');
+    $sal = (float) $movimientos->where('tipo', '!=', 'entrada')->sum('cantidad');
+    $u = $insumo->unidad;
+    $n = 0;
+@endphp
+<x-reciclaje.pdf titulo="Historial de Insumo" proceso="Entradas y salidas de bodega"
+    :strip="[['Código', $insumo->codigo ?: '—', true], ['Insumo', $insumo->nombre], ['Período', $f($desde).' al '.$f($hasta)], ['Filtro', $tipoHistorial === 'todos' ? 'Entradas y salidas' : ucfirst($tipoHistorial).'s'], ['Emitido', now()->format('d-m-Y')]]">
+
+  <div class="sec"><span class="num">{{ ++$n }}</span><h2>Existencia</h2><span class="ln"></span></div>
+  <div class="kpis">
+    <div class="kpi ok"><span class="l">Stock actual</span><span class="v">{{ $g($insumo->stock()) }} <small>{{ $u }}</small></span></div>
+    <div class="kpi"><span class="l">Entradas del período</span><span class="v">{{ $g($ent) }} <small>{{ $u }}</small></span></div>
+    <div class="kpi"><span class="l">Salidas del período</span><span class="v">{{ $g($sal) }} <small>{{ $u }}</small></span></div>
+    <div class="kpi az"><span class="l">Movimientos</span><span class="v">{{ $movimientos->count() }}</span></div>
+  </div>
+
+  <div class="sec"><span class="num">{{ ++$n }}</span><h2>Movimientos del período</h2><span class="ln"></span></div>
+  <table class="t">
+    <thead><tr><th style="width:72px">Fecha</th><th style="width:70px">Tipo</th><th class="r" style="width:90px">Cantidad</th><th>Responsable</th><th>Nota</th></tr></thead>
+    <tbody>
+    @forelse($movimientos as $m)
+      @php $esEnt = $m->tipo === 'entrada'; @endphp
+      <tr><td>{{ optional($m->fecha)->format('d/m/Y') }}</td><td class="{{ $esEnt ? 'mas' : 'menos' }}">{{ ucfirst($m->tipo) }}</td>
+        <td class="r big">{{ $esEnt ? '+' : '-' }}{{ $g($m->cantidad) }}</td><td>{{ $m->responsable ?: '—' }}</td><td>{{ $m->nota ?: '—' }}</td></tr>
+    @empty
+      <tr><td colspan="5" class="vacio">Sin movimientos en el período seleccionado.</td></tr>
+    @endforelse
+    </tbody>
+    @if($movimientos->count())<tfoot><tr><td colspan="2">TOTALES</td><td class="r">+{{ $g($ent) }} / -{{ $g($sal) }}</td><td colspan="2">{{ $u }}</td></tr></tfoot>@endif
+  </table>
+
+  <div class="firmas f2">
+    <div class="sig"><div class="role">Encargado de bodega</div><div class="name"></div><div class="line">Firma</div></div>
+    <div class="sig alt"><div class="role">Revisado por</div><div class="name"></div><div class="line">Firma</div></div>
+  </div>
+</x-reciclaje.pdf>

@@ -23,7 +23,7 @@
         @endif
 
         @isset($header)
-            <div class="rounded-xl border border-gray-200 bg-white px-5 py-4 shadow-sm">
+            <div class="rec-hd rounded-xl border border-gray-200 bg-white px-5 py-4 shadow-sm">
                 {{ $header }}
             </div>
         @endisset

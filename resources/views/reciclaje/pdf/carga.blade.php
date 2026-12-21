@@ -1,102 +1,108 @@
 @php
-    $azul = $perfil->color_primario ?: '#0B3C74';
-    $oro = $perfil->color_secundario ?: '#c9971f';
-    $logo = \App\Support\Reciclaje::imagenData($perfil->logo);
-    $logoPyme = \App\Support\Reciclaje::imagenData($perfil->logo_pyme);
+    // Productos × bloques: cuánto de cada producto va en cada bloque de estiba.
+    $bloques = $carga->bloques;
+    $matriz = [];
+    foreach ($bloques as $b) {
+        foreach ($b->items as $it) {
+            $matriz[$it->nombre_producto][$b->id] = ($matriz[$it->nombre_producto][$b->id] ?? 0) + (int) $it->cantidad;
+        }
+    }
+    $totalUnidades = (int) $totales->sum('cantidad_total');
+    $porBloque = $bloques->mapWithKeys(fn ($b) => [$b->id => (int) $b->items->sum('cantidad')]);
+    $conMatriz = $bloques->count() > 0 && $bloques->count() <= 8;
+    $cargados = $totales->pluck('nombre')->map(fn ($n) => mb_strtolower($n))->all();
+    $sinCargar = $carga->productos->filter(fn ($pr) => !in_array(mb_strtolower($pr->nombre), $cargados, true))->values();
+    $quien = fn ($u) => $u?->name ?? $u?->usuario ?? null;
+    $n = 0;
 @endphp
-<!doctype html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<style>
-    body{font-family:dejavusans,sans-serif;color:#000;font-size:9px;line-height:1.35}
-    table{border-collapse:collapse;width:100%}
-    .head td{border:0;vertical-align:middle;padding:0 0 5px}
-    .brand{font-size:14px;font-weight:bold;color:{{ $azul }}}
-    .tag{font-size:7px;color:{{ $oro }};letter-spacing:.6px;font-weight:bold}
-    .r1{border-top:3px solid {{ $azul }};margin-top:2px}.r2{border-top:1px solid {{ $oro }};margin-top:2px}
-    .title{text-align:center;font-size:16px;font-weight:bold;color:#000;margin:10px 0 1px}
-    .sub{text-align:center;font-size:8px;color:#555;margin-bottom:8px}
-    .meta td{border:1px solid #aaa;padding:5px 6px}.meta .k{font-size:7px;color:#555;text-transform:uppercase;font-weight:bold}.meta .v{font-size:9px;color:#000;font-weight:bold;margin-top:1px}
-    .sec{font-size:10px;font-weight:bold;color:#000;margin:10px 0 4px;border-left:4px solid {{ $azul }};padding:2px 0 2px 6px}
-    .sum th,.sum td,.det th,.det td{border:1px solid #999;padding:5px 6px;color:#000}
-    .sum th,.det th{background:#f1f5f9;font-size:8px;text-align:left}
-    .qty{text-align:right!important;font-size:11px;font-weight:bold}
-    .block{margin:7px 0 9px;page-break-inside:avoid}
-    .block-title{background:#111;color:#fff;padding:5px 7px;font-weight:bold;font-size:9px}
-    .obs{font-size:8px;color:#333;margin-top:3px}
-    .state{display:inline-block;border:1px solid #888;padding:2px 5px;font-size:7px;font-weight:bold}
-    .note{margin-top:9px;border:1px solid #aaa;background:#fafafa;padding:7px;font-size:8px}
-    .footnote{font-size:7.5px;color:#666;margin-top:10px;text-align:center}
-</style>
-</head>
-<body>
-<table class="head"><tr>
-    <td style="width:55%">
-        @if($logo)<img src="{{ $logo }}" style="height:42px;max-width:230px">@else<div class="brand">{{ $perfil->nombre ?? '' }}</div><div class="tag">RECOLECTAMOS · RECICLAMOS · REUTILIZAMOS</div>@endif
-    </td>
-    <td style="width:45%;text-align:right">
-        @if($logoPyme)<img src="{{ $logoPyme }}" style="height:40px;max-width:150px">@else<div style="font-weight:bold;color:{{ $azul }}">PYME</div><div class="tag">ID {{ $perfil->id_pyme ?? '' }}</div>@endif
-    </td>
-</tr></table>
-<div class="r1"></div><div class="r2"></div>
+<x-reciclaje.pdf :perfil="$perfil" :titulo="$modo === 'general' ? 'Registro General de Carga' : 'Productos Cargados'" proceso="Carga de viajes · Auditoría"
+    :strip="[['Código', $carga->codigo, true], ['Fecha', optional($carga->fecha)->format('d-m-Y')], ['Estado', $carga->estaFinalizada() ? 'Finalizada' : 'En proceso'], ['Bloques', $bloques->count()], ['Unidades', number_format($totalUnidades)]]">
 
-<div class="title">{{ $modo === 'general' ? 'REGISTRO GENERAL DE CARGA - AUDITORÍA' : 'PRODUCTOS CARGADOS' }}</div>
-<div class="sub">{{ $carga->titulo }}</div>
+  <div class="sec"><span class="num">{{ ++$n }}</span><h2>Información general</h2><span class="ln"></span></div>
+  <div class="grid g2">
+    <div class="f"><span class="l">Viaje / título</span><span class="v">{{ $carga->titulo }}</span></div>
+    <div class="f"><span class="l">Referencia</span><span class="v">{{ $carga->referencia ?: '—' }}</span></div>
+    <div class="f"><span class="l">Creada por</span><span class="v">{{ $quien($carga->creador) ?? '—' }} <span class="sub">{{ optional($carga->created_at)->format('d/m/Y h:i a') }}</span></span></div>
+    <div class="f"><span class="l">Finalizada por</span><span class="v">{{ $quien($carga->finalizador) ?? '—' }} <span class="sub">{{ optional($carga->finalizado_at)->format('d/m/Y h:i a') }}</span></span></div>
+  </div>
+  <div class="kpis" style="margin-top:6px">
+    <div class="kpi ok"><span class="l">Unidades cargadas</span><span class="v">{{ number_format($totalUnidades) }}</span></div>
+    <div class="kpi"><span class="l">Productos distintos</span><span class="v">{{ $totales->count() }}</span></div>
+    <div class="kpi"><span class="l">Bloques de estiba</span><span class="v">{{ $bloques->count() }}</span></div>
+    <div class="kpi az"><span class="l">Promedio por bloque</span><span class="v">{{ $bloques->count() ? number_format($totalUnidades / $bloques->count(), 1) : '0' }}</span></div>
+  </div>
 
-<table class="meta">
-<tr>
-    <td style="width:25%"><div class="k">Código</div><div class="v">{{ $carga->codigo }}</div></td>
-    <td style="width:25%"><div class="k">Fecha</div><div class="v">{{ optional($carga->fecha)->format('d/m/Y') }}</div></td>
-    <td style="width:25%"><div class="k">Estado</div><div class="v">{{ $carga->estaFinalizada() ? 'FINALIZADA' : 'EN PROCESO' }}</div></td>
-    <td style="width:25%"><div class="k">Referencia</div><div class="v">{{ $carga->referencia ?: '—' }}</div></td>
-</tr>
-</table>
-
-<div class="sec">Productos cargados - total del viaje</div>
-<table class="sum">
-    <thead><tr><th>Producto</th><th style="width:24%;text-align:right">Cantidad total</th></tr></thead>
+  <div class="sec"><span class="num">{{ ++$n }}</span><h2>Productos cargados — total del viaje</h2><span class="ln"></span></div>
+  <table class="t">
+    <thead><tr>
+      <th style="width:26px">#</th><th>Producto</th>
+      @if($conMatriz)@foreach($bloques as $b)<th class="r">B{{ str_pad((string) $b->numero, 2, '0', STR_PAD_LEFT) }}</th>@endforeach @endif
+      <th class="r">Total</th><th class="r" style="width:52px">%</th>
+    </tr></thead>
     <tbody>
-    @forelse($totales as $producto)
-        <tr><td><strong>{{ $producto->nombre }}</strong>@if($producto->descripcion)<br><span style="font-size:7.5px;color:#555">{{ $producto->descripcion }}</span>@endif</td><td class="qty">{{ (int) $producto->cantidad_total }}</td></tr>
+    @forelse($totales as $i => $pr)
+      <tr>
+        <td class="sub">{{ str_pad((string) ($i + 1), 2, '0', STR_PAD_LEFT) }}</td>
+        <td><b>{{ $pr->nombre }}</b>@if($pr->descripcion)<br><span class="sub">{{ $pr->descripcion }}</span>@endif</td>
+        @if($conMatriz)@foreach($bloques as $b)<td class="r n">{{ $matriz[$pr->nombre][$b->id] ?? '—' }}</td>@endforeach @endif
+        <td class="r big">{{ number_format((int) $pr->cantidad_total) }}</td>
+        <td class="r sub">{{ $totalUnidades ? number_format($pr->cantidad_total * 100 / $totalUnidades, 1) : 0 }}%</td>
+      </tr>
     @empty
-        <tr><td colspan="2" style="text-align:center;color:#666;padding:12px">Sin productos registrados.</td></tr>
+      <tr><td colspan="{{ 4 + ($conMatriz ? $bloques->count() : 0) }}" class="vacio">Todavía no hay productos cargados en los bloques de estiba.</td></tr>
     @endforelse
     </tbody>
-</table>
+    @if($totales->isNotEmpty())
+      <tfoot><tr>
+        <td></td><td>TOTAL CARGADO</td>
+        @if($conMatriz)@foreach($bloques as $b)<td class="r">{{ number_format($porBloque[$b->id]) }}</td>@endforeach @endif
+        <td class="r">{{ number_format($totalUnidades) }}</td><td class="r">100%</td>
+      </tr></tfoot>
+    @endif
+  </table>
+  @if($sinCargar->isNotEmpty())
+    <div class="nota" style="margin-top:6px"><b>Productos del catálogo sin cargar:</b> {{ $sinCargar->pluck('nombre')->implode(', ') }}.</div>
+  @endif
 
-@if($modo === 'general')
-    <div class="sec">Detalle de carga por bloques de estiba</div>
-    @forelse($carga->bloques as $bloque)
-        <div class="block">
-            <div class="block-title">{{ $bloque->titulo }} · {{ optional($bloque->created_at)->format('d/m/Y H:i') }} · {{ $bloque->creador?->name ?? $bloque->creador?->username ?? 'Sistema' }}</div>
-            <table class="det">
-                <thead><tr><th>Producto</th><th style="width:15%;text-align:right">Cantidad</th><th style="width:37%">Comentario</th></tr></thead>
-                <tbody>
-                @forelse($bloque->items as $item)
-                    <tr><td><strong>{{ $item->nombre_producto }}</strong></td><td class="qty">{{ $item->cantidad }}</td><td>{{ $item->comentario ?: '—' }}</td></tr>
-                @empty
-                    <tr><td colspan="3" style="text-align:center;color:#666">Bloque sin productos.</td></tr>
-                @endforelse
-                </tbody>
-            </table>
-            @if($bloque->observacion)<div class="obs"><strong>Observación del bloque:</strong> {{ $bloque->observacion }}</div>@endif
-        </div>
+  @if($modo === 'general')
+    <div class="sec"><span class="num">{{ ++$n }}</span><h2>Detalle por bloque de estiba</h2><span class="ln"></span></div>
+    @forelse($bloques as $b)
+      <div class="blq">
+        <div class="bt">{{ $b->titulo }} · {{ number_format($porBloque[$b->id]) }} unidades<span>{{ optional($b->created_at)->format('d/m/Y h:i a') }} · {{ $quien($b->creador) ?? 'Sistema' }}</span></div>
+        <table class="t">
+          <thead><tr><th>Producto</th><th class="r" style="width:80px">Cantidad</th><th style="width:34%">Comentario</th><th style="width:22%">Registró</th></tr></thead>
+          <tbody>
+          @forelse($b->items as $it)
+            <tr><td><b>{{ $it->nombre_producto }}</b></td><td class="r big">{{ number_format((int) $it->cantidad) }}</td><td>{{ $it->comentario ?: '—' }}</td>
+              <td class="sub">{{ $quien($it->creador) ?? 'Sistema' }} · {{ optional($it->created_at)->format('d/m/Y h:i a') }}</td></tr>
+          @empty
+            <tr><td colspan="4" class="vacio">Bloque sin productos.</td></tr>
+          @endforelse
+          </tbody>
+        </table>
+        @if($b->observacion)<div class="nota" style="border-radius:0 0 6px 6px;border-top:0"><b>Observación:</b> {{ $b->observacion }}</div>@endif
+      </div>
     @empty
-        <div class="note">No existen bloques de estiba registrados.</div>
+      <div class="nota">No hay bloques de estiba registrados.</div>
     @endforelse
 
-    <div class="sec">Trazabilidad del registro</div>
-    <table class="meta">
-        <tr>
-            <td style="width:33%"><div class="k">Creada por</div><div class="v">{{ $carga->creador?->name ?? $carga->creador?->username ?? 'Sistema' }}</div><div style="font-size:7px;color:#555">{{ optional($carga->created_at)->format('d/m/Y H:i') }}</div></td>
-            <td style="width:33%"><div class="k">Finalizada por</div><div class="v">{{ $carga->finalizador?->name ?? $carga->finalizador?->username ?? '—' }}</div><div style="font-size:7px;color:#555">{{ optional($carga->finalizado_at)->format('d/m/Y H:i') ?: '—' }}</div></td>
-            <td style="width:34%"><div class="k">Última restauración</div><div class="v">{{ $carga->restaurador?->name ?? $carga->restaurador?->username ?? '—' }}</div><div style="font-size:7px;color:#555">{{ optional($carga->restaurado_at)->format('d/m/Y H:i') ?: '—' }}</div></td>
-        </tr>
-    </table>
-@endif
+    <div class="sec"><span class="num">{{ ++$n }}</span><h2>Trazabilidad del registro</h2><span class="ln"></span></div>
+    <div class="grid g3">
+      <div class="f"><span class="l">Creada</span><span class="v">{{ $quien($carga->creador) ?? 'Sistema' }}</span><span class="sub">{{ optional($carga->created_at)->format('d/m/Y h:i a') }}</span></div>
+      <div class="f"><span class="l">Finalizada</span><span class="v">{{ $quien($carga->finalizador) ?? '—' }}</span><span class="sub">{{ optional($carga->finalizado_at)->format('d/m/Y h:i a') ?: 'Pendiente' }}</span></div>
+      <div class="f"><span class="l">Última restauración</span><span class="v">{{ $quien($carga->restaurador) ?? '—' }}</span><span class="sub">{{ optional($carga->restaurado_at)->format('d/m/Y h:i a') ?: '—' }}</span></div>
+    </div>
+  @endif
 
-@if($carga->observaciones)<div class="note"><strong>Observaciones generales:</strong> {{ $carga->observaciones }}</div>@endif
-<div class="footnote">{{ $perfil->frase_pdf ?? 'Garantizamos trazabilidad en todos nuestros procesos así protegemos la salud y el ambiente' }}</div>
-</body>
-</html>
+  @if($carga->observaciones)
+    <div class="sec"><span class="num">{{ ++$n }}</span><h2>Observaciones</h2><span class="ln"></span></div>
+    <div class="nota">{{ $carga->observaciones }}</div>
+  @endif
+
+  <div class="sec"><span class="num">{{ ++$n }}</span><h2>Aprobaciones</h2><span class="ln"></span></div>
+  <div class="firmas">
+    <div class="sig"><div class="role">Responsable de carga</div><div class="name">{{ $quien($carga->creador) }}</div><div class="line">Firma</div></div>
+    <div class="sig alt"><div class="role">Verificó</div><div class="name"></div><div class="line">Firma</div></div>
+    <div class="sig"><div class="role">Chofer / Transporte</div><div class="name"></div><div class="line">Firma</div></div>
+  </div>
+</x-reciclaje.pdf>

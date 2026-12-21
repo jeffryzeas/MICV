@@ -1283,6 +1283,13 @@ html.pos-terminal #appMain{padding:12px!important}
  .rec :where(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]):not([type=color]),select,textarea){@apply rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 shadow-sm focus:border-azul-800 focus:outline-none focus:ring-2 focus:ring-azul-800/20;}
  .rec :where(input[type=checkbox],input[type=radio]){@apply h-4 w-4 border-gray-300; accent-color:rgb(var(--jz-azul-800));}
  .rec :where(select){@apply pr-8;}
+ /* Celular: nada se sale de la pantalla. Las columnas de una cuadrícula pueden encogerse (un select o texto largo ya no las estira),
+    los selects no pasan del ancho de su caja y los grupos de botones del encabezado bajan a otra línea. */
+ .rec .grid>*{min-width:0;}
+ .rec select{max-width:100%;}
+ .rec .rec-hd .flex{flex-wrap:wrap;}
+ .rec .rec-hd h2{overflow-wrap:anywhere;}
+ .rec .rec-tabla{overflow-x:auto;-webkit-overflow-scrolling:touch;}
  .rec .rei-lleno{border-color:#16a34a !important;background-color:#f0fdf4 !important;}
  .dark .rec .rei-lleno{background-color:#0f2a20 !important;border-color:#22c55e !important;}
  .dark .rec .bg-azul-50,.dark .rec .bg-azul-100,.dark .rec .bg-blue-50,.dark .rec .bg-sky-50,.dark .rec .bg-indigo-50{background-color:#142338 !important;}

@@ -175,71 +175,11 @@ class PichingaController extends Controller
         $movimientos = (clone $base)->orderBy('fecha')->orderBy('id')->get()->values();
         $inventario = $this->inventarioActual()->values();
 
-        /*
-         * mPDF puede producir hojas vacías cuando una vista grande mezcla
-         * @page, tablas largas y saltos automáticos. Aquí no se deja que
-         * pagine por su cuenta: cada hoja se crea explícitamente.
-         */
-        $paginas = collect();
-
-        // Para informes pequeños, todo cabe en una sola hoja.
-        if ($movimientos->count() <= 8 && $inventario->count() <= 8) {
-            $paginas->push([
-                'movimientos' => $movimientos,
-                'inventario' => $inventario,
-                'mostrar_resumen' => true,
-            ]);
-        } else {
-            if ($movimientos->isEmpty()) {
-                $paginas->push([
-                    'movimientos' => collect(),
-                    'inventario' => collect(),
-                    'mostrar_resumen' => true,
-                ]);
-            } else {
-                foreach ($movimientos->chunk(8) as $indice => $chunk) {
-                    $paginas->push([
-                        'movimientos' => $chunk->values(),
-                        'inventario' => collect(),
-                        'mostrar_resumen' => $indice === 0,
-                    ]);
-                }
-            }
-
-            foreach ($inventario->chunk(15) as $chunk) {
-                $paginas->push([
-                    'movimientos' => collect(),
-                    'inventario' => $chunk->values(),
-                    'mostrar_resumen' => false,
-                ]);
-            }
-        }
-
-        if ($paginas->isEmpty()) {
-            $paginas->push([
-                'movimientos' => collect(),
-                'inventario' => collect(),
-                'mostrar_resumen' => true,
-            ]);
-        }
-
-        // PDF con Chromium (antes mPDF): una hoja por página ya armada.
-        $css = view('reciclaje.pdf.informe_pichingas_estilos')->render();
-        $totalPaginas = $paginas->count();
-        $cuerpo = '';
-        foreach ($paginas as $indice => $pagina) {
-            $numeroPagina = $indice + 1;
-            $cuerpo .= '<div class="'.($numeroPagina < $totalPaginas ? 'rec-salto' : '').'">'.view('reciclaje.pdf.informe_pichingas_pagina', compact(
-                'pagina', 'resumen', 'desde', 'hasta', 'numeroPagina', 'totalPaginas'
-            ))->render().'</div>';
-        }
-        $html = \App\Services\Reciclaje\Pdf::documento($cuerpo, str_contains($css, '<style') ? '' : $css, 'Historial de lavado de pichingas '.$desde.' a '.$hasta);
-        if (str_contains($css, '<style')) {
-            $html = str_replace('</head>', $css.'</head>', $html);
-        }
+        // PDF con Chromium, diseño igual al del Despacho; Chromium pagina solo (pie con «Página X de Y»).
+        $html = view('reciclaje.pdf.informe_pichingas', compact('movimientos', 'inventario', 'resumen', 'desde', 'hasta'))->render();
 
         $nombre = 'lavado-pichingas-' . $desde . '-a-' . $hasta . '.pdf';
-        return app(\App\Services\Reciclaje\Pdf::class)->respuesta($html, $nombre, ['formato' => 'a4', 'margen' => ['top' => '8mm', 'right' => '9mm', 'bottom' => '12mm', 'left' => '9mm'], 'pie' => '']);
+        return app(\App\Services\Reciclaje\Pdf::class)->respuesta($html, $nombre, \App\Services\Reciclaje\Pdf::pro('Documento controlado · Lavado de pichingas'));
     }
 
     public function agregarTipo(Request $request)

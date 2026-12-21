@@ -1,68 +1,46 @@
-<!doctype html>
-<html lang="es">
-<head>
-    <meta charset="utf-8">
-    <title>Informe de desechos</title>
-    @include('reciclaje.pdf._estilos')
-    <style>
-        .resumen { width:100%; margin:8px 0 10px; border-collapse:collapse; }
-        .resumen td { border:1px solid #e5e5e5; padding:6px 8px; }
-        .resumen .k { color:#555; font-size:9px; text-transform:uppercase; }
-        .resumen .v { color:#0B3C74; font-weight:bold; font-size:12px; }
-        .nota { font-size:9px; color:#555; }
-        table.g th, table.g td { font-size:7.8px; padding:4px; }
-        table.g td { word-wrap:break-word; }
-    </style>
-</head>
-<body>
-@include('reciclaje.pdf._cabecera_reporte')
+@php
+    $f = fn ($d) => \Illuminate\Support\Carbon::parse($d)->format('d/m/Y');
+    $g = fn ($v) => rtrim(rtrim(number_format((float) $v, 2), '0'), '.');
+    $porTipo = $desechos->groupBy(fn ($d) => $d->tipo_residuo ?: 'Sin tipo')->map(fn ($l, $t) => (object) ['tipo' => $t, 'registros' => $l->count(), 'peso' => (float) $l->sum('peso')])->sortByDesc('peso')->values();
+    $filtros = array_filter([$tipoResiduo ? 'Residuo: '.$tipoResiduo : null, $busqueda ? 'Búsqueda: «'.$busqueda.'»' : null]);
+    $n = 0;
+@endphp
+<x-reciclaje.pdf titulo="Informe de Desechos" proceso="Control de residuos"
+    :strip="[['Período', $f($desde).' al '.$f($hasta), true], ['Registros', $totalRegistros], ['Peso total', $g($pesoTotal).' kg'], ['Tipos', $porTipo->count()], ['Emitido', now()->format('d-m-Y')]]">
 
-<h1>Informe de desechos de envases</h1>
-<div class="nota">Período: {{ \Illuminate\Support\Carbon::parse($desde)->format('d/m/Y') }} al {{ \Illuminate\Support\Carbon::parse($hasta)->format('d/m/Y') }}</div>
-@if($busqueda !== '' || $tipoResiduo !== '')
-    <div class="nota">
-        Filtros:
-        @if($tipoResiduo !== '') Residuo: <strong>{{ $tipoResiduo }}</strong>@endif
-        @if($busqueda !== '') @if($tipoResiduo !== '') · @endif Búsqueda: <strong>{{ $busqueda }}</strong>@endif
-    </div>
-@endif
+  <div class="sec"><span class="num">{{ ++$n }}</span><h2>Resumen</h2><span class="ln"></span></div>
+  <div class="kpis">
+    <div class="kpi ok"><span class="l">Peso total</span><span class="v">{{ $g($pesoTotal) }} <small>kg</small></span></div>
+    <div class="kpi"><span class="l">Registros</span><span class="v">{{ $totalRegistros }}</span></div>
+    <div class="kpi"><span class="l">Promedio por registro</span><span class="v">{{ $totalRegistros ? $g($pesoTotal / $totalRegistros) : 0 }} <small>kg</small></span></div>
+    <div class="kpi az"><span class="l">Tipos de residuo</span><span class="v">{{ $porTipo->count() }}</span></div>
+  </div>
+  @if($filtros)<div class="nota" style="margin-top:6px"><b>Filtros:</b> {{ implode(' · ', $filtros) }}</div>@endif
 
-<table class="resumen">
-    <tr>
-        <td style="width:50%"><div class="k">Registros</div><div class="v">{{ $totalRegistros }}</div></td>
-        <td style="width:50%"><div class="k">Peso total registrado</div><div class="v">{{ rtrim(rtrim(number_format($pesoTotal, 2, '.', ','), '0'), '.') }} kg</div></td>
-    </tr>
-</table>
+  @if($porTipo->isNotEmpty())
+    <div class="sec"><span class="num">{{ ++$n }}</span><h2>Por tipo de residuo</h2><span class="ln"></span></div>
+    <table class="t">
+      <thead><tr><th>Tipo de residuo</th><th class="r">Registros</th><th class="r">Peso</th><th class="r" style="width:60px">%</th></tr></thead>
+      <tbody>@foreach($porTipo as $t)<tr><td><b>{{ $t->tipo }}</b></td><td class="r n">{{ $t->registros }}</td><td class="r big">{{ $g($t->peso) }} kg</td><td class="r sub">{{ $pesoTotal ? number_format($t->peso * 100 / $pesoTotal, 1) : 0 }}%</td></tr>@endforeach</tbody>
+      <tfoot><tr><td>TOTAL</td><td class="r">{{ $totalRegistros }}</td><td class="r">{{ $g($pesoTotal) }} kg</td><td class="r">100%</td></tr></tfoot>
+    </table>
+  @endif
 
-<table class="g">
-    <thead>
-        <tr>
-            <th>Fecha</th>
-            <th style="text-align:right">Peso</th>
-            <th>Origen</th>
-            <th>Tipo estañón</th>
-            <th>Tipo de residuo</th>
-            <th>Quién sacó</th>
-            <th>Nota</th>
-        </tr>
-    </thead>
+  <div class="sec"><span class="num">{{ ++$n }}</span><h2>Detalle de registros</h2><span class="ln"></span></div>
+  <table class="t">
+    <thead><tr><th style="width:72px">Fecha</th><th class="r">Peso</th><th>Origen</th><th>Tipo estañón</th><th>Tipo de residuo</th><th>Quién sacó</th><th>Nota</th></tr></thead>
     <tbody>
     @forelse($desechos as $d)
-        <tr>
-            <td>{{ optional($d->fecha)->format('d/m/Y') }}</td>
-            <td style="text-align:right">{{ $d->peso !== null ? rtrim(rtrim(number_format((float)$d->peso, 2, '.', ','), '0'), '.') . ' kg' : '—' }}</td>
-            <td>{{ $d->origen ?: '—' }}</td>
-            <td>{{ $d->tipo_estanon ?: '—' }}</td>
-            <td>{{ $d->tipo_residuo ?: '—' }}</td>
-            <td>{{ $d->quien_saco ?: '—' }}</td>
-            <td>{{ $d->nota ?: '—' }}</td>
-        </tr>
+      <tr><td>{{ optional($d->fecha)->format('d/m/Y') }}</td><td class="r big">{{ $d->peso !== null ? $g($d->peso).' kg' : '—' }}</td><td>{{ $d->origen ?: '—' }}</td>
+        <td>{{ $d->tipo_estanon ?: '—' }}</td><td>{{ $d->tipo_residuo ?: '—' }}</td><td>{{ $d->quien_saco ?: '—' }}</td><td>{{ $d->nota ?: '—' }}</td></tr>
     @empty
-        <tr><td colspan="7" style="text-align:center;color:#777;padding:16px">No hay registros para los filtros seleccionados.</td></tr>
+      <tr><td colspan="7" class="vacio">No hay registros para los filtros seleccionados.</td></tr>
     @endforelse
     </tbody>
-</table>
+  </table>
 
-<div class="lema">Informe generado por el sistema de control de inventario.</div>
-</body>
-</html>
+  <div class="firmas f2">
+    <div class="sig"><div class="role">Responsable</div><div class="name"></div><div class="line">Firma</div></div>
+    <div class="sig alt"><div class="role">Revisado por</div><div class="name"></div><div class="line">Firma</div></div>
+  </div>
+</x-reciclaje.pdf>

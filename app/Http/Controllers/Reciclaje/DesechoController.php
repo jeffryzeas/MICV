@@ -91,12 +91,10 @@ class DesechoController extends Controller
         $tipoResiduo = trim((string) $request->input('tipo_residuo', ''));
 
         // PDF con Chromium (antes mPDF)
-        $html = \App\Services\Reciclaje\Pdf::documento(view('reciclaje.pdf.informe_desechos', compact(
-            'desechos', 'pesoTotal', 'totalRegistros', 'desde', 'hasta', 'busqueda', 'tipoResiduo'
-        ))->render(), '', 'Informe de desechos ' . $desde . ' a ' . $hasta);
+        $html = view('reciclaje.pdf.informe_desechos', compact('desechos', 'pesoTotal', 'totalRegistros', 'desde', 'hasta', 'busqueda', 'tipoResiduo'))->render();
 
         $nombre = 'historial-desechos-' . $desde . '-a-' . $hasta . '.pdf';
-        return app(\App\Services\Reciclaje\Pdf::class)->respuesta($html, $nombre, ['formato' => 'a4', 'orientacion' => 'portrait', 'margen' => ['top' => '14mm', 'right' => '11mm', 'bottom' => '14mm', 'left' => '11mm'], 'pie' => null]);
+        return app(\App\Services\Reciclaje\Pdf::class)->respuesta($html, $nombre, \App\Services\Reciclaje\Pdf::pro('Documento controlado · Informe de desechos'));
     }
 
     private function validar(Request $request): array

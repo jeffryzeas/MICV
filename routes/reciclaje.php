@@ -70,6 +70,7 @@ Route::prefix('reciclaje')->name('reciclaje.')->middleware('rol:admin,cyber')->g
     Route::post('cargas/{carga}/bloques', [CargaController::class, 'agregarBloque'])->name('cargas.bloques.store')->middleware('reciclaje:rec_cargas');
     Route::put('cargas/{carga}/bloques/{bloque}', [CargaController::class, 'actualizarBloque'])->name('cargas.bloques.update')->middleware('reciclaje:rec_cargas');
     Route::delete('cargas/{carga}/bloques/{bloque}', [CargaController::class, 'borrarBloque'])->name('cargas.bloques.destroy')->middleware('reciclaje:rec_cargas');
+    Route::post('cargas/{carga}/registrar', [CargaController::class, 'registrar'])->name('cargas.registrar')->middleware('reciclaje:rec_cargas');
     Route::post('cargas/{carga}/bloques/{bloque}/items', [CargaController::class, 'agregarItem'])->name('cargas.items.store')->middleware('reciclaje:rec_cargas');
     Route::put('cargas/{carga}/bloques/{bloque}/items/{item}', [CargaController::class, 'actualizarItem'])->name('cargas.items.update')->middleware('reciclaje:rec_cargas');
     Route::delete('cargas/{carga}/bloques/{bloque}/items/{item}', [CargaController::class, 'borrarItem'])->name('cargas.items.destroy')->middleware('reciclaje:rec_cargas');

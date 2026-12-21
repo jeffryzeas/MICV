@@ -1,27 +1,53 @@
-<!DOCTYPE html><html><head><meta charset="utf-8">
-@php $p = $perfil ?? \App\Models\Reciclaje\PerfilNegocio::actual(); $azul = optional($p)->color_primario ?: '#0B3C74'; @endphp
-<style>
-body{font-family:sans-serif;color:#111;font-size:11px}h1{color:{{ $azul }};font-size:17px;margin:0}h2{color:{{ $azul }};font-size:12px;margin:14px 0 5px}.sub{color:#555;font-size:10px;margin-top:3px}.rule{border-bottom:2px solid {{ $azul }};margin:8px 0 12px}table{width:100%;border-collapse:collapse;margin-top:6px}th{background:#eef3fb;color:{{ $azul }};text-align:left;padding:6px;border:1px solid #cfe0f3;font-size:9px}td{padding:6px;border:1px solid #e5e5e5;font-size:10px}.der{text-align:right}.centro{text-align:center}.tot{font-weight:bold;background:#f7f9fc}.entrada{color:#087b50}.gasto{color:#9a5a00}
-</style></head><body>
-@include('reciclaje.pdf._cabecera_reporte')
-<h1>Historial de Pintura — {{ $pintura->nombre }}</h1>
-<div class="sub">{{ $pintura->codigo ? 'Código: '.$pintura->codigo.' · ' : '' }}Período: {{ \Illuminate\Support\Carbon::parse($desde)->format('d/m/Y') }} al {{ \Illuminate\Support\Carbon::parse($hasta)->format('d/m/Y') }} · Filtro: {{ $tipoHistorial === 'todos' ? 'entradas y gastos' : $tipoHistorial }} · {{ $p->nombre ?? 'REI' }}</div>
-<div class="rule"></div>
-<div>Disponible actual: <b>{{ rtrim(rtrim(number_format($pintura->disponible(),2),'0'),'.') }} cubetas</b> · Total acumulado: <b>{{ rtrim(rtrim(number_format($pintura->cubetas_total,2),'0'),'.') }}</b> · Gastado histórico: <b>{{ rtrim(rtrim(number_format($pintura->gastado(),2),'0'),'.') }}</b></div>
+@php
+    $f = fn ($d) => \Illuminate\Support\Carbon::parse($d)->format('d/m/Y');
+    $g = fn ($v) => rtrim(rtrim(number_format((float) $v, 2), '0'), '.');
+    $n = 0;
+@endphp
+<x-reciclaje.pdf titulo="Historial de Pintura" proceso="Entradas y gastos de pintura"
+    :strip="[['Código', $pintura->codigo ?: '—', true], ['Pintura', $pintura->nombre], ['Período', $f($desde).' al '.$f($hasta)], ['Filtro', $tipoHistorial === 'todos' ? 'Entradas y gastos' : ucfirst($tipoHistorial).'s'], ['Emitido', now()->format('d-m-Y')]]">
 
-@if($tipoHistorial !== 'gasto')
-<h2>ENTRADAS</h2>
-<table><tr><th>Fecha</th><th class="der">Cubetas</th><th>Descripción / procedencia</th><th>Responsable</th></tr>
-@php $te=0; @endphp
-@forelse($entradas as $en)@php $te += (float)$en->cubetas; @endphp<tr><td>{{ optional($en->fecha)->format('d/m/Y') }}</td><td class="der entrada">+{{ rtrim(rtrim(number_format($en->cubetas,2),'0'),'.') }}</td><td>{{ $en->descripcion ?? '—' }}</td><td>{{ $en->responsable ?? '—' }}</td></tr>@empty<tr><td colspan="4" class="centro" style="color:#888">Sin entradas en el período.</td></tr>@endforelse
-@if($entradas->count())<tr class="tot"><td>TOTAL ENTRADAS</td><td class="der">{{ rtrim(rtrim(number_format($te,2),'0'),'.') }}</td><td colspan="2"></td></tr>@endif</table>
-@endif
+  <div class="sec"><span class="num">{{ ++$n }}</span><h2>Existencia</h2><span class="ln"></span></div>
+  <div class="kpis">
+    <div class="kpi ok"><span class="l">Disponible actual</span><span class="v">{{ $g($pintura->disponible()) }} <small>cubetas</small></span></div>
+    <div class="kpi"><span class="l">Total acumulado</span><span class="v">{{ $g($pintura->cubetas_total) }} <small>cubetas</small></span></div>
+    <div class="kpi"><span class="l">Gastado histórico</span><span class="v">{{ $g($pintura->gastado()) }} <small>cubetas</small></span></div>
+    <div class="kpi az"><span class="l">Estañones pintados (período)</span><span class="v">{{ (int) $gastos->sum('estanones_pintados') }}</span></div>
+  </div>
 
-@if($tipoHistorial !== 'entrada')
-<h2>GASTOS / SALIDAS</h2>
-<table><tr><th>Fecha</th><th class="der">Cubetas</th><th class="der">Gal. pintura</th><th class="der">Gal. thinner</th><th class="der">Pintados</th><th>Color</th><th>Responsable</th></tr>
-@php $tg=0;$tp=0;$tt=0;$tpi=0; @endphp
-@forelse($gastos as $g)@php $tg+=(float)$g->cubetas;$tp+=(float)$g->galones_pintura;$tt+=(float)$g->galones_thinner;$tpi+=(int)$g->estanones_pintados; @endphp<tr><td>{{ optional($g->fecha)->format('d/m/Y') }}</td><td class="der gasto">-{{ rtrim(rtrim(number_format($g->cubetas,2),'0'),'.') }}</td><td class="der">{{ $g->galones_pintura !== null ? rtrim(rtrim(number_format($g->galones_pintura,2),'0'),'.') : '—' }}</td><td class="der">{{ $g->galones_thinner !== null ? rtrim(rtrim(number_format($g->galones_thinner,2),'0'),'.') : '—' }}</td><td class="der">{{ $g->estanones_pintados ?? '—' }}</td><td>{{ $g->color ?? '—' }}</td><td>{{ $g->responsable ?? '—' }}</td></tr>@empty<tr><td colspan="7" class="centro" style="color:#888">Sin gastos en el período.</td></tr>@endforelse
-@if($gastos->count())<tr class="tot"><td>TOTALES</td><td class="der">{{ rtrim(rtrim(number_format($tg,2),'0'),'.') }}</td><td class="der">{{ rtrim(rtrim(number_format($tp,2),'0'),'.') }}</td><td class="der">{{ rtrim(rtrim(number_format($tt,2),'0'),'.') }}</td><td class="der">{{ $tpi }}</td><td colspan="2"></td></tr>@endif</table>
-@endif
-</body></html>
+  @if($tipoHistorial !== 'gasto')
+    <div class="sec"><span class="num">{{ ++$n }}</span><h2>Entradas</h2><span class="ln"></span></div>
+    <table class="t">
+      <thead><tr><th style="width:72px">Fecha</th><th class="r" style="width:80px">Cubetas</th><th>Descripción / procedencia</th><th>Responsable</th></tr></thead>
+      <tbody>
+      @forelse($entradas as $en)
+        <tr><td>{{ optional($en->fecha)->format('d/m/Y') }}</td><td class="r big"><span class="mas">+{{ $g($en->cubetas) }}</span></td><td>{{ $en->descripcion ?: '—' }}</td><td>{{ $en->responsable ?: '—' }}</td></tr>
+      @empty
+        <tr><td colspan="4" class="vacio">Sin entradas en el período.</td></tr>
+      @endforelse
+      </tbody>
+      @if($entradas->count())<tfoot><tr><td>TOTAL</td><td class="r">+{{ $g($entradas->sum('cubetas')) }}</td><td colspan="2"></td></tr></tfoot>@endif
+    </table>
+  @endif
+
+  @if($tipoHistorial !== 'entrada')
+    <div class="sec"><span class="num">{{ ++$n }}</span><h2>Gastos / salidas</h2><span class="ln"></span></div>
+    <table class="t">
+      <thead><tr><th style="width:72px">Fecha</th><th class="r">Cubetas</th><th class="r">Gal. pintura</th><th class="r">Gal. thinner</th><th class="r">Pintados</th><th>Color</th><th>Responsable</th></tr></thead>
+      <tbody>
+      @forelse($gastos as $gs)
+        <tr><td>{{ optional($gs->fecha)->format('d/m/Y') }}</td><td class="r big"><span class="menos">-{{ $g($gs->cubetas) }}</span></td>
+          <td class="r n">{{ $gs->galones_pintura !== null ? $g($gs->galones_pintura) : '—' }}</td><td class="r n">{{ $gs->galones_thinner !== null ? $g($gs->galones_thinner) : '—' }}</td>
+          <td class="r n">{{ $gs->estanones_pintados ?? '—' }}</td><td>{{ $gs->color ?: '—' }}</td><td>{{ $gs->responsable ?: '—' }}</td></tr>
+      @empty
+        <tr><td colspan="7" class="vacio">Sin gastos en el período.</td></tr>
+      @endforelse
+      </tbody>
+      @if($gastos->count())<tfoot><tr><td>TOTALES</td><td class="r">-{{ $g($gastos->sum('cubetas')) }}</td><td class="r">{{ $g($gastos->sum('galones_pintura')) }}</td><td class="r">{{ $g($gastos->sum('galones_thinner')) }}</td><td class="r">{{ (int) $gastos->sum('estanones_pintados') }}</td><td colspan="2"></td></tr></tfoot>@endif
+    </table>
+  @endif
+
+  <div class="firmas f2">
+    <div class="sig"><div class="role">Responsable de pintura</div><div class="name"></div><div class="line">Firma</div></div>
+    <div class="sig alt"><div class="role">Revisado por</div><div class="name"></div><div class="line">Firma</div></div>
+  </div>
+</x-reciclaje.pdf>
