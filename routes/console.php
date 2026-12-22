@@ -15,6 +15,8 @@ Artisan::command('micv:limpiar', function () {
 })->purpose('Borra datos vencidos según la política de privacidad');
 
 \Illuminate\Support\Facades\Schedule::command('micv:limpiar')->dailyAt('03:15');
+// Colas: los trabajos fallidos de más de 30 días se borran solos (la tabla no crece sin fin).
+\Illuminate\Support\Facades\Schedule::command('queue:prune-failed --hours=720')->dailyAt('03:20');
 
 // Herramientas PDF: los archivos subidos y resultados se borran solos a las pocas horas.
 Artisan::command('pdf:limpiar {--horas=}', function () {

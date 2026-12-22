@@ -21,6 +21,20 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Consultas lentas: quedan en el registro para encontrar a tiempo lo que pone lento el sistema
+        // cuando hay muchos negocios trabajando (no afecta a la persona; solo anota).
+        if (!$this->app->runningUnitTests()) {
+            \Illuminate\Support\Facades\DB::listen(function ($q) {
+                if ($q->time >= (float) config('micv.consulta_lenta_ms', 1500)) {
+                    \Illuminate\Support\Facades\Log::warning('Consulta lenta', ['ms' => round($q->time), 'sql' => \Illuminate\Support\Str::limit($q->sql, 500),
+                        'ruta' => request()?->route()?->getName(), 'usuario' => auth()->id()]);
+                }
+            });
+            \Illuminate\Support\Facades\DB::whenQueryingForLongerThan((int) config('micv.solicitud_lenta_ms', 5000), function ($conexion, $evento) {
+                \Illuminate\Support\Facades\Log::warning('Solicitud con mucho tiempo en la base de datos', ['ms' => round($conexion->totalQueryDuration()),
+                    'ruta' => request()?->route()?->getName(), 'url' => request()?->path(), 'usuario' => auth()->id()]);
+            });
+        }
         // Reciclaje: los documentos usan los datos (nombre, logos, frase) de la recicladora actual.
         \Illuminate\Support\Facades\View::composer(['reciclaje.*', 'components.reciclaje.*'], function ($v) {
             if (!array_key_exists('perfil', $v->getData())) {

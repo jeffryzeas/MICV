@@ -73,7 +73,7 @@ class EnvioController extends Controller
         $u = $this->actor($r);
         $cuentas = GmailCuenta::with('user:id,name')->where('activo', true)->whereNotNull('verificada_en')->whereNotNull('clave')
             ->whereHas('user', fn ($w) => $w->where('activo', true))->when(! $u->esAdmin(), fn ($w) => $w->where('user_id', $u->id))->orderBy('correo')->get();
-        $clientes = Cliente::visiblesPara($u)->where('activo', true)->orderBy('primer_nombre')->get();
+        $clientes = Cliente::personas()->visiblesPara($u)->where('activo', true)->orderBy('primer_nombre')->get();
         $empresas = PostulacionEmpresa::visibles($u)->where('activa', true)->orderBy('nombre')->get();
 
         return $this->privado(response()->view('postulaciones.crear', compact('cuentas', 'clientes', 'empresas')));

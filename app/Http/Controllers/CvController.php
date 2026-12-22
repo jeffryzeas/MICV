@@ -16,6 +16,7 @@ class CvController extends Controller
     /** Vista previa en HTML (exactamente lo que va al PDF). */
     public function vista(Request $request, Cliente $cliente)
     {
+        abort_if($cliente->esEmpresa(), 404, 'Las empresas son clientes de facturación de su negocio; no tienen CV en MiCV.');
         abort_unless($cliente->esVisiblePara($request->user()), 403, 'No tiene acceso a este CV.');
         [$diseno, $paleta, $foto, $idioma] = $this->opciones($request);
         $html = view("cv.$diseno", CvDatos::armar($cliente, $diseno, $paleta, $foto, $request->user(), $idioma) + ['modoPantalla' => true])->render();
@@ -26,6 +27,7 @@ class CvController extends Controller
     /** PDF con Chromium. ?descargar=1 lo baja; si no, lo abre en el navegador. */
     public function pdf(Request $request, Cliente $cliente)
     {
+        abort_if($cliente->esEmpresa(), 404, 'Las empresas son clientes de facturación de su negocio; no tienen CV en MiCV.');
         abort_unless($cliente->esVisiblePara($request->user()), 403, 'No tiene acceso a este CV.');
         [$diseno] = $opc = $this->opciones($request);
 
@@ -49,6 +51,7 @@ class CvController extends Controller
     /** CV en Word (.docx) editable. */
     public function word(Request $request, Cliente $cliente)
     {
+        abort_if($cliente->esEmpresa(), 404, 'Las empresas son clientes de facturación de su negocio; no tienen CV en MiCV.');
         abort_unless($cliente->esVisiblePara($request->user()), 403, 'No tiene acceso a este CV.');
         $opc = $this->opciones($request);
         try {
@@ -69,6 +72,7 @@ class CvController extends Controller
     /** Envía el CV en PDF al correo de la persona (o al de la cuenta del usuario). */
     public function enviar(Request $request, Cliente $cliente)
     {
+        abort_if($cliente->esEmpresa(), 404, 'Las empresas son clientes de facturación de su negocio; no tienen CV en MiCV.');
         $u = $request->user();
         abort_unless($cliente->esVisiblePara($u), 403, 'No tiene acceso a este CV.');
         if($u->esCliente() && $u->telefonoSinCorreo())return response()->json(['ok'=>false,'mensaje'=>'Verifique su correo antes de enviar documentos a esa dirección. Puede hacerlo desde Mi cuenta.'],422);

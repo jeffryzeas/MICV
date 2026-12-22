@@ -66,10 +66,10 @@ class EnvioController extends Controller
     public function create(Request $r)
     {
         $cuenta = $this->cuenta($r);
-        $clientes = Cliente::visiblesPara($r->user())->where('activo', true)->orderBy('primer_nombre')->get();
+        $clientes = Cliente::personas()->visiblesPara($r->user())->where('activo', true)->orderBy('primer_nombre')->get();
         if ($r->query('tipo') === 'tarjeta') {
             abort_unless($r->user()->esAdmin() || $r->user()->esCliente() || $r->user()->tienePermiso('tarjetas'), 403);
-            $persona = Cliente::visiblesPara($r->user())->where('activo', true)->findOrFail($r->query('cliente_id', $r->user()->cliente?->id));
+            $persona = Cliente::personas()->visiblesPara($r->user())->where('activo', true)->findOrFail($r->query('cliente_id', $r->user()->cliente?->id));
             $tarjeta = Tarjeta::de($persona);
             $tarjeta->setRelation('cliente', $persona);
             $tarjetaHtml = TarjetaRender::html($tarjeta, 'pantalla');
@@ -88,7 +88,7 @@ class EnvioController extends Controller
         if (! $r->user()->esAdmin()) {
             $tipo = $r->input('tipo') === 'tarjeta' ? 'tarjetas' : 'cv';
             abort_unless($r->user()->esCliente() || $r->user()->tienePermiso($tipo), 403);
-            Cliente::visiblesPara($r->user())->where('activo', true)->findOrFail($r->input('cliente_id', $r->user()->cliente?->id));
+            Cliente::personas()->visiblesPara($r->user())->where('activo', true)->findOrFail($r->input('cliente_id', $r->user()->cliente?->id));
         }
         $d = $r->validate(['telefono' => ['required', 'string', 'regex:/^\+[1-9][0-9]{7,14}$/D']]);
         $nombre = $r->user()->esAdmin() ? (string) $r->input('contacto', 'Destinatario') : 'Destinatario de Mi CV';
@@ -146,7 +146,7 @@ class EnvioController extends Controller
         $c = $this->cuenta($r);
         $this->lista($c);
         if (! $r->user()->esAdmin()) {
-            $persona = Cliente::visiblesPara($r->user())->where('activo', true)->findOrFail($r->input('cliente_id', $r->user()->cliente?->id));
+            $persona = Cliente::personas()->visiblesPara($r->user())->where('activo', true)->findOrFail($r->input('cliente_id', $r->user()->cliente?->id));
             $tipo = $r->input('tipo') === 'tarjeta' ? 'tarjeta' : 'cv';
             abort_unless($r->user()->esCliente() || $r->user()->tienePermiso($tipo === 'tarjeta' ? 'tarjetas' : 'cv'), 403);
             $r->merge(['cliente_id' => $persona->id, 'tipo' => $tipo, 'contacto' => mb_substr(($tipo === 'tarjeta' ? 'Tarjeta de ' : 'CV de ').$persona->nombreCompleto(), 0, 80), 'mensaje' => 'Saludos cordiales. Le compartimos '.($tipo === 'tarjeta' ? 'la tarjeta de presentación' : 'el currículum').' de '.mb_substr($persona->nombreCompleto(), 0, 200).'.', 'diseno' => $r->input('diseno', Configuracion::actual()->cv()['diseno_defecto']), 'idioma' => $r->input('idioma', 'es')]);

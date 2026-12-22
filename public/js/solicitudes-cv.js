@@ -97,15 +97,38 @@
     if (form.dataset.pasoError==='1') { maximo=pasos.length-1; const errores=JSON.parse(document.getElementById('scv-errors').textContent); const nombre=errores.find(k=>!["seguridad","general"].includes(k)); const campo=nombre ? form.elements.namedItem(nombre.replace(/\.([^.]*)/g,'[$1]')) : null; const destino=campo ? pasos.findIndex(s=>s.contains(campo)) : pasos.length-1; mostrar(Math.max(0,destino),false); document.getElementById('scv-status').textContent='Hay datos que revisar. Su información escrita se conserva; si adjuntó una foto, selecciónela de nuevo.'; }
     function vigencia(){const segundos=Math.max(0,Math.ceil((limite-performance.now())/1000)), horas=Math.floor(segundos/3600), minutos=Math.floor(segundos%3600/60); document.getElementById('scv-remaining').textContent=`Quedan ${horas ? horas+' h ' : ''}${minutos} min`;if(performance.now()>=limite&&!vencido){vencido=true;enviar.disabled=true;siguiente.disabled=true;document.getElementById('scv-status').textContent='El enlace ha vencido. No se puede enviar. Solicite un nuevo enlace al negocio.';}}
     setInterval(vigencia,1000);vigencia();
-    const defaults=JSON.parse(document.getElementById('scv-default-palettes').textContent), colores=document.getElementById('scv-paleta'), seleccionado=document.getElementById('scv-selected');
-    function seleccion(){form.querySelectorAll('[name=diseno]').forEach(r=>{r.closest('article').classList.toggle('ring-2',r.checked);r.closest('article').classList.toggle('ring-azul-800',r.checked);});const el=form.querySelector('[name=diseno]:checked');seleccionado.textContent='Diseño elegido: '+el.closest('label').querySelector('strong').textContent;}
-    form.querySelectorAll('[name=diseno]').forEach(el=>el.addEventListener('change',()=>{if(defaults[el.value])colores.value=defaults[el.value];seleccion();})); seleccion();
-    document.getElementById('scv-search').addEventListener('input',e=>{const q=e.target.value.trim().toLocaleLowerCase();form.querySelectorAll('[data-design-title]').forEach(el=>el.hidden=!el.dataset.designTitle.toLocaleLowerCase().includes(q));});
-    const dialog=document.getElementById('scv-dialog'), frame=document.getElementById('scv-frame');let abierto='';
-    function escala(){const scale=Math.min(1,(dialog.clientWidth-32)/816);frame.style.transform=`scale(${scale})`;frame.parentElement.style.height=`${1056*scale}px`;}
-    new ResizeObserver(escala).observe(dialog);
-    form.querySelectorAll('[data-ampliar]').forEach(b=>b.addEventListener('click',()=>{abierto=b.dataset.ampliar;document.getElementById('scv-dialog-title').textContent=b.dataset.nombre;const u=new URL(form.dataset.ejemplo.replace('DISENO',abierto),location.origin);u.searchParams.set('paleta',defaults[abierto]||colores.value);frame.src=u.href;dialog.showModal();escala();}));
-    document.getElementById('scv-close').addEventListener('click',()=>dialog.close());
-    document.getElementById('scv-use').addEventListener('click',()=>{const r=form.querySelector(`[name=diseno][value="${abierto}"]`);r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}));dialog.close();r.closest('article').scrollIntoView({block:'center'});});
-    dialog.addEventListener('close',()=>frame.removeAttribute('src'));
+    // Documento: ejemplo del tipo elegido y validación mientras escribe (no dice si ya está registrado).
+    const ayudas = JSON.parse(document.getElementById('scv-ayudas')?.textContent || '{}'), numero = document.getElementById('scv-numero');
+    const ayudaDoc = document.getElementById('scv-doc-ayuda'), estadoDoc = document.getElementById('scv-doc-estado');
+    const token = form.querySelector('input[name=_token]')?.value;
+    const AYUDA_CEDULA = 'Cédula de Nicaragua: 14 caracteres, ej. 001-010190-0001A.';
+    function ayudaTipo() {
+        const t = tipo.value; ayudaDoc.textContent = t === 'cedula' ? AYUDA_CEDULA : (ayudas[t] || '');
+        const m = ayudaDoc.textContent.match(/ej\.\s*([^)]+?)(?:\)|\.?$)/i); numero.placeholder = m ? 'Ej: ' + m[1].trim().replace(/\.$/, '') : 'Escríbalo tal como aparece en su documento';
+    }
+    let espera = null, turno = 0;
+    async function validarDocumento() {
+        const n = numero.value.trim(); clearTimeout(espera);
+        if (!n) { estadoDoc.textContent = ''; numero.classList.remove('border-red-500', 'border-emerald-500'); return; }
+        espera = setTimeout(async () => {
+            const mio = ++turno; estadoDoc.textContent = 'Revisando…'; estadoDoc.className = 'mt-1 block text-sm font-semibold normal-case text-gray-500';
+            try {
+                const r = await fetch(form.dataset.documento, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': token }, credentials: 'same-origin',
+                    body: JSON.stringify({ tipo_documento: tipo.value, numero_documento: n }) });
+                if (mio !== turno) return;
+                if (!r.ok) { estadoDoc.textContent = r.status === 429 ? 'Espere un momento y siga escribiendo.' : 'No se pudo revisar ahora; se revisará al enviar.'; return; }
+                const d = await r.json(); if (d.vacio) { estadoDoc.textContent = ''; return; }
+                const ok = !!d.valida;
+                numero.classList.toggle('border-emerald-500', ok); numero.classList.toggle('border-red-500', !ok);
+                estadoDoc.className = 'mt-1 block text-sm font-semibold normal-case ' + (ok ? 'text-emerald-700' : 'text-red-600');
+                estadoDoc.textContent = ok
+                    ? '✓ Documento válido' + (d.formateado ? ' · ' + d.formateado : '') + (d.fecha_nacimiento ? ' · Nació el ' + d.fecha_nacimiento + (d.municipio ? ' en ' + d.municipio + (d.departamento ? ', ' + d.departamento : '') : '') : '') + (d.resumen ? ' · ' + d.resumen : '')
+                    : '✗ ' + ((d.errores || [])[0] || 'Revise el número.');
+            } catch (e) { if (mio === turno) estadoDoc.textContent = 'Sin conexión; se revisará al enviar.'; }
+        }, 450);
+    }
+    numero?.addEventListener('input', validarDocumento);
+    tipo.addEventListener('change', () => { ayudaTipo(); validarDocumento(); });
+    pais.addEventListener('change', () => { ayudaTipo(); validarDocumento(); });
+    ayudaTipo(); if (numero?.value) validarDocumento();
 })();

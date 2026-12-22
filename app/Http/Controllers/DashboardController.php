@@ -32,7 +32,7 @@ class DashboardController extends Controller
             return redirect()->route('reciclaje.inicio');
         }
         if (!$u->esAdmin() && (!$u->esEncargado() || !$u->tienePermiso('clientes.ver'))) { return view('equipo.inicio'); }
-        $base = Cliente::query()->visiblesPara($u);
+        $base = Cliente::query()->personas()->visiblesPara($u);
         $inicioMes = now()->startOfMonth();
         $hace6 = now()->startOfMonth()->subMonths(5);
 

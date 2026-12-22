@@ -70,7 +70,7 @@ class ClientesFiltro
     /** Clientes que esta persona puede ver, sin filtros (para los totales). */
     public function base(): Builder
     {
-        return Cliente::query()->visiblesPara($this->u)
+        return Cliente::query()->personas()->visiblesPara($this->u)
             ->when($this->f['cyber_id'] !== '', fn ($w) => $w->whereHas('cybers', fn ($x) => $x->where('cybers.id', $this->f['cyber_id'])));
     }
 

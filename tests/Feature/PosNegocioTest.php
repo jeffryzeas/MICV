@@ -138,6 +138,24 @@ class PosNegocioTest extends TestCase
         $this->actingAs($ana2)->get(route('clientes.show', $ana))->assertOk()->assertDontSee('Últimas compras');
     }
 
+    public function test_empresas_no_pasan_a_micv(): void
+    {
+        [$c, $u] = $this->negocio('pos');
+        $this->actingAs($u)->post(route('clientes.store'), ['tipo_persona' => 'juridica', 'primer_nombre' => 'Distribuidora El Sol S.A.', 'tipo_documento' => 'juridica', 'numero_documento' => '3101123456'])
+            ->assertSessionHasNoErrors();
+        $empresa = Cliente::where('numero_documento', '3101123456')->firstOrFail();
+        $this->assertTrue($empresa->esEmpresa());
+        // El negocio sí la ve como su cliente de facturación
+        $this->actingAs($u)->get(route('clientes.index'))->assertOk()->assertSee('Distribuidora El Sol');
+
+        // El administrador no la ve en MiCV ni puede hacerle CV
+        $admin = User::create(['usuario' => 'ADM'.Str::random(4), 'email' => Str::random(6).'@example.test', 'name' => 'Admin', 'password' => 'Prueba12345678', 'rol' => 'admin', 'activo' => true]);
+        $this->actingAs($admin)->get(route('clientes.index'))->assertOk()->assertDontSee('Distribuidora El Sol');
+        $this->actingAs($admin)->get(route('clientes.show', $empresa))->assertRedirect(route('clientes.index'));
+        $this->actingAs($admin)->get(route('cv.pdf', $empresa))->assertNotFound();
+        $this->assertSame(0, Cliente::personas()->whereKey($empresa->id)->count());
+    }
+
     public function test_recicladora_ve_sus_modulos_sin_grupo_y_el_admin_agrupados(): void
     {
         [$rec, $u] = $this->negocio('reciclaje', array_keys(Reciclaje::MODULOS));

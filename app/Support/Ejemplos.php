@@ -32,6 +32,12 @@ class Ejemplos
         'US' => ['(305) 555-1234', '123 Main St, Miami, FL 33130', '0', 3.50, 2.20, 'Miami'],
     ];
 
+    /** Países con ejemplos propios. */
+    public static function paises(): array
+    {
+        return array_keys(self::PAISES);
+    }
+
     public static function de(?string $pais): array
     {
         $p = strtoupper((string) $pais);

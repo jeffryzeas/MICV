@@ -126,7 +126,7 @@
                 </select>
                 <div class="jz-campo sin-label">
                     <x-icono name="phone" class="jz-icono size-4" /><x-icono name="check-circle-2" class="jz-check size-4" />
-                    <input type="tel" name="telefono" inputmode="tel" placeholder="8888 8888" value="{{ $val('telefono') }}" class="{{ $in }}">
+                    <input type="tel" name="telefono" inputmode="tel" data-ej="telefono" placeholder="Ej: 8888 7777" value="{{ $val('telefono') }}" class="{{ $in }}">
                 </div>
                 <select name="telefono_red" aria-label="Red del teléfono" class="campo jz-redes col-span-2 sm:col-span-1" data-actual="{{ $val('telefono_red') }}">
                     @foreach($redes as $r)<option value="{{ $r }}" @selected($val('telefono_red') === $r)>{{ $r }}</option>@endforeach
@@ -156,7 +156,7 @@
         <div class="jz-campo">
             <label class="{{ $lb }}">Dirección donde vive</label>
             <x-icono name="map-pin" class="jz-icono size-4" /><x-icono name="check-circle-2" class="jz-check size-4" />
-            <input type="text" name="direccion" placeholder="Ej: Del parque central, 200 m norte" value="{{ $val('direccion') }}" class="{{ $in }}">
+            <input type="text" name="direccion" data-ej="direccion" placeholder="Ej: Del parque central, 200 m norte" value="{{ $val('direccion') }}" class="{{ $in }}">
         </div>
     </div>
     <h4 class="text-xs font-bold uppercase text-gray-500 mt-5 mb-2 flex items-center gap-2"><x-icono name="link" class="size-3.5" /> Perfiles en internet <span class="font-normal normal-case">(opcional, salen con su ícono en el CV)</span></h4>
@@ -235,6 +235,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
 (function () {
     const PAISES = @json(\App\Support\Pais::paraJs());
+    // Ejemplos según el país (teléfono, dirección) para quien no sabe qué poner.
+    const EJEMPLOS = @json(collect(\App\Support\Ejemplos::paises())->mapWithKeys(fn ($c) => [$c => \Illuminate\Support\Arr::only(\App\Support\Ejemplos::de($c), ['telefono', 'direccion'])]));
     const NAC = @json(\App\Support\Nacionalidades::paraJs());
     const selSexo = document.getElementById('fSexo');
     const selEstado = document.getElementById('jzEstadoCivil');
@@ -330,6 +332,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     window.jzAplicarPais = function (cod, cambiarValores) {
         const p = PAISES[cod] || PAISES.NI;
+        const ej = EJEMPLOS[cod];
+        if (ej) document.querySelectorAll('[data-ej]').forEach(el => { if (ej[el.dataset.ej]) el.placeholder = 'Ej: ' + ej[el.dataset.ej]; });
         const cs = document.getElementById('campoSeguro'); if (cs) cs.classList.toggle('hidden', !p.seguro_largo);
         document.querySelectorAll('[data-etq]').forEach(el => { const k = el.getAttribute('data-etq'); if (p[k]) el.textContent = p[k]; });
         document.querySelectorAll('select.jz-redes').forEach(function (sel) {

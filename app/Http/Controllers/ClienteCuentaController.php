@@ -57,6 +57,7 @@ class ClienteCuentaController extends Controller
 
     public function estado(Request $r, Cliente $cliente)
     {
+        abort_if($cliente->esEmpresa(), 404, 'Las empresas son clientes de facturación de su negocio; no tienen CV en MiCV.');
         $cuenta = $this->cuenta($r, $cliente);
         $d = $r->validate(['activo' => 'required|boolean']);
         $activo = (bool) $d['activo'];
@@ -71,6 +72,7 @@ class ClienteCuentaController extends Controller
 
     public function verificar(Request $r, Cliente $cliente)
     {
+        abort_if($cliente->esEmpresa(), 404, 'Las empresas son clientes de facturación de su negocio; no tienen CV en MiCV.');
         $cuenta = $this->cuenta($r, $cliente, soloAdmin: true);
         if ($cuenta->email_verified_at) {
             return back()->with('mensaje', 'El correo ya estaba verificado.');
@@ -84,6 +86,7 @@ class ClienteCuentaController extends Controller
 
     public function recuperar(Request $r, Cliente $cliente)
     {
+        abort_if($cliente->esEmpresa(), 404, 'Las empresas son clientes de facturación de su negocio; no tienen CV en MiCV.');
         $cuenta = $this->cuenta($r, $cliente);
         abort_unless($cuenta->activo, 422, 'Primero active la cuenta.');
         abort_unless(filled($cuenta->email), 422, 'La cuenta no tiene correo.');
@@ -101,6 +104,7 @@ class ClienteCuentaController extends Controller
 
     public function cerrar(Request $r, Cliente $cliente)
     {
+        abort_if($cliente->esEmpresa(), 404, 'Las empresas son clientes de facturación de su negocio; no tienen CV en MiCV.');
         $cuenta = $this->cuenta($r, $cliente);
         $n = self::cerrarSesiones($cuenta);
         Actividad::registrar('cliente_cuenta_sesiones', '#'.$cliente->id.' '.$cuenta->usuario.' ('.$n.')');

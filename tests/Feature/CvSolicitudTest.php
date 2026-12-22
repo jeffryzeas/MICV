@@ -134,7 +134,7 @@ class CvSolicitudTest extends TestCase
         $this->get(route('cv-enlace.ejemplo', [$s->token, 'aurora']))->assertForbidden();
         $this->captcha('cv_enlace');
         $this->post(route('cv-enlace.entrar', $s->token), $this->datos())->assertRedirect($url);
-        $this->get($url)->assertOk()->assertSee('scv-form', false)->assertSee('Su foto y sus datos personales')->assertSee('aurora.png', false);
+        $this->get($url)->assertOk()->assertSee('scv-form', false)->assertSee('Empiece por su foto')->assertDontSee('aurora.png', false);
         $this->get(route('cv-enlace.ejemplo', [$s->token, 'aurora']))->assertOk()->assertDontSee('María')->assertSee('Lorem');
     }
 
@@ -164,7 +164,8 @@ class CvSolicitudTest extends TestCase
         $this->assertArrayNotHasKey('cyber_id', $s->datos);
         $this->assertArrayNotHasKey('notas', $s->datos);
         $this->assertArrayNotHasKey('rol', $s->datos);
-        $this->assertSame('coral', $s->diseno);
+        // La persona ya no elige diseño: queda el diseño por defecto del sistema, aunque mande otro.
+        $this->assertSame(\App\Models\Configuracion::actual()->cv()['diseno_defecto'], $s->diseno);
         $this->assertStringNotContainsString('María', DB::table('cv_solicitudes')->value('datos'));
         $this->assertSame(0, Cliente::count());
         $this->get(route('cv-enlace.listo'))->assertOk()->assertDontSee('102340567');
@@ -188,7 +189,7 @@ class CvSolicitudTest extends TestCase
     public function test_valida_datos_y_no_guarda_una_solicitud_incompleta(): void
     {
         $s = $this->enlace();
-        $this->recibir($s, ['telefono' => '', 'primer_nombre' => '', 'diseno' => 'inexistente'])->assertSessionHasErrors('diseno');
+        $this->recibir($s, ['telefono' => '', 'primer_nombre' => ''])->assertSessionHasErrors(['telefono', 'primer_nombre']);
         $this->recibir($s, ['telefono' => ''])->assertSessionHasErrors('telefono');
         $this->assertNull($s->fresh()->recibido_en);
     }
@@ -201,7 +202,7 @@ class CvSolicitudTest extends TestCase
         $datos = $this->datos();
         $datos['solicitud_cv_id'] = $s->id;
         $datos['primer_nombre'] = 'María Corregida';
-        $this->post(route('clientes.store'), $datos)->assertSessionHasNoErrors()->assertRedirect()->assertSessionHas('cv_solicitud_opciones.diseno', 'coral');
+        $this->post(route('clientes.store'), $datos)->assertSessionHasNoErrors()->assertRedirect()->assertSessionHas('cv_solicitud_opciones.diseno', \App\Models\Configuracion::actual()->cv()['diseno_defecto']);
         $s->refresh();
         $this->assertNotNull($s->atendida_en);
         $this->assertNull($s->datos);
@@ -262,7 +263,7 @@ class CvSolicitudTest extends TestCase
         $s->refresh();
         $this->assertNull($s->foto);
         $this->assertSame($ruta, $s->cliente->foto);
-        $this->assertSame('coral', $s->cliente->cv_preferencias['diseno']);
+        $this->assertSame(\App\Models\Configuracion::actual()->cv()['diseno_defecto'], $s->cliente->cv_preferencias['diseno']);
         Storage::disk('local')->assertExists($ruta);
         $this->get(route('solicitudes-cv.foto', $s))->assertNotFound();
         $this->get(route('clientes.foto', $s->cliente))->assertOk();
@@ -287,5 +288,18 @@ class CvSolicitudTest extends TestCase
             $this->actingAs($u)->get(route('solicitudes-cv.index'))->assertForbidden();
             $this->post(route('solicitudes-cv.crear'), ['etiqueta' => 'X', 'minutos' => 30])->assertForbidden();
         }
+    }
+
+    public function test_formulario_sin_diseno_con_foto_primero_y_documento_en_vivo(): void
+    {
+        $s = $this->enlace();
+        $ses = ['cv_enlace' => [$s->id => now()->addHour()->timestamp]];
+        $this->withSession($ses)->get(route('cv-enlace.abrir', $s->token))->assertOk()
+            ->assertDontSee('Elija cómo quiere presentarse')->assertSee('1. Empiece por su foto')->assertSee('scv-doc-estado', false);
+        $this->postJson(route('cv-enlace.documento', $s->token), ['tipo_documento' => 'cedula_cr', 'numero_documento' => '102340567'])->assertOk()->assertJson(['valida' => true]);
+        $this->postJson(route('cv-enlace.documento', $s->token), ['tipo_documento' => 'cedula_cr', 'numero_documento' => '12'])->assertOk()->assertJson(['valida' => false]);
+        // Nunca revela si la persona ya está registrada
+        \App\Models\Cliente::create(['primer_nombre' => 'Ya', 'primer_apellido' => 'Existe', 'tipo_documento' => 'cedula_cr', 'numero_documento' => '102340567']);
+        $this->postJson(route('cv-enlace.documento', $s->token), ['tipo_documento' => 'cedula_cr', 'numero_documento' => '102340567'])->assertOk()->assertJsonMissingPath('existe')->assertDontSee('Existe');
     }
 }

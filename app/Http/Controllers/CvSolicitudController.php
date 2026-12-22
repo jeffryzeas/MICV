@@ -155,6 +155,36 @@ class CvSolicitudController extends Controller
         return response()->view('cv.'.$diseno, CvDatos::armar(CvEjemplo::cliente(), $diseno, $paleta, false) + ['modoPantalla' => false])->withHeaders($this->cabeceras());
     }
 
+    /**
+     * Validación del documento en tiempo real para quien llena el enlace. Solo dice si el número es
+     * válido (y la fecha/lugar de nacimiento que trae la cédula); nunca si la persona ya está registrada.
+     */
+    public function documento(Request $r, string $token)
+    {
+        $s = $this->publico($token);
+        abort_unless($this->acceso($r, $s), 403);
+        $d = $r->validate(['tipo_documento' => 'required|string|max:30', 'numero_documento' => 'nullable|string|max:40']);
+        $tipo = $d['tipo_documento'];
+        $numero = \App\Support\Documentos::limpiar($tipo, $d['numero_documento'] ?? '');
+        if ($numero === '') {
+            return response()->json(['vacio' => true])->withHeaders($this->cabeceras());
+        }
+        if ($tipo === 'cedula') {
+            $v = \App\Services\CedulaValidator::validar($numero);
+            $res = ['valida' => $v['valida'], 'errores' => $v['errores'], 'fecha_nacimiento' => $v['fecha_nacimiento'], 'edad' => $v['edad'],
+                'municipio' => $v['municipio'], 'departamento' => $v['departamento'],
+                'formateado' => strlen($numero) === 14 ? substr($numero, 0, 3).'-'.substr($numero, 3, 6).'-'.substr($numero, 9, 5) : $numero];
+        } else {
+            $v = \App\Support\Documentos::validar($tipo, $numero);
+            $res = ['valida' => $v['valida'], 'errores' => $v['errores'] ?? [], 'formateado' => $v['formateado'] ?? $numero, 'resumen' => $v['resumen'] ?? null];
+        }
+        if (\App\Models\DocumentoBloqueado::estaBloqueado($numero)) {
+            $res = ['valida' => false, 'errores' => [\App\Models\DocumentoBloqueado::MENSAJE]];
+        }
+
+        return response()->json($res)->withHeaders($this->cabeceras());
+    }
+
     public function recibir(Request $r, string $token, ClienteGuardar $guardar)
     {
         $s = $this->publico($token);
@@ -162,8 +192,11 @@ class CvSolicitudController extends Controller
         if (AntiBot::esRobot($r) || ($error = Recaptcha::verificar($r->input('recaptcha_token'), 'cv_solicitud', true))) {
             return redirect()->route('cv-enlace.abrir', $token)->withInput($r->except(['recaptcha_token', '_token']))->withErrors(['seguridad' => $error ?? 'Revise la verificación de seguridad.'])->withHeaders($this->cabeceras());
         }
-        $op = $r->validate(['diseno' => ['required', Rule::in(array_keys(CvDatos::DISENOS))], 'paleta' => ['required', Rule::in(array_keys(Configuracion::PALETAS_PRO))], 'idioma' => 'required|in:es,en', 'acepto' => 'accepted']);
-        unset($op['acepto']);
+        // La persona solo llena sus datos: el diseño, los colores y el idioma los decide el negocio al generar el CV.
+        $r->validate(['acepto' => 'accepted']);
+        $diseno = Configuracion::actual()->cv()['diseno_defecto'] ?? 'aurora';
+        $diseno = isset(CvDatos::DISENOS[$diseno]) ? $diseno : array_key_first(CvDatos::DISENOS);
+        $op = ['diseno' => $diseno, 'paleta' => CvDatos::PALETAS_NUEVAS[$diseno] ?? 'marino', 'idioma' => 'es'];
         $datos = $guardar->validarRecepcion($r);
         $foto = $r->hasFile('foto') ? Archivos::guardarImagen($r->file('foto'), 'solicitudes-cv/'.$s->id, 900) : null;
         try {

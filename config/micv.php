@@ -35,4 +35,7 @@ return [
         'url'     => env('MICV_MODELO_FONDO_URL', 'https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2net_human_seg.onnx'),
         'timeout' => (int) env('MICV_FONDO_TIMEOUT', 120),
     ],
+    // Rendimiento: a partir de cuántos milisegundos una consulta o una solicitud se anota como lenta.
+    'consulta_lenta_ms' => (int) env('MICV_CONSULTA_LENTA_MS', 1500),
+    'solicitud_lenta_ms' => (int) env('MICV_SOLICITUD_LENTA_MS', 5000),
 ];

@@ -257,6 +257,9 @@ class ClienteController extends Controller
         if (ClienteFacturacionController::aplica($request->user())) {
             return app(ClienteFacturacionController::class)->show($request, $cliente);
         }
+        if ($cliente->esEmpresa()) { // empresas: solo las ve su negocio, en su POS
+            return redirect()->route('clientes.index')->with('error', 'Las empresas son clientes de facturación de su negocio; no se manejan en MiCV.');
+        }
         $cliente->load(['estudios', 'experiencias', 'idiomas', 'habilidades', 'referencias', 'creador', 'cybers', 'usuario']);
         $cfg = Configuracion::actual();
         $u = $request->user();
@@ -284,6 +287,9 @@ class ClienteController extends Controller
         if (ClienteFacturacionController::aplica($request->user())) {
             return app(ClienteFacturacionController::class)->edit($request, $cliente);
         }
+        if ($cliente->esEmpresa()) { // empresas: solo las ve su negocio, en su POS
+            return redirect()->route('clientes.index')->with('error', 'Las empresas son clientes de facturación de su negocio; no se manejan en MiCV.');
+        }
         $cliente->load(['estudios', 'experiencias', 'idiomas', 'habilidades', 'referencias', 'cybers']);
 
         return view('clientes.edit', [
@@ -298,6 +304,9 @@ class ClienteController extends Controller
         $this->autorizar($request, $cliente);
         if (ClienteFacturacionController::aplica($request->user())) {
             return app(ClienteFacturacionController::class)->update($request, $cliente);
+        }
+        if ($cliente->esEmpresa()) { // empresas: solo las ve su negocio, en su POS
+            return redirect()->route('clientes.index')->with('error', 'Las empresas son clientes de facturación de su negocio; no se manejan en MiCV.');
         }
         $guardar->actualizar($request, $cliente);
         Actividad::registrar('cliente_editar', "#{$cliente->id} {$cliente->nombreCompleto()}");

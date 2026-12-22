@@ -102,7 +102,7 @@ class Cumpleanos
         $hoy = ($hoy ?? self::ahora())->copy()->startOfDay();
         $felicitados = CumpleFelicitacion::where('anio', $hoy->year)->where('estado', 'enviado')->pluck('cliente_id')->flip();
 
-        return Cliente::visiblesPara($u)->with('usuario')->whereNotNull('fecha_nacimiento')->where('activo', true)->get()
+        return Cliente::personas()->visiblesPara($u)->with('usuario')->whereNotNull('fecha_nacimiento')->where('activo', true)->get()
             ->map(function (Cliente $c) use ($hoy, $felicitados, $u) {
                 $prox = self::proximo($c->fecha_nacimiento, $hoy);
                 $wa = DestinosCv::whatsapp($u, $c);
@@ -160,7 +160,7 @@ class Cumpleanos
         }
         $conf->update(['cumple_ultimo' => $ahora->toDateString()]); // primero, para no repetir si algo tarda
         $hechos = [];
-        Cliente::whereNotNull('fecha_nacimiento')->where('activo', true)->with('usuario')
+        Cliente::personas()->whereNotNull('fecha_nacimiento')->where('activo', true)->with('usuario')
             ->where(function ($q) use ($ahora) {
                 $q->where(fn ($w) => $w->whereMonth('fecha_nacimiento', $ahora->month)->whereDay('fecha_nacimiento', $ahora->day));
                 if (!$ahora->isLeapYear() && $ahora->format('m-d') === '02-28') {

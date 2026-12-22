@@ -111,7 +111,7 @@ class PlantillaController extends Controller
     {
         $q = trim((string) $r->query('q'));
         $dig = preg_replace('/\D/', '', $q);
-        $lista = Cliente::whereNotNull('telefono')->where('telefono', '!=', '')
+        $lista = Cliente::personas()->whereNotNull('telefono')->where('telefono', '!=', '')
             ->when($q !== '', fn ($w) => $w->where(function ($x) use ($q, $dig) {
                 foreach (explode(' ', $q) as $palabra) {
                     if ($palabra === '') {

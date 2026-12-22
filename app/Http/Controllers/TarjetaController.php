@@ -24,7 +24,7 @@ class TarjetaController extends Controller
     public function index(Request $request)
     {
         $q = mb_substr(trim((string) $request->query("q")), 0, 80);
-        $clientes = Cliente::visiblesPara($request->user())
+        $clientes = Cliente::personas()->visiblesPara($request->user())
             ->when(
                 $q,
                 fn($w) => $w->where(
@@ -51,6 +51,7 @@ class TarjetaController extends Controller
 
     public function editar(Request $request, Cliente $cliente)
     {
+        abort_if($cliente->esEmpresa(), 404, 'Las empresas son clientes de facturación de su negocio; no tienen CV en MiCV.');
         $this->autorizar($request, $cliente);
         $t = Tarjeta::de($cliente);
 
@@ -64,6 +65,7 @@ class TarjetaController extends Controller
     /** Vista previa en vivo (sin guardar). */
     public function vista(Request $request, Cliente $cliente)
     {
+        abort_if($cliente->esEmpresa(), 404, 'Las empresas son clientes de facturación de su negocio; no tienen CV en MiCV.');
         $this->autorizar($request, $cliente);
         $t = $this->llenar($request, $cliente, false);
         $logoTemporal = $request->input("logo_temporal");
@@ -81,6 +83,7 @@ class TarjetaController extends Controller
 
     public function guardar(Request $request, Cliente $cliente)
     {
+        abort_if($cliente->esEmpresa(), 404, 'Las empresas son clientes de facturación de su negocio; no tienen CV en MiCV.');
         $this->autorizar($request, $cliente);
         $t = $this->llenar($request, $cliente, true);
         $this->guardarTarjeta($t);
@@ -97,6 +100,7 @@ class TarjetaController extends Controller
         Cliente $cliente,
         string $formato,
     ) {
+        abort_if($cliente->esEmpresa(), 404, 'Las empresas son clientes de facturación de su negocio; no tienen CV en MiCV.');
         $this->autorizar($request, $cliente);
         abort_unless(in_array($formato, ["png", "pdf", "hoja"], true), 404);
         $t = $this->llenar($request, $cliente, true);
@@ -122,6 +126,7 @@ class TarjetaController extends Controller
     /** Envía la tarjeta (PNG + hoja para imprimir) al correo. */
     public function enviar(Request $request, Cliente $cliente)
     {
+        abort_if($cliente->esEmpresa(), 404, 'Las empresas son clientes de facturación de su negocio; no tienen CV en MiCV.');
         $this->autorizar($request, $cliente);
         $u = $request->user();
         if($u->esCliente() && $u->telefonoSinCorreo())return response()->json(['ok'=>false,'mensaje'=>'Verifique su correo antes de enviar documentos a esa dirección. Puede hacerlo desde Mi cuenta.'],422);

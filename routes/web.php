@@ -110,6 +110,7 @@ Route::prefix('solicitud-cv/{token}')->name('cv-enlace.')->group(function () {
     Route::get('/', [\App\Http\Controllers\CvSolicitudController::class, 'abrir'])->middleware('throttle:60,1,micv-enlace-abrir-')->name('abrir');
     Route::post('acceder', [\App\Http\Controllers\CvSolicitudController::class, 'entrar'])->middleware('throttle:10,1,micv-enlace-acceso-')->name('entrar');
     Route::get('ejemplo/{diseno}', [\App\Http\Controllers\CvSolicitudController::class, 'ejemplo'])->middleware('throttle:90,1,micv-enlace-ejemplo-')->name('ejemplo');
+    Route::post('documento', [\App\Http\Controllers\CvSolicitudController::class, 'documento'])->middleware('throttle:40,1,micv-enlace-documento-')->name('documento');
     Route::post('/', [\App\Http\Controllers\CvSolicitudController::class, 'recibir'])->middleware('throttle:10,1,micv-enlace-recibir-')->name('recibir');
 });
 
