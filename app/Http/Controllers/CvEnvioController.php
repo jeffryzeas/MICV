@@ -45,6 +45,7 @@ class CvEnvioController extends Controller
 
     public function whatsapp(Request $r, Cliente $cliente, Entregas $entregas, string $tipo = 'cv')
     {
+        abort_if($cliente->esEmpresa(), 404, 'Las empresas son clientes de facturación de su negocio; no tienen CV en MiCV.');
         $tipo = $tipo === 'tarjeta' ? 'tarjeta' : 'cv';
         $doc = $tipo === 'cv' ? 'el CV' : 'la tarjeta';
         $this->permitir($r, $cliente);
@@ -77,6 +78,7 @@ class CvEnvioController extends Controller
 
     public function telegram(Request $r, Cliente $cliente, TelegramCvCliente $telegram, PostulacionPdf $pdf, string $tipo = 'cv')
     {
+        abort_if($cliente->esEmpresa(), 404, 'Las empresas son clientes de facturación de su negocio; no tienen CV en MiCV.');
         $tipo = $tipo === 'tarjeta' ? 'tarjeta' : 'cv';
         $this->permitir($r, $cliente);
         $op = $this->opciones($r);

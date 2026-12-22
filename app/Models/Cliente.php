@@ -83,6 +83,18 @@ class Cliente extends Model
     }
 
     /** El admin ve todos; un usuario de cyber solo los clientes de su cyber. */
+    /** Las empresas (cédula jurídica) son solo clientes de facturación de su negocio: no entran a MiCV (CV, cartas, tarjetas…). */
+    public function esEmpresa(): bool
+    {
+        return $this->tipo_persona === 'juridica';
+    }
+
+    /** Solo personas: lo que se maneja en MiCV. */
+    public function scopePersonas(Builder $q): Builder
+    {
+        return $q->where(fn ($w) => $w->whereNull('clientes.tipo_persona')->orWhere('clientes.tipo_persona', '!=', 'juridica'));
+    }
+
     public function scopeVisiblesPara(Builder $q, ?User $u): Builder
     {
         if ($u && $u->esAdmin()) {

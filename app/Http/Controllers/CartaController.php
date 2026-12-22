@@ -54,7 +54,7 @@ class CartaController extends Controller
             return response()->json([]);
         }
         $limpio = \App\Services\ClienteGuardar::limpiar($q);
-        $clientes = Cliente::visiblesPara($request->user())
+        $clientes = Cliente::personas()->visiblesPara($request->user())
             ->where(function ($w) use ($q, $limpio) {
                 $w->where('primer_nombre', 'like', "%$q%")->orWhere('primer_apellido', 'like', "%$q%")
                   ->orWhere('segundo_apellido', 'like', "%$q%");

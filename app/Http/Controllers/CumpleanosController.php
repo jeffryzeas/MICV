@@ -33,7 +33,7 @@ class CumpleanosController extends Controller
             'conf' => Configuracion::actual(),
             'whatsapp' => $esAdmin ? Cumpleanos::estadoWhatsApp() : [false, ''],
             'enviadas' => $esAdmin ? CumpleFelicitacion::with(['cliente', 'usuario'])->latest('id')->limit(15)->get() : collect(),
-            'sinFecha' => Cliente::visiblesPara($u)->where('activo', true)->whereNull('fecha_nacimiento')->count(),
+            'sinFecha' => Cliente::personas()->visiblesPara($u)->where('activo', true)->whereNull('fecha_nacimiento')->count(),
         ]);
     }
 
@@ -53,6 +53,7 @@ class CumpleanosController extends Controller
     /** Solo el administrador (la cuenta de WhatsApp es la de MiCV), y solo el día del cumpleaños. */
     public function felicitar(Request $r, Cliente $cliente, Cumpleanos $cumple)
     {
+        abort_if($cliente->esEmpresa(), 404, 'Las empresas son clientes de facturación de su negocio; no tienen CV en MiCV.');
         $u = $r->user();
         abort_unless($u->esAdmin() && $cliente->esVisiblePara($u), 403);
         abort_unless($cliente->fecha_nacimiento && Cumpleanos::cumpleEl($cliente->fecha_nacimiento, Cumpleanos::ahora()), 422, 'Hoy no es su cumpleaños.');
