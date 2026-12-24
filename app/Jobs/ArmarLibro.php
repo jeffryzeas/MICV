@@ -39,14 +39,22 @@ class ArmarLibro implements ShouldQueue
         $p = (new Portada)->pdf($libro, $info['paginas'], $disco->path($rutas['portada']));
         (new Portada)->jpg($libro, $info['paginas'], $disco->path($rutas['portada_jpg']));
         (new Epub)->armar($libro, $disco->path($rutas['portada_jpg']), $disco->path($rutas['epub']));
-        (new Portada)->libroCompleto($libro, $info['paginas'], $disco->path($rutas['interior']), $disco->path($rutas['lectura']));
+        // El PDF para leer es un extra: si falla, se avisa pero los archivos para Amazon quedan listos igual.
+        $aviso = null;
+        try {
+            (new Portada)->libroCompleto($libro, $info['paginas'], $disco->path($rutas['interior']), $disco->path($rutas['lectura']));
+        } catch (\Throwable $e) {
+            report($e);
+            unset($rutas['lectura']);
+            $aviso = 'Los archivos para Amazon están listos, pero no se pudo crear el «Libro completo (PDF para leer)»: '.$e->getMessage();
+        }
 
         // Borra archivos viejos con otro nombre (si cambió el título)
         foreach ($disco->files($dir) as $f) {
             if (!in_array($f, $rutas, true)) $disco->delete($f);
         }
         $libro->forceFill(['archivos' => $rutas + ['info' => $info + ['lomo' => $p['lomo'], 'portada_ancho' => $p['ancho'], 'portada_alto' => $p['alto']]],
-            'paginas' => $info['paginas'], 'estado' => 'listo', 'error' => null, 'armado_en' => now()])->save();
+            'paginas' => $info['paginas'], 'estado' => 'listo', 'error' => $aviso, 'armado_en' => now()])->save();
 
         return $info;
     }

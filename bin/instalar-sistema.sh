@@ -72,7 +72,7 @@ if (( micv_paquetes )); then
     command -v apt-get >/dev/null || { echo 'Instalador de paquetes compatible con Ubuntu/Debian. Use --sin-paquetes en otro sistema ya preparado.' >&2; exit 1; }
     echo '[1/9] Dependencias del sistema…'
     apt-get update
-    micv_apt=(nginx composer git curl ca-certificates unzip xz-utils php-cli php-fpm php-mysql php-sqlite3 php-mbstring php-xml php-curl php-zip php-gd php-intl php-bcmath python3 python3-venv ffmpeg espeak-ng fonts-dejavu-core fonts-liberation fontconfig libnss3 libx11-6 libxcomposite1 libxdamage1 libxext6 libxfixes3 libxrandr2 libgbm1 libxcb1 libdrm2 libpango-1.0-0 libcairo2)
+    micv_apt=(nginx composer git curl ca-certificates unzip xz-utils php-cli php-fpm php-mysql php-sqlite3 php-mbstring php-xml php-curl php-zip php-gd php-intl php-bcmath python3 python3-venv ffmpeg espeak-ng fonts-dejavu-core fonts-liberation fontconfig poppler-utils qpdf libnss3 libx11-6 libxcomposite1 libxdamage1 libxext6 libxfixes3 libxrandr2 libgbm1 libxcb1 libdrm2 libpango-1.0-0 libcairo2)
     for micv_alternativas in 'libasound2t64 libasound2' 'libatk1.0-0t64 libatk1.0-0' 'libatk-bridge2.0-0t64 libatk-bridge2.0-0' 'libcups2t64 libcups2' 'libgtk-3-0t64 libgtk-3-0'; do
         for micv_paquete in $micv_alternativas; do
             if apt-cache show "$micv_paquete" >/dev/null 2>&1; then micv_apt+=("$micv_paquete"); break; fi

@@ -11,7 +11,7 @@ spec=importlib.util.spec_from_file_location('servicios',ROOT/'resources/instalac
 class InstalacionTest(unittest.TestCase):
     def test_libros_tiene_comando_aparte_y_tambien_esta_en_el_instalador_general(self):
         aparte=(ROOT/'bin/instalar-libros.sh').read_text()
-        self.assertIn('micv-libros.service',aparte);self.assertIn('systemctl enable micv-libros',aparte);self.assertNotIn('apt-get',aparte)
+        self.assertIn('micv-libros.service',aparte);self.assertIn('systemctl enable micv-libros',aparte);self.assertIn('apt-get install -y poppler-utils qpdf',aparte)
         general=(ROOT/'bin/instalar-sistema.sh').read_text()
         self.assertGreaterEqual(general.count('micv-libros'),2)
         self.assertIn('queue:work libros',s.unidades('/var/www/micv','/usr/bin/php','www-data')['micv-libros.service'])
