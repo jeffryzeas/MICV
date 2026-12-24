@@ -69,14 +69,19 @@ class Portada
             $this->pagina($libro, $paginas, 'portada', $tmp.'-a.pdf');
             $this->pagina($libro, $paginas, 'contra', $tmp.'-b.pdf');
             $partes = [escapeshellarg($tmp.'-a.pdf'), escapeshellarg($interior), escapeshellarg($tmp.'-b.pdf')];
-            // qpdf si está; si no, pdfunite (viene con poppler-utils, que el sistema ya usa).
-            if (self::existe('qpdf')) {
-                exec('qpdf --empty --pages '.implode(' ', $partes).' -- '.escapeshellarg($destino).' 2>&1', $salida, $codigo);
-                $ok = $codigo === 0 || $codigo === 3; // 3 = solo avisos
-            } elseif (self::existe('pdfunite')) {
+            // pdfunite primero (poppler-utils, que el sistema ya usa); qpdf de respaldo, con el rango
+            // de páginas explícito («1-z») porque algunas versiones confunden el archivo con un rango.
+            $salida = []; $codigo = 1; $ok = false;
+            if (self::existe('pdfunite')) {
                 exec('pdfunite '.implode(' ', $partes).' '.escapeshellarg($destino).' 2>&1', $salida, $codigo);
-                $ok = $codigo === 0;
-            } else {
+                $ok = $codigo === 0 && is_file($destino);
+            }
+            if (!$ok && self::existe('qpdf')) {
+                $salida = [];
+                exec('qpdf --empty --pages '.implode(' ', array_map(fn ($a) => $a.' 1-z', $partes)).' -- '.escapeshellarg($destino).' 2>&1', $salida, $codigo);
+                $ok = ($codigo === 0 || $codigo === 3) && is_file($destino); // 3 = solo avisos
+            }
+            if (!self::existe('pdfunite') && !self::existe('qpdf')) {
                 throw new \RuntimeException('Para el PDF completo falta qpdf. En el servidor: sudo apt install -y qpdf');
             }
             if (!$ok || !is_file($destino)) {
