@@ -87,7 +87,7 @@ micv_php="${MICV_PHP_BIN:-$(command -v php)}"
 id "$micv_usuario" >/dev/null
 mkdir -p storage/app/private storage/framework/{sessions,views,cache/data} storage/logs bootstrap/cache .cache/puppeteer
 echo '[2/9] Deteniendo trabajadores para actualizar…'
-micv_unidades=(micv-cola micv-postulaciones micv-video micv-tiktok micv-tiktok-pdf micv-tiktok-evidencias micv-tiktok-telegram micv-telegram-cv micv-telegram-login micv-scheduler.timer micv-tiktok-limpieza.timer)
+micv_unidades=(micv-cola micv-postulaciones micv-libros micv-video micv-tiktok micv-tiktok-pdf micv-tiktok-evidencias micv-tiktok-telegram micv-telegram-cv micv-telegram-login micv-scheduler.timer micv-tiktok-limpieza.timer)
 systemctl stop "${micv_unidades[@]}" 2>/dev/null || true
 echo '[3/9] Dependencias PHP y Node…'
 COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
@@ -158,7 +158,7 @@ for micv_cron_usuario in root "$micv_usuario" "${SUDO_USER:-root}"; do
 done
 systemd-analyze verify /etc/systemd/system/micv-*.service /etc/systemd/system/micv-*.timer
 systemctl daemon-reload
-micv_activar=(micv-cola micv-postulaciones micv-video micv-tiktok micv-tiktok-pdf micv-tiktok-evidencias micv-tiktok-telegram micv-telegram-cv micv-telegram-login micv-tiktok-limpieza.timer)
+micv_activar=(micv-cola micv-postulaciones micv-libros micv-video micv-tiktok micv-tiktok-pdf micv-tiktok-evidencias micv-tiktok-telegram micv-telegram-cv micv-telegram-login micv-tiktok-limpieza.timer)
 if (( ! micv_cron )); then micv_activar+=(micv-scheduler.timer); else systemctl disable --now micv-scheduler.timer 2>/dev/null || true; echo 'Se conserva el cron existente de schedule:run.'; fi
 systemctl enable "${micv_activar[@]}"
 systemctl restart "${micv_activar[@]}"

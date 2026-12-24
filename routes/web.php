@@ -216,6 +216,7 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
         require __DIR__.'/pdf.php';
         require __DIR__.'/nasa.php';
         require __DIR__.'/whatsapp.php';
+        require __DIR__.'/libros.php';
         require __DIR__.'/driver.php';
         require __DIR__.'/reciclaje.php';
 

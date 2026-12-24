@@ -421,6 +421,7 @@ class Menu
         if (\App\Services\Driver\Acceso::puedeEntrar($u)) $items[]=['id'=>'driver','url'=>route('driver.index'),'icon'=>'hard-drive','label'=>'Driver'];
         if (\App\Support\HerramientasPdf::puedeUsar($u)) $items[]=['id'=>'pdf','url'=>route('pdf.index'),'icon'=>'file-cog','label'=>'Herramientas PDF'];
         if (\App\Support\ModuloNasa::puedeUsar($u)) $items[]=['id'=>'nasa','url'=>route('nasa.index'),'icon'=>'rocket','label'=>'NASA'];
+        if ($u->esAdmin()) $items[]=['id'=>'libros','url'=>route('libros.index'),'icon'=>'book-open','label'=>'Libros KDP'];
         if ($u->esAdmin()) $items[]=['id'=>'whatsapp','url'=>route('whatsapp.index'),'icon'=>'message-circle','label'=>'WhatsApp','badge'=>\App\Models\WhatsApp\Contacto::where('no_leidos','>',0)->count() ?: null];
         if ($u->esAdmin()) $items[]=['id'=>'telegram-chat','url'=>route('admin.telegram-cv.chat'),'icon'=>'send','label'=>'Telegram (chats)'];
         if ($u->tienePermiso('contabilidad.ver')) $items[]=['id'=>'contabilidad','url'=>route('contabilidad.index'),'icon'=>'calculator','label'=>'Ingresos y gastos'];
@@ -447,7 +448,7 @@ class Menu
         }
         unset($item);
         // Daily work first, administrative settings last; permission filtering stays below.
-        $orden = array_flip(['dashboard', 'reciclaje', 'clientes', 'clientes-nuevo', 'clientes-importar', 'autoservicio', 'solicitudes-cv', 'pos', 'contabilidad', 'driver', 'documentos', 'pdf', 'nasa', 'fotos', 'tarjetas', 'cartas', 'postulaciones', 'correos', 'whatsapp', 'telegram-chat', 'chat', 'equipo', 'marca', 'cybers', 'usuarios', 'configuracion', 'seguridad', 'perfil']);
+        $orden = array_flip(['dashboard', 'reciclaje', 'clientes', 'clientes-nuevo', 'clientes-importar', 'autoservicio', 'solicitudes-cv', 'pos', 'contabilidad', 'driver', 'documentos', 'pdf', 'nasa', 'libros', 'fotos', 'tarjetas', 'cartas', 'postulaciones', 'correos', 'whatsapp', 'telegram-chat', 'chat', 'equipo', 'marca', 'cybers', 'usuarios', 'configuracion', 'seguridad', 'perfil']);
         usort($items, fn ($a, $b) => ($orden[$a['id']] ?? 16) <=> ($orden[$b['id']] ?? 16));
 
         $lista = array_values(

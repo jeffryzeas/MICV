@@ -19,10 +19,10 @@ class Configuracion extends Model
         'marca_facebook', 'marca_instagram', 'marca_tiktok', 'pie_pagina',
         'legal_responsable', 'legal_identificacion', 'legal_pais', 'legal_terminos', 'legal_privacidad',
         'legal_contrato', 'legal_cookies', 'legal_version', 'legal_actualizado_en', 'android_paquete', 'android_sha256',
-        'cumple_activo', 'cumple_hora', 'cumple_mensaje', 'cumple_ultimo',
+        'cumple_activo', 'cumple_hora', 'cumple_mensaje', 'cumple_ultimo', 'gemini_api_key', 'gemini_modelo',
     ];
 
-    protected $hidden = ['smtp_password', 'recaptcha_secret_key', 'nasa_api_key'];
+    protected $hidden = ['smtp_password', 'recaptcha_secret_key', 'nasa_api_key', 'gemini_api_key'];
 
     protected function casts(): array
     {
@@ -36,6 +36,7 @@ class Configuracion extends Model
             'nasa_negocios'        => 'boolean',
             'nasa_clientes'        => 'boolean',
             'nasa_api_key'         => 'encrypted',
+            'gemini_api_key'       => 'encrypted',
             'pdf_clientes'         => 'boolean',
             'legal_actualizado_en' => 'datetime',
             'cumple_activo'        => 'boolean',

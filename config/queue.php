@@ -60,6 +60,16 @@ return [
             'after_commit' => false,
         ],
 
+        // Libros KDP: escribir capítulos con IA y armar PDF/EPUB (puede tardar varios minutos).
+        'libros' => [
+            'driver' => 'database',
+            'connection' => env('DB_QUEUE_CONNECTION'),
+            'table' => env('DB_QUEUE_TABLE', 'jobs'),
+            'queue' => 'libros',
+            'retry_after' => 960,
+            'after_commit' => false,
+        ],
+
         'video-promocional' => [
             'driver' => 'database',
             'connection' => env('DB_QUEUE_CONNECTION'),

@@ -14,6 +14,12 @@ return [
     |
     */
 
+    // IA para escribir libros (Libros KDP). La llave también se puede guardar desde el sistema.
+    'gemini' => [
+        'key' => env('GEMINI_API_KEY'),
+        'model' => env('GEMINI_MODEL'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],
