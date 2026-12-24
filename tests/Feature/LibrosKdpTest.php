@@ -155,7 +155,12 @@ class LibrosKdpTest extends TestCase
         $this->assertGreaterThanOrEqual(24, $info['paginas']);
         $this->assertSame(0, $info['paginas'] % 2);
         $this->assertSame(0, $info['capitulos_en_par'], 'Todos los capítulos empiezan en página derecha');
-        foreach (['interior', 'portada', 'portada_jpg', 'epub'] as $k) Storage::disk('local')->assertExists($l->archivo($k));
+        foreach (['interior', 'portada', 'portada_jpg', 'epub', 'lectura'] as $k) Storage::disk('local')->assertExists($l->archivo($k));
+        // PDF para leer: portada + interior + contraportada, todo en 6 × 9
+        $lectura = (string) shell_exec('pdfinfo '.escapeshellarg(Storage::disk('local')->path($l->archivo('lectura'))));
+        $this->assertMatchesRegularExpression('/Pages:\s+'.($info['paginas'] + 2).'\b/', $lectura);
+        $this->assertMatchesRegularExpression('/Page size:\s+432 x 648 pts/', $lectura);
+        $this->actingAs($this->admin)->get(route('libros.ver', $l))->assertSee('Libro completo (PDF para leer)');
 
         $pdf = (string) shell_exec('pdfinfo '.escapeshellarg(Storage::disk('local')->path($l->archivo('interior'))));
         $this->assertMatchesRegularExpression('/Page size:\s+432 x 648 pts/', $pdf); // 6 × 9 in

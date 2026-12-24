@@ -45,4 +45,31 @@ class Portada
         CvPdf::navegador($this->html($libro, $paginas, 'ebook'))->timeout(180)->windowSize(1600, $alto)->setScreenshotType('jpeg', 92)
             ->waitForFunction('window.tarjetaLista === true', null, 20000)->save($destino);
     }
+
+    /** Una sola página del tamaño del libro (portada o contraportada), para el PDF de lectura. */
+    public function pagina(Libro $libro, int $paginas, string $cual, string $destino): void
+    {
+        $t = Kdp::tamano($libro->tamano);
+        $b = CvPdf::navegador($this->html($libro, $paginas, $cual === 'contra' ? 'contra' : 'ebook', 96))->timeout(180)->showBackground()->margins(0, 0, 0, 0)
+            ->paperSize($t['ancho'] * 25.4, $t['alto'] * 25.4, 'mm')->setOption('preferCSSPageSize', true)
+            ->waitForFunction('window.tarjetaLista === true', null, 20000);
+        file_put_contents($destino, $b->pdf());
+    }
+
+    /** Libro completo para leer: portada a color + interior + contraportada, en un solo PDF. */
+    public function libroCompleto(Libro $libro, int $paginas, string $interior, string $destino): void
+    {
+        $tmp = sys_get_temp_dir().'/libro-'.$libro->id.'-'.bin2hex(random_bytes(4));
+        try {
+            $this->pagina($libro, $paginas, 'portada', $tmp.'-a.pdf');
+            $this->pagina($libro, $paginas, 'contra', $tmp.'-b.pdf');
+            $cmd = 'qpdf --empty --pages '.escapeshellarg($tmp.'-a.pdf').' '.escapeshellarg($interior).' '.escapeshellarg($tmp.'-b.pdf').' -- '.escapeshellarg($destino).' 2>&1';
+            exec($cmd, $salida, $codigo);
+            if (!is_file($destino) || ($codigo !== 0 && $codigo !== 3)) { // 3 = avisos de qpdf
+                throw new \RuntimeException('No se pudo unir el PDF completo: '.implode(' ', $salida));
+            }
+        } finally {
+            @unlink($tmp.'-a.pdf'); @unlink($tmp.'-b.pdf');
+        }
+    }
 }

@@ -4,9 +4,11 @@
     $c1 = $libro->portada_color1; $c2 = $libro->portada_color2;
     $pl = $libro->portada_plantilla;
     $s = $p['sangrado']; $tapa = $p['tapa']; $alto = $p['altoTapa']; $lomo = $p['lomo'];
-    $soloFrente = $modo === 'ebook';
-    $W = $soloFrente ? $tapa : $p['ancho']; $H = $soloFrente ? $alto : $p['alto'];
-    $xFrente = $soloFrente ? 0 : $s + $tapa + $lomo; $yTapa = $soloFrente ? 0 : $s;
+    // ebook = solo la portada; contra = solo la contraportada (PDF para leer); impresa = todo con lomo y sangrado
+    $soloFrente = $modo === 'ebook'; $soloAtras = $modo === 'contra';
+    if ($soloAtras) $s = 0;
+    $W = ($soloFrente || $soloAtras) ? $tapa : $p['ancho']; $H = ($soloFrente || $soloAtras) ? $alto : $p['alto'];
+    $xFrente = $soloFrente ? 0 : $s + $tapa + $lomo; $yTapa = ($soloFrente || $soloAtras) ? 0 : $s;
     $xAtras = $s; $seguro = 0.4;
     $titulo = $libro->titulo; $largo = mb_strlen($titulo);
     $tamTit = $largo > 60 ? 0.36 : ($largo > 38 ? 0.46 : ($largo > 22 ? 0.58 : 0.72)); // pulgadas, en 6 in de ancho
@@ -30,7 +32,7 @@
 html, body { width: {{ $px($W) }}; height: {{ $px($H) }}; overflow: hidden; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .lienzo { position: relative; width: {{ $px($W) }}; height: {{ $px($H) }}; overflow: hidden;
 @switch($pl)
-  @case('mistico') background: radial-gradient(ellipse at {{ $soloFrente ? '50%' : '75%' }} 38%, {{ $c1 }} 0%, #0b1026 55%, #05060f 100%); @break
+  @case('mistico') background: radial-gradient(ellipse at {{ ($soloFrente || $soloAtras) ? '50%' : '75%' }} 38%, {{ $c1 }} 0%, #0b1026 55%, #05060f 100%); @break
   @case('clasico') background: {{ $c1 }}; @break
   @case('moderno') background: {{ $c1 }}; @break
   @case('minimal') background: #f7f4ee; @break
@@ -62,7 +64,7 @@ html, body { width: {{ $px($W) }}; height: {{ $px($H) }}; overflow: hidden; -web
   background: radial-gradient(ellipse at 50% 78%, #fffbea 0%, {{ $c2 }} 32%, {{ $c2 }}55 62%, transparent 100%);
   box-shadow: 0 0 {{ $px(.5) }} {{ $px(.12) }} {{ $c2 }}77, inset 0 0 {{ $px(.25) }} #fff8; border: {{ $px(.02) }} solid {{ $c2 }}aa; }
 .horizonte { position: absolute; left: 0; right: 0; bottom: 0; height: 30%; background: linear-gradient(180deg, transparent, #000a 70%); }
-.horizonte::before { content: ''; position: absolute; left: {{ $soloFrente ? '8%' : '54%' }}; right: 4%; top: 0; height: {{ $px(.02) }}; background: linear-gradient(90deg, transparent, {{ $c2 }}cc, transparent); }
+.horizonte::before { content: ''; position: absolute; left: {{ ($soloFrente || $soloAtras) ? '8%' : '54%' }}; right: 4%; top: 0; height: {{ $px(.02) }}; background: linear-gradient(90deg, transparent, {{ $c2 }}cc, transparent); }
 .codigo { position: absolute; right: {{ $px($seguro - .15) }}; bottom: {{ $px($seguro - .15) }}; width: {{ $px(2.1) }}; height: {{ $px(1.3) }}; }
 .lomo { position: absolute; top: 0; height: 100%; left: {{ $px($s + $tapa) }}; width: {{ $px($lomo) }}; display: flex; align-items: center; justify-content: center; }
 .lomo .txt { writing-mode: vertical-rl; display: flex; align-items: center; gap: {{ $px(.35) }}; white-space: nowrap; font-size: {{ $px(min(.17, $lomo * .45)) }}; color: {{ $tinta }}; }
@@ -121,10 +123,11 @@ html, body { width: {{ $px($W) }}; height: {{ $px($H) }}; overflow: hidden; -web
             </div>
         </div>
         {{-- Lomo: texto solo con más de 79 páginas --}}
-        <div class="lomo">@if($conLomo)<div class="txt"><b>{{ \Illuminate\Support\Str::limit($libro->titulo, 60) }}</b><span>{{ $libro->autor() }}</span></div>@endif</div>
+        @unless($soloAtras)<div class="lomo">@if($conLomo)<div class="txt"><b>{{ \Illuminate\Support\Str::limit($libro->titulo, 60) }}</b><span>{{ $libro->autor() }}</span></div>@endif</div>@endunless
     @endunless
 
     {{-- Portada --}}
+    @unless($soloAtras)
     <div class="panel frente">
         @if($pl === 'foto' && $imagen)<div class="foto-frente" style="background-image:url('{{ $imagen }}')"></div><div class="sombra"></div>@endif
         @if($pl === 'mistico')<div class="rayos"></div><div class="luz"></div><div class="portal"></div>@if($imagen)<div class="foto-frente" style="background-image:url('{{ $imagen }}');opacity:.35;mix-blend-mode:screen"></div>@endif @endif
@@ -148,6 +151,7 @@ html, body { width: {{ $px($W) }}; height: {{ $px($H) }}; overflow: hidden; -web
             <div class="autor">{{ mb_strtoupper($libro->autor()) }}</div>
         </div>
     </div>
+    @endunless
 </div>
 <script>document.fonts.ready.then(() => { window.tarjetaLista = true; });</script>
 </body></html>
