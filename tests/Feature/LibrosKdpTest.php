@@ -207,4 +207,40 @@ class LibrosKdpTest extends TestCase
         $this->actingAs($this->admin)->put(route('libros.actualizar', $l), $base + ['isbn' => 'ISBN 979-8-15628-319-4'])->assertSessionHasNoErrors();
         $this->assertSame('9798156283194', $l->fresh()->isbn);
     }
+
+    public function test_la_ia_revisa_la_ortografia_del_titulo(): void
+    {
+        \Illuminate\Support\Facades\Cache::flush();
+        $l = $this->libro(['titulo' => 'Mas alla de la luz']);
+        LibroCapitulo::create(['libro_id' => $l->id, 'orden' => 1, 'titulo' => 'Uno', 'contenido' => 'Texto.']);
+        $this->gemini(['corregido' => 'Más allá de la luz']);
+        $base = ['titulo' => 'Mas alla de la luz', 'autor_nombre' => 'J', 'tipo' => 'guia', 'idioma' => 'es', 'tamano' => '6x9', 'papel' => 'crema', 'tipografia' => 'garamond', 'portada_plantilla' => 'mistico', 'portada_color1' => '#3b2a7a', 'portada_color2' => '#e8c26a'];
+
+        // Al guardar avisa y propone la corrección
+        $this->actingAs($this->admin)->put(route('libros.actualizar', $l), $base)->assertSessionHas('titulo_sugerido', 'Más allá de la luz');
+        $this->actingAs($this->admin)->withSession(['titulo_sugerido' => 'Más allá de la luz'])->get(route('libros.ver', $l))
+            ->assertSee('Revise la ortografía del título')->assertSee('Usar la corrección');
+
+        // No deja armar con la falta
+        $this->actingAs($this->admin)->post(route('libros.armar', $l))->assertSessionHas('titulo_sugerido');
+        $this->assertNotSame('armando', $l->fresh()->estado);
+
+        // Usar la corrección
+        $this->actingAs($this->admin)->post(route('libros.titulo.corregir', $l), ['titulo' => 'Más allá de la luz'])->assertRedirect();
+        $this->assertSame('Más allá de la luz', $l->fresh()->titulo);
+
+        // Título bien escrito: no molesta
+        $this->gemini(['corregido' => 'Más allá de la luz']);
+        $this->assertNull(LibroController::revisarTitulo('Más allá de la luz'));
+
+        // Si la IA cambia el título entero, no se propone (solo ortografía)
+        $this->gemini(['corregido' => 'El misterio de la eternidad']);
+        $this->assertNull(LibroController::revisarTitulo('La vida despues'));
+
+        // «Está bien así» deja armar con el título tal cual
+        $this->gemini(['corregido' => 'Más allá de la luz']);
+        $l->refresh()->update(['titulo' => 'Mas alla de la luz']);
+        $this->actingAs($this->admin)->post(route('libros.titulo.bien', $l));
+        $this->assertNull(LibroController::revisarTitulo('Mas alla de la luz'));
+    }
 }

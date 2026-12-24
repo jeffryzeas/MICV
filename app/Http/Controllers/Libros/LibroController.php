@@ -13,6 +13,7 @@ use App\Services\Libros\Kdp;
 use App\Services\Libros\Portada;
 use App\Services\Libros\Redactor;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
@@ -142,7 +143,8 @@ class LibroController extends Controller
         $l = Libro::create($this->datos($r) + ['user_id' => $r->user()->id]);
         $this->imagen($r, $l);
 
-        return redirect()->route('libros.ver', $l)->with('mensaje', 'Libro creado. Ahora arme los capítulos: con la IA o pegando su texto.');
+        return redirect()->route('libros.ver', $l)->with('mensaje', 'Libro creado. Ahora arme los capítulos: con la IA o pegando su texto.')
+            ->with('titulo_sugerido', self::revisarTitulo($l->titulo));
     }
 
     public function show(Libro $libro)
@@ -162,7 +164,44 @@ class LibroController extends Controller
         $libro->update($this->datos($r));
         $this->imagen($r, $libro);
 
-        return redirect()->route('libros.ver', $libro)->with('mensaje', 'Datos guardados. Vuelva a «Armar archivos» para que se apliquen.');
+        return redirect()->route('libros.ver', $libro)->with('mensaje', 'Datos guardados. Vuelva a «Armar archivos» para que se apliquen.')
+            ->with('titulo_sugerido', self::revisarTitulo($libro->titulo));
+    }
+
+    /**
+     * La IA revisa la ortografía del título (lo que escribe el autor). Se recuerda por título para no
+     * volver a preguntar a Gemini; si la IA no responde, no se frena nada.
+     */
+    public static function revisarTitulo(?string $titulo): ?string
+    {
+        $titulo = trim((string) $titulo);
+        if ($titulo === '' || !Gemini::configurado()) return null;
+        $k = 'libros:ortografia:'.md5($titulo);
+        if (Cache::get($k.':ok')) return null;
+        try {
+            $c = Cache::rememberForever($k, fn () => app(Redactor::class)->ortografiaTitulo($titulo) ?? '');
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+
+        return $c !== '' ? $c : null;
+    }
+
+    public function corregirTitulo(Request $r, Libro $libro)
+    {
+        $d = $r->validate(['titulo' => 'required|string|max:200']);
+        $libro->update(['titulo' => $d['titulo']]);
+
+        return redirect()->route('libros.ver', $libro)->with('mensaje', 'Título corregido. Toque «Armar archivos» para que salga bien en la portada y el libro.');
+    }
+
+    public function tituloBien(Libro $libro)
+    {
+        Cache::forever('libros:ortografia:'.md5(trim($libro->titulo)).':ok', true);
+
+        return redirect()->route('libros.ver', $libro)->with('mensaje', 'Listo, se deja el título como usted lo escribió.');
     }
 
     public function destroy(Libro $libro)
@@ -287,6 +326,10 @@ class LibroController extends Controller
         }
         if ($libro->capitulos()->where('estado', 'generando')->exists()) {
             return back()->with('error', 'Espere a que la IA termine de escribir los capítulos.');
+        }
+        // Antes de armar, que el título no lleve faltas de ortografía (sale en la portada y en Amazon).
+        if ($sug = self::revisarTitulo($libro->titulo)) {
+            return redirect()->route('libros.ver', $libro)->with('titulo_sugerido', $sug);
         }
         $libro->forceFill(['estado' => 'armando', 'error' => null])->save();
         ArmarLibro::dispatch($libro->id);

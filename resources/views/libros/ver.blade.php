@@ -30,6 +30,24 @@
         @endslot
     @endcomponent
 
+    @if(session('titulo_sugerido') && session('titulo_sugerido') !== $libro->titulo)
+        <div class="mb-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 shadow-sm">
+            <p class="flex items-center gap-2 font-bold text-amber-900"><x-icono name="spell-check" class="size-5" /> Revise la ortografía del título antes de armar</p>
+            <p class="mt-2 text-sm text-amber-900">Usted escribió: <span class="font-semibold line-through decoration-red-400">{{ $libro->titulo }}</span></p>
+            <p class="text-sm text-amber-900">La IA sugiere: <span class="font-bold text-emerald-700">{{ session('titulo_sugerido') }}</span></p>
+            <p class="mt-1 text-xs text-amber-800">Corríjalo antes de subirlo a Amazon: después de publicado, el título de la tapa blanda ya no se puede cambiar.</p>
+            <div class="mt-3 flex flex-wrap gap-2">
+                <form method="POST" action="{{ route('libros.titulo.corregir', $libro) }}">@csrf
+                    <input type="hidden" name="titulo" value="{{ session('titulo_sugerido') }}">
+                    <button class="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-700">Usar la corrección</button>
+                </form>
+                <a href="{{ route('libros.editar', $libro) }}" class="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-gray-700 ring-1 ring-gray-300 hover:bg-gray-50">Corregirlo yo</a>
+                <form method="POST" action="{{ route('libros.titulo.bien', $libro) }}">@csrf
+                    <button class="rounded-xl px-4 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-100">Está bien así</button>
+                </form>
+            </div>
+        </div>
+    @endif
     <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
         {{-- Capítulos --}}
         <div class="min-w-0 space-y-4">
