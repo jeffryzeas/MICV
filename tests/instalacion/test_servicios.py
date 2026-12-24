@@ -12,7 +12,7 @@ class InstalacionTest(unittest.TestCase):
     def test_todos_los_trabajadores_tienen_usuario_sin_privilegios_y_arranque_persistente(self):
         result=s.unidades('/var/www/micv','/usr/bin/php8.3','www-data')
         jobs=[body for name,body in result.items() if name.endswith('.service') and 'Type=simple' in body]
-        self.assertEqual(len(jobs),9)
+        self.assertEqual(len(jobs),10)
         for job in jobs:
             self.assertIn('User=www-data',job);self.assertIn('WorkingDirectory=/var/www/micv',job);self.assertIn('Restart=always',job);self.assertIn('WantedBy=multi-user.target',job);self.assertIn('UMask=0077',job)
         self.assertIn('OnCalendar=*-*-* *:*:00',result['micv-scheduler.timer'])

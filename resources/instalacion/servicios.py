@@ -12,6 +12,7 @@ def unidades(raiz,php,usuario):
     servicios={
         'micv-cola':('Trabajos generales de Mi CV', 'queue:work database --queue=default --sleep=2 --tries=1 --timeout=60 --max-time=3600',90),
         'micv-postulaciones':('CV a empresas por correo','queue:work postulaciones --queue=postulaciones --sleep=2 --tries=1 --timeout=90 --max-time=3600',110),
+        'micv-libros':('Libros KDP: IA y armado de PDF/EPUB','queue:work libros --queue=libros --sleep=3 --tries=8 --timeout=900 --max-time=3600',960),
         'micv-video':('Generación de video promocional','queue:work video-promocional --queue=video-promocional --sleep=2 --tries=1 --timeout=570',600),
         'micv-tiktok':('Captura pública de TikTok','micv:tiktok-monitor --duracion=0',45),
         'micv-tiktok-pdf':('Informes PDF de TikTok','queue:work tiktok-exportaciones --queue=tiktok-exportaciones --sleep=2 --tries=1 --timeout=570 --max-time=3600',600),
