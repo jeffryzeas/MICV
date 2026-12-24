@@ -15,6 +15,7 @@ class Portada
             'libro' => $libro, 'p' => Kdp::portada($paginas, $libro->tamano, $libro->papel), 'conLomo' => Kdp::lomoConTexto($paginas),
             'modo' => $modo, 'u' => $u, 'imagen' => $libro->portada_imagen ? Archivos::dataUri($libro->portada_imagen) : null,
             'fuentes' => Fuentes::css(['Cinzel', 'Playfair Display', 'Lora', 'Montserrat']),
+            'barras' => $modo === 'contra' ? self::codigoBarras($libro->isbn) : null,
         ];
     }
 
@@ -44,6 +45,20 @@ class Portada
         $alto = (int) round(1600 * $t['alto'] / $t['ancho']);
         CvPdf::navegador($this->html($libro, $paginas, 'ebook'))->timeout(180)->windowSize(1600, $alto)->setScreenshotType('jpeg', 92)
             ->waitForFunction('window.tarjetaLista === true', null, 20000)->save($destino);
+    }
+
+    /** Código de barras EAN-13 del ISBN (SVG) para la contraportada del PDF para leer. */
+    public static function codigoBarras(?string $isbn): ?string
+    {
+        $n = preg_replace('/\D/', '', (string) $isbn);
+        if (strlen($n) !== 13) return null;
+        try {
+            $g = new \Picqer\Barcode\BarcodeGeneratorSVG;
+
+            return preg_replace('/^.*?(?=<svg)/s', '', $g->getBarcode($n, $g::TYPE_EAN_13, 2, 70));
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     public static function existe(string $programa): bool

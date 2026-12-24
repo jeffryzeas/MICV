@@ -144,7 +144,7 @@ class LibrosKdpTest extends TestCase
     public function test_arma_interior_portada_y_epub(): void
     {
         Storage::fake('local');
-        $l = $this->libro(['dedicatoria' => 'A mi familia', 'sobre_autor' => 'Escritor.', 'contraportada' => 'Un viaje.']);
+        $l = $this->libro(['dedicatoria' => 'A mi familia', 'sobre_autor' => 'Escritor.', 'contraportada' => 'Un viaje.', 'isbn' => '9798156283194']);
         $par = str_repeat('La pregunta sobre lo que ocurre después de la muerte acompaña a la humanidad. ', 30);
         foreach (['Uno', 'Dos', 'Tres'] as $i => $t) {
             LibroCapitulo::create(['libro_id' => $l->id, 'orden' => $i + 1, 'titulo' => $t, 'contenido' => implode("\n\n", array_fill(0, 8, $par))]);
@@ -161,6 +161,14 @@ class LibrosKdpTest extends TestCase
         $this->assertMatchesRegularExpression('/Pages:\s+'.($info['paginas'] + 2).'\b/', $lectura);
         $this->assertMatchesRegularExpression('/Page size:\s+432 x 648 pts/', $lectura);
         $this->actingAs($this->admin)->get(route('libros.ver', $l))->assertSee('Libro completo (PDF para leer)');
+        // El ISBN solo va en el PDF para leer (página legal y código de barras); en lo de Amazon no.
+        $txt = fn ($k) => (string) shell_exec('pdftotext '.escapeshellarg(Storage::disk('local')->path($l->archivo($k))).' - 2>/dev/null');
+        $this->assertStringContainsString('ISBN: 9798156283194', $txt('lectura'));
+        $this->assertStringContainsString('ISBN 9798156283194', $txt('lectura'));
+        $this->assertStringNotContainsString('9798156283194', $txt('interior'));
+        $this->assertStringNotContainsString('9798156283194', $txt('portada'));
+        $ep = new \ZipArchive; $ep->open(Storage::disk('local')->path($l->archivo('epub')));
+        $this->assertStringNotContainsString('9798156283194', $ep->getFromName('OEBPS/legal.xhtml'));
 
         $pdf = (string) shell_exec('pdfinfo '.escapeshellarg(Storage::disk('local')->path($l->archivo('interior'))));
         $this->assertMatchesRegularExpression('/Page size:\s+432 x 648 pts/', $pdf); // 6 × 9 in
@@ -186,5 +194,17 @@ class LibrosKdpTest extends TestCase
         }
 
         $this->actingAs($this->admin)->get(route('libros.descargar', [$l, 'epub']))->assertOk()->assertDownload();
+    }
+
+    public function test_isbn_se_limpia_y_se_valida(): void
+    {
+        $this->assertSame('9798156283194', LibroController::isbnLimpio('ISBN: 979-8-15628-319-4'));
+        $this->assertTrue(LibroController::isbnValido('979-8156283194'));
+        $this->assertFalse(LibroController::isbnValido('9798156283195'));
+        $l = $this->libro();
+        $base = ['titulo' => 'X', 'autor_nombre' => 'J', 'tipo' => 'guia', 'idioma' => 'es', 'tamano' => '6x9', 'papel' => 'crema', 'tipografia' => 'garamond', 'portada_plantilla' => 'mistico', 'portada_color1' => '#3b2a7a', 'portada_color2' => '#e8c26a'];
+        $this->actingAs($this->admin)->put(route('libros.actualizar', $l), $base + ['isbn' => '123'])->assertSessionHasErrors('isbn');
+        $this->actingAs($this->admin)->put(route('libros.actualizar', $l), $base + ['isbn' => 'ISBN 979-8-15628-319-4'])->assertSessionHasNoErrors();
+        $this->assertSame('9798156283194', $l->fresh()->isbn);
     }
 }

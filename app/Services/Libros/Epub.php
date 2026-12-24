@@ -124,7 +124,6 @@ CSS;
             .'<p>Ninguna parte de esta publicación puede ser reproducida, almacenada o transmitida en forma alguna ni por ningún medio sin el permiso previo y por escrito del autor, salvo citas breves en reseñas.</p>'
             .(in_array($libro->tipo, ['novela', 'cuentos'], true) ? '<p>Esta es una obra de ficción. Los nombres, personajes, lugares y sucesos son producto de la imaginación del autor o se usan de forma ficticia.</p>' : '')
             .(in_array($libro->tipo, ['guia', 'espiritual'], true) ? '<p>Este libro tiene fines informativos y de reflexión. No sustituye la orientación de un profesional de la salud, legal o financiero.</p>' : '')
-            .($libro->isbn ? '<p>ISBN: '.self::x($libro->isbn).'</p>' : '')
             .'<p>'.($libro->edicion ? 'Edición '.self::x($libro->edicion) : 'Primera edición').': '.self::x(now()->locale('es')->translatedFormat('F \d\e Y')).'</p>';
         $add('legal.xhtml', 'Derechos', '<div class="legal">'.$legal.'</div>', null, 'copyright-page');
         if ($libro->dedicatoria) $add('dedicatoria.xhtml', 'Dedicatoria', '<div class="dedicatoria"><p>'.nl2br(self::x($libro->dedicatoria), true).'</p></div>', null, 'dedication');

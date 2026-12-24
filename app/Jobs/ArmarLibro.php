@@ -35,14 +35,27 @@ class ArmarLibro implements ShouldQueue
         $base = \Illuminate\Support\Str::slug($libro->titulo) ?: 'libro';
         $rutas = ['interior' => "$dir/$base-interior.pdf", 'portada' => "$dir/$base-portada.pdf", 'portada_jpg' => "$dir/$base-portada-ebook.jpg", 'epub' => "$dir/$base.epub", 'lectura' => "$dir/$base-libro-completo.pdf"];
 
-        $info = (new Maquetador)->armar($libro, $disco->path($rutas['interior']));
+        $maq = new Maquetador;
+        $info = $maq->armar($libro, $disco->path($rutas['interior']));
         $p = (new Portada)->pdf($libro, $info['paginas'], $disco->path($rutas['portada']));
         (new Portada)->jpg($libro, $info['paginas'], $disco->path($rutas['portada_jpg']));
         (new Epub)->armar($libro, $disco->path($rutas['portada_jpg']), $disco->path($rutas['epub']));
         // El PDF para leer es un extra: si falla, se avisa pero los archivos para Amazon quedan listos igual.
         $aviso = null;
         try {
-            (new Portada)->libroCompleto($libro, $info['paginas'], $disco->path($rutas['interior']), $disco->path($rutas['lectura']));
+            // El ISBN (y su código de barras) solo va en el PDF para leer: en los archivos para Amazon lo pone Amazon.
+            $interior = $disco->path($rutas['interior']);
+            $conIsbn = null;
+            if ($libro->isbn) {
+                $conIsbn = tempnam(sys_get_temp_dir(), 'isbn').'.pdf';
+                $maq->interiorConIsbn($conIsbn);
+                $interior = $conIsbn;
+            }
+            try {
+                (new Portada)->libroCompleto($libro, $info['paginas'], $interior, $disco->path($rutas['lectura']));
+            } finally {
+                if ($conIsbn) @unlink($conIsbn);
+            }
         } catch (\Throwable $e) {
             report($e);
             unset($rutas['lectura']);
