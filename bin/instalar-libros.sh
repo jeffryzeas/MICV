@@ -13,6 +13,10 @@ micv_usuario="${MICV_USUARIO:-www-data}"
 id "$micv_usuario" >/dev/null
 command -v systemctl >/dev/null || { echo 'Este servidor no usa systemd.' >&2; exit 1; }
 
+echo '[0/4] Herramientas PDF (poppler-utils y qpdf)…'
+if ! command -v pdfinfo >/dev/null || ! command -v pdftotext >/dev/null || ! command -v qpdf >/dev/null; then
+    DEBIAN_FRONTEND=noninteractive apt-get install -y poppler-utils qpdf
+fi
 echo '[1/4] Base de datos al día…'
 runuser -u "$micv_usuario" -- "$micv_php" artisan migrate --force
 runuser -u "$micv_usuario" -- "$micv_php" artisan optimize:clear >/dev/null

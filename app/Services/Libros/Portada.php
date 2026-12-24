@@ -46,6 +46,11 @@ class Portada
             ->waitForFunction('window.tarjetaLista === true', null, 20000)->save($destino);
     }
 
+    public static function existe(string $programa): bool
+    {
+        return trim((string) shell_exec('command -v '.escapeshellarg($programa).' 2>/dev/null')) !== '';
+    }
+
     /** Una sola página del tamaño del libro (portada o contraportada), para el PDF de lectura. */
     public function pagina(Libro $libro, int $paginas, string $cual, string $destino): void
     {
@@ -63,9 +68,18 @@ class Portada
         try {
             $this->pagina($libro, $paginas, 'portada', $tmp.'-a.pdf');
             $this->pagina($libro, $paginas, 'contra', $tmp.'-b.pdf');
-            $cmd = 'qpdf --empty --pages '.escapeshellarg($tmp.'-a.pdf').' '.escapeshellarg($interior).' '.escapeshellarg($tmp.'-b.pdf').' -- '.escapeshellarg($destino).' 2>&1';
-            exec($cmd, $salida, $codigo);
-            if (!is_file($destino) || ($codigo !== 0 && $codigo !== 3)) { // 3 = avisos de qpdf
+            $partes = [escapeshellarg($tmp.'-a.pdf'), escapeshellarg($interior), escapeshellarg($tmp.'-b.pdf')];
+            // qpdf si está; si no, pdfunite (viene con poppler-utils, que el sistema ya usa).
+            if (self::existe('qpdf')) {
+                exec('qpdf --empty --pages '.implode(' ', $partes).' -- '.escapeshellarg($destino).' 2>&1', $salida, $codigo);
+                $ok = $codigo === 0 || $codigo === 3; // 3 = solo avisos
+            } elseif (self::existe('pdfunite')) {
+                exec('pdfunite '.implode(' ', $partes).' '.escapeshellarg($destino).' 2>&1', $salida, $codigo);
+                $ok = $codigo === 0;
+            } else {
+                throw new \RuntimeException('Para el PDF completo falta qpdf. En el servidor: sudo apt install -y qpdf');
+            }
+            if (!$ok || !is_file($destino)) {
                 throw new \RuntimeException('No se pudo unir el PDF completo: '.implode(' ', $salida));
             }
         } finally {

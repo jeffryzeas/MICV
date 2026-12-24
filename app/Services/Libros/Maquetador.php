@@ -28,6 +28,9 @@ class Maquetador
         $libro->loadMissing('capitulos');
         $caps = $libro->capitulos->filter(fn ($c) => filled($c->contenido))->values();
         if ($caps->isEmpty()) throw new RuntimeException('El libro no tiene capítulos con texto todavía.');
+        if (!Portada::existe('pdfinfo') || !Portada::existe('pdftotext')) {
+            throw new RuntimeException('Faltan herramientas PDF en el servidor. Ejecute: sudo apt install -y poppler-utils qpdf');
+        }
 
         // 1) Estimar páginas para elegir el medianil (≈ 330 palabras por página en 6×9).
         $paginas = 10 + (int) ceil($caps->sum('palabras') / 330) + $caps->count();
