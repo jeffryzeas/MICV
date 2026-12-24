@@ -9,6 +9,15 @@ ROOT=Path(__file__).resolve().parents[2]
 spec=importlib.util.spec_from_file_location('servicios',ROOT/'resources/instalacion/servicios.py');s=importlib.util.module_from_spec(spec);spec.loader.exec_module(s)
 
 class InstalacionTest(unittest.TestCase):
+    def test_libros_tiene_comando_aparte_y_tambien_esta_en_el_instalador_general(self):
+        aparte=(ROOT/'bin/instalar-libros.sh').read_text()
+        self.assertIn('micv-libros.service',aparte);self.assertIn('systemctl enable micv-libros',aparte);self.assertNotIn('apt-get',aparte)
+        general=(ROOT/'bin/instalar-sistema.sh').read_text()
+        self.assertGreaterEqual(general.count('micv-libros'),2)
+        self.assertIn('queue:work libros',s.unidades('/var/www/micv','/usr/bin/php','www-data')['micv-libros.service'])
+        r=subprocess.run(['bash','-n',str(ROOT/'bin/instalar-libros.sh')],capture_output=True)
+        self.assertEqual(r.returncode,0,r.stderr)
+
     def test_todos_los_trabajadores_tienen_usuario_sin_privilegios_y_arranque_persistente(self):
         result=s.unidades('/var/www/micv','/usr/bin/php8.3','www-data')
         jobs=[body for name,body in result.items() if name.endswith('.service') and 'Type=simple' in body]
