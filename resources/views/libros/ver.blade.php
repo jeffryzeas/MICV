@@ -116,6 +116,14 @@
                 @elseif($libro->estado === 'error')
                     <p class="rounded-xl bg-red-50 p-3 text-sm text-red-700">{{ $libro->error }}</p>
                 @endif
+                @if($libro->archivo('lectura'))
+                    <a href="{{ route('libros.descargar', [$libro, 'lectura']) }}" class="mb-3 flex items-center gap-3 rounded-xl bg-gradient-to-r from-[#2b1d63] to-[#1b1240] p-3 text-white shadow hover:brightness-110">
+                        <span class="grid size-10 place-items-center rounded-xl bg-white/15"><x-icono name="book-open-check" class="size-5 text-[#e8c26a]" /></span>
+                        <span class="min-w-0 flex-1"><b class="block text-sm">Libro completo (PDF para leer)</b><span class="text-xs text-white/75">Portada a color + todo el libro + contraportada. Solo para usted; no se sube a Amazon.</span></span>
+                        <x-icono name="download" class="size-4 text-white/70" />
+                    </a>
+                    <p class="mb-2 text-[11px] font-bold uppercase tracking-wide text-gray-400">Para subir a Amazon</p>
+                @endif
                 @if($libro->archivo('interior'))
                     <div class="grid gap-2">
                         @foreach(['interior' => ['file-text', 'Interior (PDF)', 'Contenido del libro impreso'], 'portada' => ['book-image', 'Portada completa (PDF)', 'Contraportada + lomo + portada'], 'epub' => ['tablet-smartphone', 'eBook Kindle (EPUB)', 'Manuscrito del eBook'], 'portada_jpg' => ['image', 'Portada del eBook (JPG)', '1600 px de ancho']] as $k => [$ic, $t, $d])

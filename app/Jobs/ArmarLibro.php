@@ -33,12 +33,13 @@ class ArmarLibro implements ShouldQueue
         $dir = $libro->directorio();
         $disco->makeDirectory($dir);
         $base = \Illuminate\Support\Str::slug($libro->titulo) ?: 'libro';
-        $rutas = ['interior' => "$dir/$base-interior.pdf", 'portada' => "$dir/$base-portada.pdf", 'portada_jpg' => "$dir/$base-portada-ebook.jpg", 'epub' => "$dir/$base.epub"];
+        $rutas = ['interior' => "$dir/$base-interior.pdf", 'portada' => "$dir/$base-portada.pdf", 'portada_jpg' => "$dir/$base-portada-ebook.jpg", 'epub' => "$dir/$base.epub", 'lectura' => "$dir/$base-libro-completo.pdf"];
 
         $info = (new Maquetador)->armar($libro, $disco->path($rutas['interior']));
         $p = (new Portada)->pdf($libro, $info['paginas'], $disco->path($rutas['portada']));
         (new Portada)->jpg($libro, $info['paginas'], $disco->path($rutas['portada_jpg']));
         (new Epub)->armar($libro, $disco->path($rutas['portada_jpg']), $disco->path($rutas['epub']));
+        (new Portada)->libroCompleto($libro, $info['paginas'], $disco->path($rutas['interior']), $disco->path($rutas['lectura']));
 
         // Borra archivos viejos con otro nombre (si cambió el título)
         foreach ($disco->files($dir) as $f) {
