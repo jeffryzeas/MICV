@@ -83,7 +83,9 @@
                     <div class="mt-1.5 grid gap-2 sm:grid-cols-2">@for($i = 0; $i < 7; $i++)<input name="palabras_clave[]" maxlength="50" value="{{ $pc[$i] ?? '' }}" class="campo" placeholder="{{ ['Ej: vida después de la muerte', 'Ej: experiencias cercanas a la muerte', 'Ej: libro para el duelo', 'Ej: espiritualidad y esperanza', 'Ej: creencias sobre el más allá', 'Ej: testimonios reales', 'Ej: misterios del alma'][$i] }}">@endfor</div></div>
                 <div><span class="label-campo">Categorías sugeridas (para elegirlas en Amazon)</span>
                     <div class="mt-1.5 grid gap-2 sm:grid-cols-3">@for($i = 0; $i < 3; $i++)<input name="categorias[]" maxlength="150" value="{{ $cat[$i] ?? '' }}" class="campo" placeholder="{{ ['Ej: Religión y espiritualidad > Muerte', 'Ej: Cuerpo, mente y espíritu > Parapsicología', 'Ej: Autoayuda > Duelo'][$i] }}">@endfor</div></div>
-                <label class="label-campo sm:max-w-xs">ISBN <span class="font-normal normal-case text-gray-400">(opcional; Amazon da uno gratis)</span><input name="isbn" maxlength="20" value="{{ $v('isbn') }}" class="campo mt-1.5" placeholder="Ej: 979-8-123456-78-9"></label>
+                <label class="label-campo sm:max-w-sm">ISBN de la tapa blanda <span class="font-normal normal-case text-gray-400">(el que le da Amazon)</span><input name="isbn" maxlength="30" value="{{ $v('isbn') }}" inputmode="numeric" class="campo mt-1.5" placeholder="Ej: 9798156283194">
+                    <span class="mt-1 block text-xs font-normal normal-case text-gray-500">Solo sale en su «Libro completo (PDF para leer)», en la página legal y con código de barras. En los archivos que sube a Amazon no va: Amazon lo pone.</span></label>
+                @error('isbn')<p class="text-sm text-red-600">{{ $message }}</p>@enderror
             </div>
         </x-form-panel>
 

@@ -121,6 +121,14 @@ html, body { width: {{ $px($W) }}; height: {{ $px($H) }}; overflow: hidden; -web
                 @if($atras)<div class="contra">{{ $atras }}</div>@endif
                 <div class="contra-autor">{{ mb_strtoupper($libro->autor()) }}</div>
             </div>
+            @if($soloAtras && !empty($barras))
+                {{-- Como lo imprime Amazon: recuadro blanco abajo a la derecha con el ISBN y su código de barras --}}
+                <div style="position:absolute;right:{{ $px(.25) }};bottom:{{ $px(.25) }};width:{{ $px(2) }};height:{{ $px(1.2) }};background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:{{ $px(.08) }}">
+                    <div style="font-family:'Montserrat',sans-serif;font-size:{{ $px(.09) }};color:#000;letter-spacing:.06em;margin-bottom:{{ $px(.04) }}">ISBN {{ $libro->isbn }}</div>
+                    <div style="width:{{ $px(1.75) }};height:{{ $px(.78) }}">{!! str_replace('<svg ', '<svg preserveAspectRatio="none" style="width:100%;height:100%" ', $barras) !!}</div>
+                    <div style="font-family:'Montserrat',sans-serif;font-size:{{ $px(.1) }};color:#000;letter-spacing:.18em;margin-top:{{ $px(.02) }}">{{ preg_replace('/\D/', '', $libro->isbn) }}</div>
+                </div>
+            @endif
         </div>
         {{-- Lomo: texto solo con más de 79 páginas --}}
         @unless($soloAtras)<div class="lomo">@if($conLomo)<div class="txt"><b>{{ \Illuminate\Support\Str::limit($libro->titulo, 60) }}</b><span>{{ $libro->autor() }}</span></div>@endif</div>@endunless

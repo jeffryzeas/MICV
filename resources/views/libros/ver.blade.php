@@ -115,6 +115,8 @@
                     <p class="flex items-center gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-800"><span class="size-4 animate-spin rounded-full border-2 border-amber-500 border-t-transparent"></span> Armando el libro… la pantalla se actualiza sola.</p>
                 @elseif($libro->estado === 'error')
                     <p class="rounded-xl bg-red-50 p-3 text-sm text-red-700">{{ $libro->error }}</p>
+                @elseif($libro->armado_en && $libro->updated_at && $libro->updated_at->gt($libro->armado_en->copy()->addSeconds(5)))
+                    <p class="mb-3 rounded-xl bg-amber-50 p-3 text-xs font-semibold text-amber-800">Cambió datos del libro después de armarlo (por ejemplo el ISBN). Toque «Armar archivos» para que se apliquen.</p>
                 @elseif($libro->error)
                     <p class="mb-3 rounded-xl bg-amber-50 p-3 text-xs text-amber-800">{{ $libro->error }}</p>
                 @endif

@@ -75,11 +75,34 @@ class LibroController extends Controller
             'contraportada' => 'nullable|string|max:1500', 'descripcion' => 'nullable|string|max:4000',
             'palabras_clave' => 'nullable|array|max:7', 'palabras_clave.*' => 'nullable|string|max:50',
             'categorias' => 'nullable|array|max:3', 'categorias.*' => 'nullable|string|max:150',
-            'isbn' => ['nullable', 'string', 'max:20', 'regex:/^[0-9Xx\- ]{10,20}$/'],
+            'isbn' => ['nullable', 'string', 'max:30', function ($a, $v, $fail) { if ($v !== null && $v !== '' && !self::isbnValido($v)) $fail('Ese ISBN no es válido. Cópielo tal como se lo da Amazon (13 números, ej. 9798156283194).'); }],
             'portada_plantilla' => ['required', Rule::in(array_keys(Libro::PLANTILLAS_PORTADA))],
             'portada_color1' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'], 'portada_color2' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'imagen' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:20480', 'quitar_imagen' => 'nullable|boolean',
         ];
+    }
+
+    /** Deja solo los dígitos (y X final en ISBN-10). */
+    public static function isbnLimpio(?string $v): string
+    {
+        return strtoupper(preg_replace('/[^0-9Xx]/', '', preg_replace('/^\s*ISBN[-: ]*/i', '', (string) $v)));
+    }
+
+    public static function isbnValido(?string $v): bool
+    {
+        $n = self::isbnLimpio($v);
+        if (preg_match('/^\d{13}$/', $n)) {
+            $s = 0;
+            for ($i = 0; $i < 12; $i++) $s += (int) $n[$i] * ($i % 2 ? 3 : 1);
+            return (10 - $s % 10) % 10 === (int) $n[12];
+        }
+        if (preg_match('/^\d{9}[\dX]$/', $n)) {
+            $s = 0;
+            for ($i = 0; $i < 10; $i++) $s += ($n[$i] === 'X' ? 10 : (int) $n[$i]) * (10 - $i);
+            return $s % 11 === 0;
+        }
+
+        return false;
     }
 
     private function datos(Request $r): array
@@ -89,6 +112,7 @@ class LibroController extends Controller
             $d[$k] = array_values(array_filter(array_map('trim', $d[$k] ?? []), fn ($x) => $x !== ''));
         }
         unset($d['imagen'], $d['quitar_imagen']);
+        $d['isbn'] = filled($d['isbn'] ?? null) ? self::isbnLimpio($d['isbn']) : null;
 
         return $d;
     }

@@ -17,6 +17,9 @@ class Maquetador
     /** Resultado de la última armada: páginas, márgenes, páginas por capítulo. */
     public array $info = [];
 
+    /** Datos de la última armada, para rehacer el PDF para leer con el ISBN (mismas páginas). */
+    private ?array $ultimo = null;
+
     /** HTML de cada capítulo (Markdown → HTML seguro). */
     public static function html(?string $texto): string
     {
@@ -61,6 +64,7 @@ class Maquetador
         if ($total % 2) $total++;
         $estado['relleno'] = $total - $n;
 
+        $this->ultimo = [$libro, $caps, $m, $estado];
         $html = $this->vista($libro, $caps, $m, $estado, false);
         $pdf = $this->pdf($html);
         file_put_contents($destino, $pdf);
@@ -90,12 +94,20 @@ class Maquetador
         }
     }
 
-    private function vista(Libro $libro, $caps, array $m, array $estado, bool $marcas): string
+    /** El mismo interior, pero con el ISBN en la página legal (para el PDF para leer). */
+    public function interiorConIsbn(string $destino): void
+    {
+        if (!$this->ultimo) throw new RuntimeException('Primero hay que armar el interior.');
+        [$libro, $caps, $m, $estado] = $this->ultimo;
+        file_put_contents($destino, $this->pdf($this->vista($libro, $caps, $m, $estado, false, true)));
+    }
+
+    private function vista(Libro $libro, $caps, array $m, array $estado, bool $marcas, bool $conIsbn = false): string
     {
         $fam = Fuentes::delLibro($libro->tipografia);
 
         return view('libros.pdf.interior', [
-            'libro' => $libro, 'caps' => $caps, 'm' => $m, 't' => $libro->medidas(), 'estado' => $estado, 'marcas' => $marcas,
+            'libro' => $libro, 'caps' => $caps, 'm' => $m, 't' => $libro->medidas(), 'estado' => $estado, 'marcas' => $marcas, 'conIsbn' => $conIsbn,
             'familia' => $fam, 'fuentes' => Fuentes::css([$fam, 'Cinzel']),
         ])->render();
     }

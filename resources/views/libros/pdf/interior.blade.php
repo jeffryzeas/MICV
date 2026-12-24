@@ -102,7 +102,7 @@ strong { font-weight: 700; }
     <p>Ninguna parte de esta publicación puede ser reproducida, almacenada o transmitida en forma alguna ni por ningún medio sin el permiso previo y por escrito del autor, salvo citas breves en reseñas.</p>
     @if($libro->tipo === 'novela' || $libro->tipo === 'cuentos')<p>Esta es una obra de ficción. Los nombres, personajes, lugares y sucesos son producto de la imaginación del autor o se usan de forma ficticia.</p>@endif
     @if(in_array($libro->tipo, ['guia', 'espiritual'], true))<p>Este libro tiene fines informativos y de reflexión. No sustituye la orientación de un profesional de la salud, legal o financiero.</p>@endif
-    @if($libro->isbn)<p>ISBN: {{ $libro->isbn }}</p>@endif
+    @if($libro->isbn && ($conIsbn ?? false))<p>ISBN: {{ $libro->isbn }}</p>@endif
     <p>{{ $libro->edicion ? 'Edición '.$libro->edicion : 'Primera edición' }}: {{ now()->locale('es')->translatedFormat('F \d\e Y') }}</p>
 </div>
 
