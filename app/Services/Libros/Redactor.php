@@ -55,6 +55,31 @@ class Redactor
             ."\nLargo aproximado: {$palabras} palabras. Que se lea fluido, con ejemplos y una transición natural hacia el siguiente capítulo.", 0.85, 12000));
     }
 
+    /**
+     * Revisa la ortografía del título que escribió el autor (tildes, letras, signos).
+     * Devuelve el título corregido, o null si está bien. No cambia palabras ni el estilo.
+     */
+    public function ortografiaTitulo(string $titulo): ?string
+    {
+        $titulo = trim($titulo);
+        if ($titulo === '') return null;
+        $d = $this->ia->json(
+            'Eres un corrector ortográfico profesional del español (normas de la RAE). Solo corriges ortografía: tildes, letras equivocadas, '
+            .'signos de apertura (¿ ¡) y errores de tipeo evidentes. No cambias palabras por sinónimos, no reordenas, no traduces, '
+            .'no agregas ni quitas palabras y respetas las mayúsculas que usó el autor. Los nombres propios se dejan como están.',
+            "Revisa este título de libro:
+«{$titulo}»
+"
+            .'Responde solo JSON: {"corregido":"el título con la ortografía corregida (igual si está bien)"}', 0.0, 512);
+        $c = trim((string) ($d['corregido'] ?? ''), " \t\n«»\"");
+        if ($c === '' || $c === $titulo) return null;
+        // Seguridad: si la IA cambió demasiado (no es solo ortografía), no se propone.
+        $plano = fn ($t) => mb_strtolower(preg_replace('/[^\p{L}\p{N}]/u', '', \Illuminate\Support\Str::ascii($t)));
+        similar_text($plano($titulo), $plano($c), $pct);
+
+        return $pct >= 80 ? mb_substr($c, 0, 200) : null;
+    }
+
     /** Datos para llenar Amazon: subtítulo, descripción, 7 palabras clave, 3 categorías y texto de contraportada. */
     public function ficha(Libro $l): array
     {

@@ -21,6 +21,8 @@ Route::prefix('libros')->name('libros.')->middleware('rol:admin')->group(functio
     Route::post('{libro}/ficha-ia', [L::class, 'fichaIa'])->name('ficha-ia')->middleware('throttle:10,1');
     Route::post('{libro}/escribir-todo', [L::class, 'escribirTodo'])->name('escribir-todo')->middleware('throttle:10,1');
     Route::post('{libro}/pegar', [L::class, 'pegar'])->name('pegar');
+    Route::post('{libro}/titulo/corregir', [L::class, 'corregirTitulo'])->name('titulo.corregir');
+    Route::post('{libro}/titulo/bien', [L::class, 'tituloBien'])->name('titulo.bien');
     Route::post('{libro}/armar', [L::class, 'armar'])->name('armar')->middleware('throttle:10,1');
     Route::get('{libro}/descargar/{archivo}', [L::class, 'descargar'])->name('descargar')->whereIn('archivo', ['interior', 'portada', 'portada_jpg', 'epub', 'lectura']);
     Route::get('{libro}/vista-portada', [L::class, 'vistaPortada'])->name('vista-portada')->middleware('throttle:30,1');
