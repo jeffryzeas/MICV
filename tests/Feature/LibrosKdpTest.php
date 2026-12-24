@@ -163,6 +163,22 @@ class LibrosKdpTest extends TestCase
         $this->assertSame('mimetype', $z->getNameIndex(0));
         $this->assertStringContainsString('<dc:title>Más allá de la luz</dc:title>', $z->getFromName('OEBPS/content.opf'));
         $this->assertNotFalse($z->getFromName('OEBPS/cap3.xhtml'));
+        // Índice como página (en el recorrido), NCX y guía para Kindle
+        $opf = $z->getFromName('OEBPS/content.opf');
+        $this->assertStringContainsString('href="indice.xhtml"', $opf);
+        $this->assertStringContainsString('<spine toc="ncx">', $opf);
+        $this->assertStringContainsString('<reference type="toc"', $opf);
+        $this->assertStringContainsString('Tres', $z->getFromName('OEBPS/indice.xhtml'));
+        $this->assertNotFalse($z->getFromName('OEBPS/toc.ncx'));
+        foreach (['titulo', 'legal', 'dedicatoria', 'indice', 'cap1'] as $f) {
+            $this->assertNotFalse(simplexml_load_string($z->getFromName("OEBPS/$f.xhtml")), "$f.xhtml es XHTML válido");
+        }
+        // Validación oficial si EPUBCheck está instalado (pip install epubcheck)
+        $jar = trim((string) shell_exec('python3 -c "import epubcheck,os,glob;print((glob.glob(os.path.dirname(epubcheck.__file__)+\'/**/*.jar\',recursive=True) or [\'\'])[0])" 2>/dev/null'));
+        if ($jar !== '' && trim((string) shell_exec('command -v java'))) {
+            $salida = (string) shell_exec('java -jar '.escapeshellarg($jar).' '.escapeshellarg(Storage::disk('local')->path($l->archivo('epub'))).' 2>&1');
+            $this->assertStringContainsString('No errors or warnings detected', $salida, $salida);
+        }
 
         $this->actingAs($this->admin)->get(route('libros.descargar', [$l, 'epub']))->assertOk()->assertDownload();
     }
