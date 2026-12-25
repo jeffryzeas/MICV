@@ -25,17 +25,17 @@
         @endforeach
     </div>
 
-    <div class="ig-kpis">
+    <div class="ig-kpis panel">
         @if($ve('igl_miembros'))@foreach(['activo' => 'Miembros activos', 'catecumeno' => 'Catecúmenos', 'pasivo' => 'Pasivos', 'amigo' => 'Amigos'] as $e => $t)<a href="{{ route('iglesia.miembros.index', ['estado' => $e]) }}" class="ig-kpi {{ $e === 'activo' ? 'fuerte' : '' }}"><span>{{ $t }}</span><b>{{ $estados[$e] ?? 0 }}</b></a>@endforeach @endif
         @if($ninos !== null)<a href="{{ route('iglesia.ninos.index') }}" class="ig-kpi"><span>Niños</span><b>{{ $ninos }}</b></a>@endif
         @if($campos !== null && $campos)<a href="{{ route('iglesia.campos.index') }}" class="ig-kpi"><span>Campos</span><b>{{ $campos }}</b></a>@endif
-        @if($fondos)@foreach($fondos as $mon => $x)<a href="{{ route('iglesia.finanzas.index') }}" class="ig-kpi {{ $x['iglesia'] < 0 ? 'mal' : '' }}"><span>Fondo disponible</span><b>{{ Hoja::dinero($x['iglesia'], $mon) }}</b><small>Entró este mes: {{ Hoja::dinero($ingresos[$mon] ?? 0, $mon) }}</small></a>@endforeach @endif
+        @if($fondos)@foreach($fondos as $mon => $x)<a href="{{ route('iglesia.finanzas.index') }}" class="ig-kpi ancho {{ $x['iglesia'] < 0 ? 'mal' : '' }}"><span>Fondo disponible</span><b>{{ Hoja::dinero($x['iglesia'], $mon) }}</b><small>Entró este mes: {{ Hoja::dinero($ingresos[$mon] ?? 0, $mon) }}</small></a>@endforeach @endif
     </div>
 
     <div class="ig-cols">
         <div>
             @if($cultos !== null && $cultos->isNotEmpty())
-                <x-iglesia.caja t="Asistencia de los domingos" icono="chart-column" :enlace="route('iglesia.asistencia.index')"><div class="ig-grafica">@foreach($cultos as $c)<a href="{{ route('iglesia.asistencia.show', $c) }}"><b>{{ Domingo::total($c) }}</b><i style="height:{{ round(Domingo::total($c) / $max * 100) }}%"></i><span>{{ $c->fecha->format('d/m') }}</span></a>@endforeach</div></x-iglesia.caja>
+                <x-iglesia.caja t="Asistencia de los domingos" icono="chart-column" :enlace="route('iglesia.asistencia.index')"><div class="ig-grafica">@foreach($cultos as $c)<a href="{{ route('iglesia.asistencia.show', $c) }}"><b>{{ Domingo::total($c) }}</b><i style="--h:{{ round(Domingo::total($c) / $max, 3) }}"></i><span>{{ $c->fecha->format('d/m') }}</span></a>@endforeach</div></x-iglesia.caja>
             @endif
             @foreach(['privilegio' => ['Privilegios del domingo', 'mic-vocal', 'iglesia.privilegios.index'], 'aseo' => ['Aseo del domingo', 'spray-can', 'iglesia.aseo.index']] as $k => [$t, $ic, $r])
                 @if($rol = $roles[$k] ?? null)<x-iglesia.caja :t="$t" :icono="$ic" :enlace="route($r)"><div class="ig-roles">@foreach($rol->tareas->take(8) as $x)<div class="ig-rol {{ $x->quien() ? '' : 'falta' }}">@if($x->miembro)<x-iglesia.avatar :m="$x->miembro" class="size-10 text-xs" />@endif<span class="min-w-0"><small>{{ $x->tarea }}</small><b>{{ $x->quien() ?: 'Por asignar' }}</b></span></div>@endforeach</div></x-iglesia.caja>@endif

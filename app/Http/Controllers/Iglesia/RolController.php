@@ -51,7 +51,7 @@ class RolController extends Controller
         }
 
         return view('iglesia.roles.index', ['clase' => $clase, 'def' => self::CLASES[$clase], 'fecha' => Carbon::parse($fecha), 'campo' => $campo, 'rol' => $rol, 'texto' => $rol ? $this->texto($rol, $clase) : null,
-            'otros' => Rol::where('clase', $clase)->delCampo((string) (int) $campo)->with('tareas.miembro')->orderByDesc('fecha')->limit(8)->get()]);
+            'otros' => Rol::where('clase', $clase)->delCampo((string) (int) $campo)->whereDate('fecha', '!=', $fecha)->with('tareas.miembro')->orderByDesc('fecha')->limit(8)->get()]);
     }
 
     /** Mensaje listo para el grupo de WhatsApp de la iglesia. */
