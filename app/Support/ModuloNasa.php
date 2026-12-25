@@ -27,7 +27,7 @@ class ModuloNasa
         }
         $conf = Configuracion::actualSegura();
         if ($u->esCliente()) {
-            return (bool) $conf?->nasa_clientes;
+            return $u->moduloCliente('nasa');
         }
 
         return (bool) $conf?->nasa_negocios && $u->tienePermiso('nasa');

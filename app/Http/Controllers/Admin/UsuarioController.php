@@ -130,6 +130,9 @@ class UsuarioController extends Controller
             if ($cuenta->is($request->user()) && !$datos['activo']) {
                 throw ValidationException::withMessages(['activo' => 'No puede desactivarse a sí mismo.']);
             }
+            if ($cuenta->is($request->user()) && $datos['rol'] !== 'admin') {
+                throw ValidationException::withMessages(['rol' => 'No puede quitarse a sí mismo el rol de administrador. Pídaselo a otro administrador.']);
+            }
             if ($this->dejariaSinAdmins($cuenta, $datos['rol'], $datos['activo'])) {
                 throw ValidationException::withMessages(['rol' => 'Debe quedar al menos un administrador activo.']);
             }
@@ -270,7 +273,7 @@ class UsuarioController extends Controller
                 "activo" => ["sometimes", "required", "boolean"],
                 "perfil_acceso" => ["nullable", "in:encargado,cajero"],
                 "encargado_id" => ["nullable", "integer"],
-                "permisos" => ["nullable", "array", "max:80"],
+                "permisos" => ["nullable", "array", "max:250"],
                 "permisos.*" => [
                     "string",
                     Rule::in(array_keys(Permisos::LISTA)),
@@ -351,8 +354,13 @@ class UsuarioController extends Controller
                 'edicion_cliente.*' => ['string', Rule::in(array_keys(EdicionCliente::GRUPOS))],
             ]);
             $datos['edicion_cliente'] = array_values(array_unique($edicion['edicion_cliente'] ?? []));
+            if ($request->boolean('modulos_cliente_enviados')) {
+                $m = $request->validate(['modulos_cliente' => ['nullable', 'array', 'max:20'], 'modulos_cliente.*' => ['string', Rule::in(array_keys(\App\Support\ModulosCliente::MODULOS))]]);
+                $datos['modulos_cliente'] = array_values(array_unique($m['modulos_cliente'] ?? []));
+            }
         } elseif ($datos['rol'] !== 'cliente') {
             $datos['edicion_cliente'] = null;
+            $datos['modulos_cliente'] = null;
         }
 
         unset($datos["perfil_acceso"]);

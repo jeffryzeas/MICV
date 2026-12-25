@@ -92,7 +92,7 @@ class HerramientasPdf
         }
         $conf = Configuracion::actualSegura();
         if ($u->esCliente()) {
-            return (bool) $conf?->pdf_clientes;
+            return $u->moduloCliente('pdf');
         }
 
         return (bool) $conf?->pdf_negocios && $u->tienePermiso('pdf');

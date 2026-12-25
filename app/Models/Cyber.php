@@ -39,8 +39,8 @@ class Cyber extends Model
 
     public function moduloHabilitado(string $modulo): bool
     {
-        // Los módulos de reciclaje se activan uno por uno (nunca vienen «todos» por defecto).
-        if (\App\Support\Reciclaje::esModulo($modulo)) {
+        // Los módulos de reciclaje y de iglesia se activan uno por uno (nunca vienen «todos» por defecto).
+        if (\App\Support\Negocios::especial($modulo)) {
             return in_array($modulo, (array) $this->modulos, true);
         }
 

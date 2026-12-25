@@ -114,6 +114,10 @@ Route::prefix('solicitud-cv/{token}')->name('cv-enlace.')->group(function () {
     Route::post('/', [\App\Http\Controllers\CvSolicitudController::class, 'recibir'])->middleware('throttle:10,1,micv-enlace-recibir-')->name('recibir');
 });
 
+// Validación pública de cartas y certificados de iglesia (el QR de cada documento).
+Route::get('validar-iglesia', [\App\Http\Controllers\Iglesia\InicioController::class, 'buscarDocumento'])->name('iglesia.validar.buscar')->middleware('throttle:30,1,micv-igl-validar-');
+Route::get('validar-iglesia/{codigo}', [\App\Http\Controllers\Iglesia\InicioController::class, 'validar'])->name('iglesia.validar')->where('codigo', '[A-Za-z0-9]{1,20}')->middleware('throttle:30,1,micv-igl-validar-');
+
 // Catálogo en línea del negocio (público): el cliente ve los productos y pide por WhatsApp.
 Route::prefix('tienda/{slug}')->name('catalogo.')->where(['slug' => '[A-Za-z0-9._-]{1,100}'])->middleware('throttle:180,1,micv-catalogo-')->group(function () {
     Route::get('/', [\App\Http\Controllers\CatalogoPublicoController::class, 'index'])->name('ver');
@@ -221,6 +225,8 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
         require __DIR__.'/libros.php';
         require __DIR__.'/driver.php';
         require __DIR__.'/reciclaje.php';
+        require __DIR__.'/iglesia.php';
+        require __DIR__.'/notas.php';
 
         Route::get('municipios-nicaragua',[\App\Http\Controllers\MunicipioNicaraguaController::class,'index'])->name('municipios.index')->middleware('rol:admin');
         Route::prefix('contabilidad')->name('contabilidad.')->middleware('rol:admin,cyber')->group(function(){

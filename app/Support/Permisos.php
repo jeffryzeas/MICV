@@ -42,12 +42,18 @@ class Permisos
         "pos.config" => "Configurar POS",
         "marca" => "Marca del negocio",
         "personal" => "Administrar usuarios del negocio",
+        "notas" => "Notas (privadas de cada usuario)",
+        ...Iglesia::MODULOS, // módulos de iglesia (si el administrador los activa al negocio)
         ...Reciclaje::MODULOS, // módulos de reciclaje (si el administrador los activa al negocio)
     ];
 
     public const PRESETS = [
         'contador'=>['contabilidad.ver','contabilidad.registrar','contabilidad.exportar'],
-        "cajero" => ["pos.vender", "pos.caja", "pos.ventas", "documentos"],
+        "cajero" => ["pos.vender", "pos.caja", "pos.ventas", "documentos", "notas"],
+        'obrero'=>['igl_miembros','igl_directivas','igl_finanzas','igl_ceremonias','igl_ninos','igl_documentos','igl_actas','igl_afiches','igl_cumpleanos','igl_reportes','notas'],
+        'maestro'=>['igl_ninos','notas'],
+        'tesorero'=>['igl_finanzas','igl_reportes','notas'],
+        'secretario'=>['igl_miembros','igl_directivas','igl_ceremonias','igl_documentos','igl_actas','igl_cumpleanos','igl_reportes','notas'],
         "operador" => [
             "chat",
             "clientes.ver",
@@ -59,6 +65,7 @@ class Permisos
             "documentos",
             "autoservicio",
             "pdf",
+            "notas",
         ],
     ];
 
@@ -154,7 +161,7 @@ class Permisos
                 "cv",
                 "tarjetas",
             ],
-            "api.consultar-documento" => ["clientes.editar", "correos"],
+            "api.consultar-documento" => ["clientes.editar", "correos", "igl_miembros", "igl_ninos"],
             "autoservicio.alternar" => "autoservicio",
             "clientes.foto" => ["clientes.ver", "cv", "tarjetas", "fotos"],
         ];
@@ -176,6 +183,7 @@ class Permisos
                 "autoservicio." => "autoservicio",
                 "pdf." => "pdf",
                 "nasa." => "nasa",
+                "notas." => "notas",
                 "solicitudes-cv." => "autoservicio",
                 "pos.caja" => "pos.caja",
                 "pos.cajas" => "pos.caja",
