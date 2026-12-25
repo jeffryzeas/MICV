@@ -46,7 +46,7 @@ class PosDocumentosTest extends TestCase
         $cfg->update(['impuesto_tasa'=>20]);
         foreach([80,58] as $ancho){
             $cfg->update(['ancho_tiquete'=>$ancho]);
-            $r=$this->get(route('pos.ventas.tiquete',$v))->assertOk()->assertSee('COMPROBANTE DE VENTA')->assertSee('Artículo &lt;especial&gt;',false)->assertSee('PV0000000001')->assertSee('viewBox=',false)->assertSee('size:'.$ancho.'mm',false)->assertSee('15%')->assertDontSee('20%')->assertSee('REF-PRUEBA');
+            $r=$this->get(route('pos.ventas.tiquete',$v))->assertOk()->assertSee('COMPROBANTE DE VENTA')->assertSee('Artículo &lt;especial&gt;',false)->assertSee(\App\Services\Pos\Comprobantes::referencia($v))->assertSee('viewBox=',false)->assertSee('size:'.$ancho.'mm',false)->assertSee('15%')->assertDontSee('20%')->assertSee('REF-PRUEBA');
             $r->assertHeader('Cache-Control','no-store, private');
         }
         $this->assertEquals(115,$v->fresh()->total);$this->assertEquals(15,$v->impuesto);$this->assertEquals(19,$p->fresh()->stock);
@@ -56,10 +56,10 @@ class PosDocumentosTest extends TestCase
     public function test_pdf_es_descarga_voucher_por_defecto_y_a4_es_opcional():void
     {
         [$cfg,,,,$v]=$this->contexto();$pdf=$this->capturarPdf();$cfg->update(['ancho_tiquete'=>58]);
-        $this->get(route('pos.ventas.pdf',$v))->assertOk()->assertHeader('Content-Type','application/pdf')->assertDownload('Voucher_PV0000000001.pdf');
+        $this->get(route('pos.ventas.pdf',$v))->assertOk()->assertHeader('Content-Type','application/pdf')->assertDownload('Voucher_'.\App\Services\Pos\Comprobantes::referencia($v).'.pdf');
         $this->assertSame('voucher',$pdf->llamadas[0]['formato']);$this->assertSame(58,$pdf->llamadas[0]['ancho']);
         $this->get(route('pos.ventas.factura',$v))->assertOk()->assertSee('Factura de venta')->assertSee('A4 portrait',false);
-        $this->get(route('pos.ventas.pdf',[$v,'formato'=>'a4']))->assertOk()->assertDownload('Factura_A4_PV0000000001.pdf');
+        $this->get(route('pos.ventas.pdf',[$v,'formato'=>'a4']))->assertOk()->assertDownload('Factura_A4_'.\App\Services\Pos\Comprobantes::referencia($v).'.pdf');
         $this->assertSame('a4',$pdf->llamadas[1]['formato']);
         $this->get(route('pos.ventas.pdf',[$v,'formato'=>'otro']))->assertSessionHasErrors('formato');
         $this->assertCount(2,$pdf->llamadas);

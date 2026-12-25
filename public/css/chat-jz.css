@@ -14,10 +14,10 @@
     --text: #142337;
     --muted: #53657b;
     --faint: #8696a8;
-    --chat-bg: color-mix(in oklab, var(--brand) 6%, #eef1f5);
+    --chat-bg: color-mix(in oklab, var(--brand) 2%, #eef1f5);
     --chat-pattern: color-mix(in oklab, var(--brand) 7%, transparent);
     --bubble-in: #ffffff;
-    --bubble-out: color-mix(in srgb, var(--brand) 13%, white);
+    --bubble-out: color-mix(in srgb, var(--brand) 19%, white);
     --bubble-text: #142337;
     --meta: #667781;
     --tick: #8696a0;

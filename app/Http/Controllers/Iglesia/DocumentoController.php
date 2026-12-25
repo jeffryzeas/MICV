@@ -41,7 +41,9 @@ class DocumentoController extends Controller
     public function create(Request $r)
     {
         $tipo = (string) $r->query('tipo');
-        abort_unless(isset(Emisor::TIPOS[$tipo]), 404);
+        if (!isset(Emisor::TIPOS[$tipo])) {
+            return redirect()->route('iglesia.documentos.index'); // allí se elige el tipo
+        }
         [$m, $c, $dir] = $this->origen($r, $tipo);
         $de = Emisor::TIPOS[$tipo][2];
 

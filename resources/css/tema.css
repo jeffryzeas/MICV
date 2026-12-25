@@ -1200,7 +1200,6 @@ html.pos-terminal .pos-barra small{display:none}
  .wab-lado-top{@apply flex items-center gap-2 border-b border-gray-100 p-3;}
  .wab-buscar{@apply flex flex-1 items-center gap-2 rounded-xl bg-gray-100 px-3 text-gray-500;}
  .wab-buscar input{@apply w-full border-0 bg-transparent py-2 text-sm text-gray-800 outline-none focus:ring-0;}
- .wab-nuevo{@apply flex gap-2 border-b border-gray-100 p-3;}
  .wab-lista{@apply min-h-0 flex-1 overflow-y-auto;}
  .wab-item{@apply flex w-full items-center gap-3 border-b border-gray-50 px-3 py-2.5 text-left transition hover:bg-gray-50;}
  .wab-item.activo{@apply bg-azul-800/5;}
@@ -1218,10 +1217,6 @@ html.pos-terminal .pos-barra small{display:none}
  .wab-cab-sub{@apply truncate text-xs text-gray-500;}
  .wab-ventana{@apply hidden shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold sm:inline-block;}
  .wab-ventana.ok{@apply bg-emerald-50 text-emerald-800;} .wab-ventana.aviso{@apply bg-amber-50 text-amber-800;} .wab-ventana.error{@apply bg-red-50 text-red-700;}
- .wab-menu{@apply relative;}
- .wab-menu summary{@apply list-none;} .wab-menu summary::-webkit-details-marker{display:none;}
- .wab-menu-lista{@apply absolute right-0 top-10 z-20 min-w-56 rounded-xl border border-gray-200 bg-white p-1 shadow-lg;}
- .wab-menu-lista button{@apply w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-gray-50;}
  .wab-mensajes{@apply flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 py-4 sm:px-[6%];}
  .wab-dia{@apply my-2 text-center;}
  .wab-dia span{@apply rounded-lg bg-white/90 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-gray-500 shadow-sm;}
@@ -1234,19 +1229,8 @@ html.pos-terminal .pos-barra small{display:none}
  .wab-msg-pl{@apply mb-1 block text-[11px] font-semibold text-azul-800;}
  .wab-msg-cita{@apply mb-1 block rounded-md border-l-4 border-oro-500 bg-black/5 px-2 py-1 text-xs text-gray-600;}
  .wab-msg-pie{@apply float-right ml-2 mt-1 inline-flex items-center gap-1 text-[11px] text-gray-500;}
- .wab-msg-error{@apply mt-1 block clear-both text-xs text-red-700;}
- .wab-msg-accion{@apply mt-1 rounded-md bg-white/70 px-2 py-0.5 text-xs font-semibold text-azul-800 hover:bg-white;}
- .wab-msg-resp{@apply absolute -right-9 top-1 hidden size-7 place-items-center rounded-full bg-white/80 text-gray-500 shadow-sm;}
- .wab-msg:hover .wab-msg-resp,.wab-msg-resp:focus{display:grid;}
- .wab-tick{@apply inline-flex text-gray-400;}
- .wab-tick.leido{@apply text-oro-500;}
- .wab-tick.fallido,.wab-tick.cancelado{@apply text-red-500;}
- .wab-img img{@apply mb-1 max-h-72 rounded-md object-cover;}
- .wab-video{@apply mb-1 max-h-72 rounded-md;}
- .wab-doc{@apply mb-1 flex min-w-[220px] items-center gap-2 rounded-md bg-black/5 p-2 text-sm !no-underline !text-gray-800;}
  .wab-redactar{@apply border-t border-gray-200 bg-[#f0f2f5] p-2;}
  .wab-aviso{@apply mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 p-2.5 text-sm text-amber-900;}
- .wab-adjunto,.wab-programar{@apply mb-2 flex items-center gap-2 rounded-lg bg-white px-3 py-1.5 text-sm text-gray-700;}
  .wab-fila{@apply flex items-end gap-1;}
  .wab-fila textarea{@apply max-h-40 min-h-[42px] flex-1 resize-none rounded-xl border-0 bg-white px-3 py-2.5 text-[15px] shadow-sm outline-none focus:ring-2 focus:ring-azul-800/20 disabled:bg-gray-100;}
  .wab-enviar{@apply grid size-[42px] shrink-0 place-items-center rounded-full bg-azul-800 text-white transition hover:bg-azul-950 disabled:opacity-50;}
@@ -1294,12 +1278,6 @@ html.pos-terminal .pos-barra small{display:none}
  /* Bandeja CRM: filtros, etapas, etiquetas, panel del contacto, respuestas rápidas */
  .wab{@apply relative;}
  .wab.con-ficha{@apply xl:grid-cols-[340px_minmax(0,1fr)_330px];}
- .wab-filtros{@apply flex items-center gap-1.5 overflow-x-auto border-b border-gray-100 px-3 py-2; scrollbar-width:none;}
- .wab-filtros::-webkit-scrollbar{display:none;}
- .wab-filtro{@apply shrink-0 rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-600 transition hover:bg-gray-200;}
- .wab-filtro.activo{@apply bg-emerald-100 text-emerald-800;}
- .wab-filtro-sel{@apply shrink-0 rounded-full border-0 bg-gray-100 py-1 pl-3 pr-7 text-xs font-semibold text-gray-600 focus:ring-2 focus:ring-emerald-500/40;}
- .wab-filtro-sel.activo{@apply bg-emerald-100 text-emerald-800;}
  .wab-etiquetas{@apply mt-0.5 flex min-w-0 flex-wrap gap-1;}
  .wab-etq{@apply inline-flex max-w-[9rem] items-center gap-1 truncate rounded-full px-2 py-px text-[10.5px] font-semibold;}
  .wab-etq button{@apply -mr-1 grid size-4 place-items-center rounded-full hover:bg-black/10;}
@@ -1308,10 +1286,6 @@ html.pos-terminal .pos-barra small{display:none}
  .wab-etapa.en_proceso{@apply bg-amber-50 text-amber-800;} .wab-etapa.cv_enviado{@apply bg-blue-50 text-azul-800;}
  .wab-etapa.cliente{@apply bg-emerald-50 text-emerald-700;} .wab-etapa.cerrado{@apply bg-gray-100 text-gray-500;}
  .wab-pin{@apply size-3.5 shrink-0 text-gray-400;}
- .wab-cab-info{@apply min-w-0 flex-1 cursor-pointer rounded-lg px-1 text-left hover:bg-gray-50;}
- .wab-ficha{@apply flex min-h-0 flex-col overflow-y-auto border-l border-gray-200 bg-white;}
- @media (max-width: 1279px){ .wab-ficha{@apply absolute inset-y-0 right-0 z-30 w-[min(360px,100%)] shadow-2xl;} }
- .wab-ficha-cab{@apply sticky top-0 z-10 flex items-center gap-2 border-b border-gray-100 bg-white px-3 py-2;}
  .wab-ficha-perfil{@apply flex flex-col items-center gap-1 border-b border-gray-100 px-4 py-5 text-center;}
  .wab-ficha-perfil .wab-avatar{@apply size-20 text-2xl;}
  .wab-ficha-sec{@apply grid gap-2 border-b border-gray-100 px-4 py-4;}
@@ -1329,9 +1303,6 @@ html.pos-terminal .pos-barra small{display:none}
  .wab-rapidas button.activo{@apply bg-emerald-50;}
  .wab-rapidas b{@apply font-mono text-xs text-emerald-700;}
  .wab-rapidas span{@apply line-clamp-2 text-gray-600;}
- .wab-msg-botones{@apply -mx-2.5 mt-1 grid border-t border-black/5;}
- .wab-msg-botones span{@apply block border-b border-black/5 py-1.5 text-center text-sm font-semibold text-sky-600 last:border-0;}
- .wab-msg-sistema{@apply my-1 self-center rounded-lg bg-[#fff5c4] px-3 py-1 text-center text-xs text-gray-700 shadow-sm;}
  .wab-info-envio{@apply rounded-lg p-3 text-sm;}
  .wab-info-envio.ok{@apply bg-emerald-50 text-emerald-900;} .wab-info-envio.aviso{@apply bg-amber-50 text-amber-900;}
 }

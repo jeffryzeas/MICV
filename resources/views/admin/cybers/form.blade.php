@@ -79,7 +79,7 @@
         ] as [$giro, $titulo, $icono, $texto, $grupos, $nombres])
             @php($marcados = old('modulos_enviados') ? (array) old('modulos_'.$giro, []) : $activos)
             <details class="panel" id="giro-{{ $giro }}" data-modulos @if(array_intersect(array_keys($nombres), $marcados)) open @endif>
-                <summary class="flex cursor-pointer items-center gap-2 text-base font-semibold text-azul-950"><x-icono :name="$icono" class="size-5 text-azul-800" />{{ $titulo }}</summary>
+                <summary class="flex cursor-pointer items-center gap-2 text-base font-semibold text-azul-950"><x-icono :name="$icono" class="size-5 text-azul-800" />{{ $titulo }}<x-icono name="chevron-down" class="ml-auto size-5 text-gray-400" /></summary>
                 <div class="mb-3 mt-3 flex flex-wrap items-center justify-between gap-2"><p class="text-sm text-gray-500">{{ $texto }} Su encargado después le da permiso a su personal en <b>Mi equipo</b>.</p>
                     <span class="flex gap-2"><button type="button" class="btn btn-sec !min-h-0 !py-1.5 text-xs" data-todos="1">Todos</button><button type="button" class="btn btn-sec !min-h-0 !py-1.5 text-xs" data-todos="0">Ninguno</button></span></div>
                 @foreach ($grupos as $grupo => $claves)

@@ -1,0 +1,80 @@
+/* WhatsApp: lo que se agrega al diseño del chat del sistema (chat-jz.css) para la API oficial. */
+/* tema.css trae el reinicio de Tailwind: se devuelve lo que el chat espera. */
+.wabx.wa main.wa-main { padding: 0 !important; }
+.wa button:disabled, .wa textarea:disabled { cursor: not-allowed; }
+.wa button:disabled { opacity: .45; }
+.wa .wa-search-box input, .wa .wa-input textarea, .wa-preview input[type=text] { box-shadow: none; }
+.wa-item { height: auto; min-height: 72px; }
+.wa-item.con-chips .wa-item-cuerpo { padding: 9px 0; }
+.wab-chips { overflow-x: auto; scrollbar-width: none; }
+.wab-chips::-webkit-scrollbar { display: none; }
+.wab-chips .wa-chip { flex: none; }
+.wab-chips select.wa-chip { border: 0; padding: 0 28px 0 12px; max-width: 150px; }
+.wab-pin { width: 15px !important; height: 15px !important; color: var(--muted); }
+.wab-punto-rail { position: absolute; right: 5px; bottom: 5px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--surface-2); background: var(--danger); }
+.wab-punto-rail.ok { background: var(--ok); }
+.wab-sin-vincular { display: flex; align-items: center; gap: 10px; margin: 0 12px 10px; padding: 10px 12px; border-radius: 10px; background: var(--cifrado-bg); color: var(--cifrado-tx); font-size: 13.5px; }
+.wab-sin-vincular span { flex: 1; }
+.wab-sin-vincular .wa-btn { display: inline-flex; align-items: center; min-height: 32px; padding: 0 14px; text-decoration: none; }
+.wab-nuevo-chat { display: flex; gap: 8px; padding: 0 12px 10px; }
+.wab-nuevo-chat select, .wab-nuevo-chat input { height: 38px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--text); padding: 0 8px; font-size: 15px; min-width: 0; }
+.wab-nuevo-chat select { width: 104px; flex: none; }
+.wab-nuevo-chat input { flex: 1; }
+/* ventana de 24 h */
+.wabx .wab-ventana { display: inline-block; flex: none; border-radius: 12px; padding: 4px 10px; font-size: 12px; font-weight: 600; background: color-mix(in oklab, var(--ok) 16%, transparent); color: color-mix(in oklab, var(--ok) 60%, var(--text)); }
+.wabx .wab-ventana.aviso { background: color-mix(in oklab, #e0a020 20%, transparent); color: color-mix(in oklab, #a86a00 60%, var(--text)); }
+.wabx .wab-ventana.error { background: color-mix(in oklab, var(--danger) 16%, transparent); color: color-mix(in oklab, var(--danger) 65%, var(--text)); }
+.wab-busqueda { display: flex; align-items: center; gap: 6px; padding: 6px 12px; background: var(--surface); border-bottom: 1px solid var(--line); flex: none; }
+.wab-busqueda .wa-search-box { flex: 1; min-width: 0; }
+.wab-busqueda small { color: var(--muted); font-size: 13px; white-space: nowrap; }
+/* mensajes */
+.wab-cancelado .wa-burbuja { opacity: .6; }
+.wab-vid { display: block; width: 320px; max-width: 100%; max-height: 420px; border-radius: 5px; background: #000; }
+.wabx .wa-media { width: 300px; }
+.wabx .wa-media img { height: auto; max-height: 420px; }
+.wabx .wa-media.wab-sticker { width: 160px; background: transparent; }
+.wab-botones { clear: both; display: grid; margin: 6px -7px -8px -9px; border-top: 1px solid color-mix(in oklab, var(--text) 10%, transparent); }
+.wab-botones span { padding: 9px; text-align: center; font-size: 14px; font-weight: 500; color: #027eb5; border-top: 1px solid color-mix(in oklab, var(--text) 8%, transparent); }
+.wab-botones span:first-child { border-top: 0; }
+[data-theme="dark"] .wab-botones span { color: #53bdeb; }
+.wab-pie-msg { clear: both; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding-top: 6px; font-size: 12.5px; color: var(--meta); background: none; margin: 0; }
+.wab-pie-msg.error { color: var(--danger); }
+.wab-pie-msg button { font-weight: 600; text-decoration: underline; color: var(--bubble-text); }
+/* redactar */
+.wab-aviso-env, .wab-programar-env { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; padding: 9px 16px; font-size: 13.5px; line-height: 1.4; background: var(--cifrado-bg); color: var(--cifrado-tx); }
+.wab-aviso-env > span { flex: 1; min-width: 220px; }
+.wab-aviso-env .wa-btn { min-height: 34px; padding: 0 16px; font-size: 13.5px; }
+.wab-aviso-env .wa-btn.texto { background: var(--surface); }
+.wab-programar-env { background: var(--surface-3); color: var(--text); flex-wrap: nowrap; }
+.wab-programar-env label { flex: 1; }
+.wab-programar-env input { height: 34px; margin-left: 6px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); max-width: 100%; }
+.wabx .wab-rapidas { background: var(--surface); border-color: var(--line); }
+.wabx .wab-rapidas button:hover, .wabx .wab-rapidas button.activo { background: var(--hover); }
+.wabx .wab-rapidas b, .wabx .wab-rapidas span { color: inherit; }
+.wabx .wab-rapidas span { color: var(--muted); }
+.wa-preview audio { width: min(340px, 70vw); }
+.wa-prev-doc > .ic { width: 64px; height: 64px; color: var(--muted); }
+/* panel del contacto y diálogos: siguen el tema claro u oscuro */
+.wab-info-cuerpo { flex: 1; overflow-y: auto; background: var(--surface); }
+.wab-info-cuerpo .wab-ficha-perfil .wa-av { width: 120px; height: 120px; font-size: 42px; }
+.wab-dialogo { margin: auto; color: var(--text); background: var(--surface); }
+:is(.wab-info-cuerpo, .wab-dialogo) :is(.text-azul-950, .text-gray-800, .text-gray-700, h2) { color: var(--text); }
+:is(.wab-info-cuerpo, .wab-dialogo) :is(.text-gray-600, .text-gray-500, .text-gray-400, h3, .wab-dato) { color: var(--muted); }
+:is(.wab-info-cuerpo, .wab-dialogo) :is(.campo, .wab-notas, .wab-etq-input) { background-color: var(--surface-2); color: var(--text); border-color: var(--line); }
+:is(.wab-info-cuerpo, .wab-dialogo) :is(.wab-ficha-perfil, .wab-ficha-sec, footer, .border-gray-200) { border-color: var(--line); }
+.wab-dialogo-cuerpo > footer { background: var(--surface); }
+:is(.wab-info-cuerpo, .wab-dialogo) :is(.wab-entrega, .bg-gray-50) { background: var(--surface-2); }
+.wab-accion { border-color: var(--line); color: var(--text); }
+.wab-accion:hover { background: var(--hover); border-color: var(--brand); }
+.wab-accion.pri { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+.wab-accion.pri:hover { background: var(--brand-strong); }
+:root[data-theme="dark"] .wab-info-cuerpo .text-azul-800 { color: color-mix(in oklab, var(--brand) 45%, #fff); }
+@media (max-width: 760px) {
+    .wabx .wa-conv-head .wab-ventana { position: absolute; left: 0; right: 0; top: 64px; z-index: 5; border-radius: 0; padding: 3px 10px; text-align: center; background: var(--surface-3); }
+    .wabx .wa-conv-head:has(+ .wab-busqueda:not([hidden])) .wab-ventana { display: none; }
+    .wabx .wa-messages { padding-top: 34px; }
+    .wabx .wa-fecha-flotante { top: 30px; }
+    .wa-rec canvas { width: 32vw; }
+    .wab-aviso-env { padding: 7px 10px; font-size: 13px; }
+}
+.wa-msg.con-audio:has(.wab-pie-msg) .wa-burbuja > .wa-meta { position: static; float: right; margin: 0; }

@@ -1,120 +1,180 @@
-<x-layout titulo="WhatsApp" activo="whatsapp">
-<div class="gestion wab-pagina">
-    @include('whatsapp._nav')
-    @php
-        $datos = [
-            'api' => url('whatsapp/api'),
-            'base' => url('whatsapp'),
-            'abrir' => $abrir,
-            'accion' => $accion,
-            'conectada' => $cuenta->conectada(),
-            'plantillas' => $plantillas->map(fn ($p) => ['id' => $p->id, 'nombre' => $p->nombre, 'idioma' => $p->idioma, 'encabezado' => $p->encabezado, 'encabezado_texto' => $p->encabezado_texto, 'cuerpo' => $p->cuerpo, 'pie' => $p->pie, 'n' => $p->cantidadVariables(), 'variables' => (object) ($p->variables ?? []), 'categoria' => $p->categoria])->values(),
-            'variables' => $variables,
-            'disenos' => collect($disenos)->map(fn ($d, $k) => is_array($d) ? ($d['nombre'] ?? $d[0] ?? $k) : $d),
-            'aviso' => $aviso,
-            'saludo' => $saludo,
-            'etapas' => $etapas,
-            'etiquetas' => $etiquetas,
-            'respuestas' => $respuestas,
-            'clientes' => route('whatsapp.api.clientes'),
-            'ofrecer' => url('whatsapp/clientes'),
-            'plantillasUrl' => route('whatsapp.plantillas'),
-        ];
-    @endphp
-    <template id="wabIconos">@foreach(['pin', 'pin-off', 'archive', 'archive-restore', 'briefcase', 'mail', 'phone', 'id-card', 'file-text', 'contact', 'link-2', 'x', 'refresh-cw', 'sticky-note', 'tag', 'user-plus', 'external-link', 'message-circle', 'pencil', 'trash-2', 'zap', 'check', 'clock'] as $i)<span data-i="{{ $i }}"><x-icono :name="$i" class="size-4"/></span>@endforeach</template>
-    <script>window.WAB = {!! json_encode($datos, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_UNESCAPED_UNICODE) !!};</script>
+@php
+$cfg = $config;
+$color = $cfg?->color_primario ?? '#0B3C74';
+if (!preg_match('/^#[0-9a-f]{6}$/i', $color)) { $color = '#0B3C74'; }
+$logo = ($cfg && \App\Support\Archivos::existe($cfg->logo)) ? route('marca.logo') : null;
+$marca = $cfg?->nombre_negocio ?: 'Mi CV';
+$yo = auth()->user();
+$iniciales = collect(preg_split('/\s+/', trim((string) $yo->name)))->filter()->take(2)->map(fn ($x) => mb_strtoupper(mb_substr($x, 0, 1)))->implode('');
+$datos = [
+    'api' => url('whatsapp/api'),
+    'base' => url('whatsapp'),
+    'abrir' => $abrir,
+    'accion' => $accion,
+    'conectada' => $cuenta->conectada(),
+    'plantillas' => $plantillas->map(fn ($p) => ['id' => $p->id, 'nombre' => $p->nombre, 'idioma' => $p->idioma, 'encabezado' => $p->encabezado, 'encabezado_texto' => $p->encabezado_texto, 'cuerpo' => $p->cuerpo, 'pie' => $p->pie, 'n' => $p->cantidadVariables(), 'variables' => (object) ($p->variables ?? []), 'categoria' => $p->categoria])->values(),
+    'variables' => $variables,
+    'disenos' => collect($disenos)->map(fn ($d, $k) => is_array($d) ? ($d['nombre'] ?? $d[0] ?? $k) : $d),
+    'aviso' => $aviso,
+    'saludo' => $saludo,
+    'etapas' => $etapas,
+    'etiquetas' => $etiquetas,
+    'respuestas' => $respuestas,
+    'clientes' => route('whatsapp.api.clientes'),
+    'ofrecer' => url('whatsapp/clientes'),
+    'plantillasUrl' => route('whatsapp.plantillas'),
+    'notas' => route('notas.guardar'),
+    'marca' => $marca,
+    'yo' => $iniciales ?: 'YO',
+];
+$iconos = ['pin', 'pin-off', 'archive', 'archive-restore', 'briefcase', 'mail', 'phone', 'id-card', 'file-text', 'contact', 'link-2', 'x', 'refresh-cw', 'sticky-note', 'tag', 'user-plus', 'user-round', 'external-link', 'message-circle', 'pencil', 'trash-2', 'zap', 'check', 'clock', 'circle-alert', 'sun', 'moon', 'camera', 'video', 'mic', 'headphones', 'map-pin', 'smartphone', 'reply', 'download', 'play', 'pause', 'plus', 'smile', 'copy', 'chevron-down', 'chevron-left', 'chevron-right', 'send-horizontal'];
+$v = fn ($f) => asset($f).'?v='.filemtime(public_path($f));
+@endphp
+<!doctype html><html lang="es" style="--brand:{{ $color }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="csrf-token" content="{{ csrf_token() }}"><meta name="theme-color" content="{{ $color }}"><title>WhatsApp · {{ $marca }}</title><link rel="icon" href="{{ asset('favicon.svg') }}">
+<link rel="stylesheet" href="{{ $v('css/tema.css') }}"><link rel="stylesheet" href="{{ $v('css/chat-jz.css') }}"><link rel="stylesheet" href="{{ $v('css/whatsapp-jz.css') }}">
+<script>try{const p=localStorage.getItem('jz-tema');document.documentElement.dataset.theme=(p?p==='oscuro':matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script></head>
+<body class="wa-body">
+<script>window.WAB = {!! json_encode($datos, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_UNESCAPED_UNICODE) !!};</script>
+<template id="wabIconos">@foreach($iconos as $i)<span data-i="{{ $i }}"><x-icono :name="$i"/></span>@endforeach</template>
+<div class="wa wabx" id="wab" data-view="list">
 
-    <div class="wab" id="wab" data-vista="lista">
-        <aside class="wab-lado">
-            <div class="wab-lado-top">
-                <div class="wab-buscar"><x-icono name="search" class="size-4"/><input id="wabBuscar" type="search" placeholder="Buscar cliente o número" aria-label="Buscar conversación"></div>
-                <button type="button" id="wabNuevoBtn" class="wab-icono-btn" title="Nuevo chat" aria-label="Nuevo chat"><x-icono name="message-square-plus" class="size-5"/></button>
-            </div>
-            <form id="wabNuevo" class="wab-nuevo" hidden>
-                <select name="codigo" class="campo !w-24 !py-1.5 text-sm" aria-label="Código de país">
-                    @foreach(['+506' => '🇨🇷 +506', '+505' => '🇳🇮 +505', '+504' => '🇭🇳 +504', '+503' => '🇸🇻 +503', '+502' => '🇬🇹 +502', '+507' => '🇵🇦 +507', '+1' => '🇺🇸 +1', '+34' => '🇪🇸 +34', '+52' => '🇲🇽 +52'] as $k => $t)<option value="{{ $k }}">{{ $t }}</option>@endforeach
-                </select>
-                <input name="numero" inputmode="tel" required class="campo !py-1.5 text-sm" placeholder="Número">
-                <button class="btn btn-pri !py-1.5">Abrir</button>
-            </form>
-            <div class="wab-filtros" role="toolbar" aria-label="Filtrar conversaciones">
-                <button type="button" class="wab-filtro activo" data-filtro="todos">Todos</button>
-                <button type="button" class="wab-filtro" data-filtro="no_leidos">No leídos</button>
-                <button type="button" class="wab-filtro" data-filtro="esperando" title="Se les preguntó si quieren su CV o tarjeta">Esperan «Sí»</button>
-                <select id="wabFiltroEtapa" class="wab-filtro-sel" aria-label="Filtrar por etapa"><option value="">Etapa</option>@foreach($etapas as $k => $t)<option value="{{ $k }}">{{ $t }}</option>@endforeach</select>
-                <select id="wabFiltroEtq" class="wab-filtro-sel" aria-label="Filtrar por etiqueta"><option value="">Etiqueta</option></select>
-                <button type="button" class="wab-filtro" data-filtro="archivados"><x-icono name="archive" class="inline size-3.5"/> Archivados</button>
-            </div>
-            <ul id="wabLista" class="wab-lista" aria-label="Conversaciones"></ul>
-        </aside>
+{{-- Barra angosta: secciones del módulo --}}
+<nav class="wa-rail" aria-label="WhatsApp">
+  <div class="wa-rail-top">
+    <a class="wa-rail-btn activo" href="{{ route('whatsapp.index') }}" title="Conversaciones" aria-label="Conversaciones" aria-current="page"><x-icono name="messages-square"/><span class="wa-rail-badge" id="wabRailTotal" hidden></span></a>
+    <a class="wa-rail-btn" href="{{ route('whatsapp.programados') }}" title="Programados" aria-label="Programados"><x-icono name="calendar-clock"/></a>
+    <a class="wa-rail-btn" href="{{ route('whatsapp.plantillas') }}" title="Plantillas" aria-label="Plantillas"><x-icono name="layout-template"/></a>
+    <a class="wa-rail-btn" href="{{ route('whatsapp.conexion') }}" title="Conexión" aria-label="Conexión"><x-icono name="plug-zap"/><span class="wab-punto-rail {{ $cuenta->conectada() ? 'ok' : 'no' }}"></span></a>
+    <a class="wa-rail-btn" href="{{ route('dashboard') }}" title="Panel de {{ $marca }}" aria-label="Panel de {{ $marca }}"><x-icono name="layout-dashboard"/></a>
+  </div>
+  <div class="wa-rail-bottom"><button type="button" class="wa-rail-btn" id="wabRailTema" title="Cambiar tema" aria-label="Cambiar tema"></button></div>
+</nav>
 
-        <section class="wab-chat" id="wabChat" aria-label="Conversación">
-            <div class="wab-vacio" id="wabVacio">
-                <x-icono name="messages-square" class="size-14 text-gray-300"/>
-                <p class="mt-3 font-semibold text-gray-600">Elija una conversación</p>
-                <p class="mt-1 max-w-sm text-center text-sm text-gray-500">Aquí aparecen las respuestas de sus clientes. Para escribirle a alguien nuevo, toque <b>Nuevo chat</b> o el botón WhatsApp en la ficha del cliente.</p>
-            </div>
-            <header class="wab-cab" id="wabCab" hidden>
-                <button type="button" class="wab-icono-btn wab-solo-movil" id="wabAtras" aria-label="Volver a la lista"><x-icono name="arrow-left" class="size-5"/></button>
-                <button type="button" class="wab-cab-info flex items-center gap-3" id="wabCabInfo" title="Ver datos del contacto">
-                    <span class="wab-avatar" id="wabCabAvatar"></span>
-                    <span class="min-w-0 flex-1">
-                        <span class="wab-cab-nombre block" id="wabCabNombre"></span>
-                        <span class="wab-cab-sub block" id="wabCabSub"></span>
-                    </span>
-                </button>
-                <span class="wab-ventana" id="wabVentana"></span>
-                <a id="wabFicha" class="wab-icono-btn" title="Ver ficha del cliente" aria-label="Ver ficha del cliente" hidden><x-icono name="id-card" class="size-5"/></a>
-                <button type="button" class="wab-icono-btn" id="wabPanelBtn" title="Datos del contacto (CRM)" aria-label="Datos del contacto"><x-icono name="panel-right" class="size-5"/></button>
-                <details class="wab-menu">
-                    <summary class="wab-icono-btn" aria-label="Más opciones"><x-icono name="ellipsis-vertical" class="size-5"/></summary>
-                    <div class="wab-menu-lista">
-                        <button type="button" id="wabFijar"></button>
-                        <button type="button" id="wabArchivar"></button>
-                        <button type="button" id="wabNoLeido">Marcar como no leído</button>
-                        <button type="button" id="wabRapidasBtn2">Respuestas rápidas…</button>
-                        <button type="button" id="wabBaja"></button>
-                    </div>
-                </details>
-            </header>
-            <div class="wab-mensajes" id="wabMensajes" hidden aria-live="polite"></div>
-
-            <footer class="wab-redactar relative" id="wabRedactar" hidden>
-                <div class="wab-rapidas" id="wabRapidas" hidden role="listbox" aria-label="Respuestas rápidas"></div>
-                <div class="wab-aviso" id="wabAviso" hidden></div>
-                <div class="wab-adjunto" id="wabAdjunto" hidden>
-                    <x-icono name="paperclip" class="size-4 shrink-0"/><span class="min-w-0 flex-1 truncate" id="wabAdjuntoNombre"></span>
-                    <button type="button" class="wab-icono-btn" id="wabAdjuntoQuitar" aria-label="Quitar archivo"><x-icono name="x" class="size-4"/></button>
-                </div>
-                <div class="wab-programar" id="wabProgramar" hidden>
-                    <x-icono name="calendar-clock" class="size-4 shrink-0 text-oro-500"/>
-                    <label class="text-sm">Enviar el <input type="datetime-local" id="wabCuando" class="campo !inline-block !w-auto !py-1 text-sm"></label>
-                    <button type="button" class="wab-icono-btn ml-auto" id="wabProgramarQuitar" aria-label="Enviar ahora"><x-icono name="x" class="size-4"/></button>
-                </div>
-                <div class="wab-fila">
-                    <button type="button" class="wab-icono-btn" id="wabAdjuntar" title="Adjuntar archivo" aria-label="Adjuntar archivo"><x-icono name="paperclip" class="size-5"/></button>
-                    <input type="file" id="wabArchivo" hidden accept="application/pdf,image/jpeg,image/png,image/webp,.doc,.docx,.xls,.xlsx,audio/mpeg,audio/ogg,video/mp4">
-                    <button type="button" class="wab-icono-btn" id="wabPlantillaBtn" title="Usar plantilla" aria-label="Usar plantilla"><x-icono name="layout-template" class="size-5"/></button>
-                    <button type="button" class="wab-icono-btn" id="wabCvBtn" title="Enviar el CV" aria-label="Enviar el CV" hidden><x-icono name="file-text" class="size-5"/></button>
-                    <button type="button" class="wab-icono-btn" id="wabTarjetaBtn" title="Enviar la tarjeta de presentación" aria-label="Enviar la tarjeta" hidden><x-icono name="contact" class="size-5"/></button>
-                    <button type="button" class="wab-icono-btn" id="wabRapidasBtn" title="Respuestas rápidas (escriba /)" aria-label="Respuestas rápidas"><x-icono name="zap" class="size-5"/></button>
-                    <button type="button" class="wab-icono-btn" id="wabRelojBtn" title="Programar" aria-label="Programar el envío"><x-icono name="clock" class="size-5"/></button>
-                    <textarea id="wabTexto" rows="1" maxlength="4096" placeholder="Escriba un mensaje" aria-label="Mensaje"></textarea>
-                    <button type="button" class="wab-enviar" id="wabEnviar" aria-label="Enviar"><x-icono name="send-horizontal" class="size-5"/></button>
-                </div>
-            </footer>
-        </section>
-
-        {{-- Panel del contacto (CRM) --}}
-        <aside class="wab-ficha" id="wabPanel" hidden aria-label="Datos del contacto">
-            <header class="wab-ficha-cab">
-                <button type="button" class="wab-icono-btn" id="wabPanelCerrar" aria-label="Cerrar"><x-icono name="x" class="size-5"/></button>
-                <h2 class="font-semibold text-azul-950">Datos del contacto</h2>
-            </header>
-            <div id="wabPanelCuerpo"></div>
-        </aside>
+{{-- Lista de conversaciones --}}
+<aside class="wa-side">
+  <nav class="wa-migas" aria-label="Ruta de navegación"><a href="{{ route('dashboard') }}"><x-icono name="house"/>Inicio</a><x-icono name="chevron-right"/><span aria-current="page">WhatsApp</span></nav>
+  <header class="wa-side-head">
+    <h1>WhatsApp</h1>
+    <div class="wa-head-actions">
+      <button type="button" class="wa-ib" id="wabNuevoBtn" title="Nuevo chat" aria-label="Nuevo chat"><x-icono name="message-square-plus"/></button>
+      <div class="wa-menu-wrap"><button type="button" class="wa-ib" id="wabMenuBtn" title="Menú" aria-label="Menú" aria-haspopup="menu" aria-expanded="false"><x-icono name="ellipsis-vertical"/></button>
+        <div class="wa-menu" id="wabMenu" role="menu" hidden>
+          <a role="menuitem" href="{{ route('whatsapp.programados') }}">Programados</a>
+          <a role="menuitem" href="{{ route('whatsapp.plantillas') }}">Plantillas</a>
+          <a role="menuitem" href="{{ route('whatsapp.conexion') }}">Conexión{{ $cuenta->conectada() && $cuenta->numero ? ' · '.$cuenta->numero : '' }}</a>
+          <button type="button" role="menuitem" id="wabRapidasBtn2">Respuestas rápidas</button>
+          <button type="button" role="menuitem" id="wabTema">Tema oscuro</button>
+          <a role="menuitem" href="{{ route('dashboard') }}">Volver a {{ $marca }}</a>
+        </div></div>
     </div>
+  </header>
+  @unless($cuenta->conectada())
+    <div class="wab-sin-vincular"><x-icono name="plug-zap"/><span>El WhatsApp del negocio todavía no está vinculado.</span><a class="wa-btn primario" href="{{ route('whatsapp.conexion') }}">Vincular</a></div>
+  @endunless
+  <form id="wabNuevo" class="wab-nuevo-chat" hidden>
+    <select name="codigo" aria-label="Código de país">@foreach(['+506' => '🇨🇷 +506', '+505' => '🇳🇮 +505', '+504' => '🇭🇳 +504', '+503' => '🇸🇻 +503', '+502' => '🇬🇹 +502', '+507' => '🇵🇦 +507', '+1' => '🇺🇸 +1', '+34' => '🇪🇸 +34', '+52' => '🇲🇽 +52'] as $k => $t)<option value="{{ $k }}">{{ $t }}</option>@endforeach</select>
+    <input name="numero" inputmode="tel" required placeholder="Número" aria-label="Número">
+    <button class="wa-btn primario">Abrir</button>
+  </form>
+  <div class="wa-search"><label class="wa-search-box"><x-icono name="search"/><input id="wabBuscar" type="search" placeholder="Buscar un cliente o un número" aria-label="Buscar conversación" autocomplete="off"><button type="button" class="wa-search-x" id="wabBuscarX" aria-label="Borrar búsqueda" hidden><x-icono name="x"/></button></label></div>
+  <div class="wa-chips wab-chips" role="tablist" aria-label="Filtrar conversaciones">
+    <button type="button" class="wa-chip activo" data-filtro="todos" role="tab" aria-selected="true">Todos</button>
+    <button type="button" class="wa-chip" data-filtro="no_leidos" role="tab" aria-selected="false">No leídos</button>
+    <button type="button" class="wa-chip" data-filtro="esperando" role="tab" aria-selected="false" title="Se les preguntó si quieren su CV o tarjeta">Esperan «Sí»</button>
+    <button type="button" class="wa-chip" data-filtro="archivados" role="tab" aria-selected="false">Archivados</button>
+    <select id="wabFiltroEtapa" class="wa-chip" aria-label="Filtrar por etapa"><option value="">Etapa</option>@foreach($etapas as $k => $t)<option value="{{ $k }}">{{ $t }}</option>@endforeach</select>
+    <select id="wabFiltroEtq" class="wa-chip" aria-label="Filtrar por etiqueta"><option value="">Etiqueta</option></select>
+  </div>
+  <div class="wa-list" id="wabLista" aria-label="Conversaciones"></div>
+</aside>
 
+{{-- Conversación --}}
+<main class="wa-main">
+  <div class="wa-intro" id="wabVacio">
+    <div class="wa-intro-art">@if($logo)<img src="{{ $logo }}" alt="">@else<x-icono name="messages-square"/>@endif</div>
+    <h2>WhatsApp · {{ $marca }}</h2>
+    <p>Aquí aparecen las respuestas de sus clientes.<br>Para escribirle a alguien nuevo, toque «Nuevo chat» o el botón WhatsApp en la ficha del cliente.</p>
+    <span class="wa-intro-lock"><x-icono name="lock"/>Mensajes guardados cifrados en su sistema</span>
+  </div>
+
+  <section class="wa-conv" id="wabConv" aria-label="Conversación" hidden>
+    <header class="wa-conv-head">
+      <button type="button" class="wa-ib wa-solo-movil" id="wabAtras" aria-label="Volver a la lista"><x-icono name="arrow-left"/></button>
+      <button type="button" class="wa-who" id="wabCabInfo" title="Datos del contacto"><span id="wabCabAvatar"></span><span class="wa-who-txt"><strong><span class="wa-trunc" id="wabCabNombre"></span></strong><small id="wabCabSub"></small></span></button>
+      <span id="wabVentana"></span>
+      <div class="wa-head-actions">
+        <button type="button" class="wa-ib" id="wabFind" title="Buscar" aria-label="Buscar mensajes"><x-icono name="search"/></button>
+        <div class="wa-menu-wrap"><button type="button" class="wa-ib" id="wabConvMenuBtn" title="Menú" aria-label="Menú del chat" aria-haspopup="menu" aria-expanded="false"><x-icono name="ellipsis-vertical"/></button>
+          <div class="wa-menu" id="wabConvMenu" role="menu" hidden>
+            <button type="button" role="menuitem" id="wabPanelBtn">Datos del contacto</button>
+            <a role="menuitem" id="wabFicha" hidden>Ficha del cliente</a>
+            <button type="button" role="menuitem" id="wabFijar"></button>
+            <button type="button" role="menuitem" id="wabArchivar"></button>
+            <button type="button" role="menuitem" id="wabNoLeido">Marcar como no leído</button>
+            <button type="button" role="menuitem" id="wabBaja"></button>
+            <button type="button" role="menuitem" id="wabCerrarChat">Cerrar chat</button>
+          </div></div>
+      </div>
+    </header>
+    <div class="wab-busqueda" id="wabBusqueda" role="search" hidden>
+      <label class="wa-search-box"><x-icono name="search"/><input id="wabBuscarMsg" type="search" placeholder="Buscar en esta conversación" aria-label="Buscar en esta conversación" autocomplete="off"></label><small id="wabBuscarN" role="status"></small>
+      <button type="button" class="wa-ib" id="wabBuscarSig" aria-label="Más antiguo"><x-icono name="chevron-up"/></button><button type="button" class="wa-ib" id="wabBuscarAnt" aria-label="Más reciente"><x-icono name="chevron-down"/></button><button type="button" class="wa-ib" id="wabBuscarCerrar" aria-label="Cerrar la búsqueda"><x-icono name="x"/></button>
+    </div>
+    <div class="wa-body-wrap">
+      <div class="wa-messages" id="wabMensajes" role="log" aria-label="Mensajes" aria-live="polite">
+        <button type="button" id="wabAnteriores" class="wa-cargar" hidden>Cargar mensajes anteriores</button>
+        <div id="wabItems"></div>
+      </div>
+      <div class="wa-fecha-flotante" id="wabFechaFlotante" hidden></div>
+      <button type="button" class="wa-bajar" id="wabBajar" aria-label="Ir al último mensaje" hidden><x-icono name="chevron-down"/><span id="wabBajarN" hidden></span></button>
+      <section class="wa-preview" id="wabPreview" hidden aria-label="Vista previa del envío"></section>
+    </div>
+    <footer class="wa-composer" id="wabRedactar">
+      <div class="wa-emojis" id="wabEmojis" hidden></div>
+      <div class="wab-rapidas" id="wabRapidas" hidden role="listbox" aria-label="Respuestas rápidas"></div>
+      <div class="wab-aviso-env" id="wabAviso" hidden></div>
+      <div class="wa-bar" id="wabBarra" hidden></div>
+      <div class="wab-programar-env" id="wabProgramar" hidden><x-icono name="calendar-clock"/><label>Enviar el <input type="datetime-local" id="wabCuando"></label><button type="button" class="wa-ib" id="wabProgramarQuitar" aria-label="No programar"><x-icono name="x"/></button></div>
+      <form class="wa-row" id="wabForm" autocomplete="off">
+        <div class="wa-menu-wrap"><button type="button" class="wa-ib" id="wabAdjuntar" title="Adjuntar" aria-label="Adjuntar" aria-haspopup="menu" aria-expanded="false"><x-icono name="plus"/></button>
+          <div class="wa-attach" id="wabAdjMenu" role="menu" hidden>
+            <button type="button" role="menuitem" data-pick="doc"><span class="wa-dot" style="--c:#7f66ff"><x-icono name="file-text"/></span>Documento</button>
+            <button type="button" role="menuitem" data-pick="media"><span class="wa-dot" style="--c:#007bfc"><x-icono name="image"/></span>Fotos y videos</button>
+            <button type="button" role="menuitem" data-pick="camara"><span class="wa-dot" style="--c:#ff2e74"><x-icono name="camera"/></span>Cámara</button>
+            <button type="button" role="menuitem" data-pick="audio"><span class="wa-dot" style="--c:#fa6533"><x-icono name="headphones"/></span>Audio</button>
+            <button type="button" role="menuitem" id="wabCvBtn" hidden><span class="wa-dot" style="--c:var(--brand)"><x-icono name="id-card"/></span>Currículum del cliente</button>
+            <button type="button" role="menuitem" id="wabTarjetaBtn" hidden><span class="wa-dot" style="--c:#02a698"><x-icono name="contact"/></span>Tarjeta de presentación</button>
+            <button type="button" role="menuitem" id="wabPlantillaBtn"><span class="wa-dot" style="--c:#1f9d55"><x-icono name="layout-template"/></span>Plantilla</button>
+            <button type="button" role="menuitem" id="wabRapidasBtn"><span class="wa-dot" style="--c:#d08a10"><x-icono name="zap"/></span>Respuesta rápida</button>
+            <button type="button" role="menuitem" id="wabRelojBtn"><span class="wa-dot" style="--c:#5f6b7a"><x-icono name="calendar-clock"/></span>Programar el envío</button>
+          </div></div>
+        <div class="wa-input"><button type="button" class="wa-ib" id="wabEmojiBtn" title="Emojis" aria-label="Emojis"><x-icono name="smile"/></button><textarea id="wabTexto" rows="1" maxlength="4096" placeholder="Escribe un mensaje" aria-label="Escribe un mensaje" disabled></textarea></div>
+        <button type="button" class="wa-ib wa-mic" id="wabVoz" title="Grabar nota de voz" aria-label="Grabar nota de voz"><x-icono name="mic"/></button>
+        <button type="submit" class="wa-send" id="wabEnviar" aria-label="Enviar" hidden><x-icono name="send-horizontal"/></button>
+      </form>
+      <div class="wa-rec" id="wabGrabando" hidden>
+        <button type="button" class="wa-ib" id="wabGrabCancelar" title="Eliminar" aria-label="Eliminar grabación"><x-icono name="trash-2"/></button>
+        <span class="wa-rec-dot" id="wabGrabPunto"></span><strong id="wabGrabTiempo">0:00</strong>
+        <canvas id="wabOnda" width="320" height="32" aria-hidden="true"></canvas>
+        <button type="button" class="wa-ib" id="wabGrabPausa" aria-label="Pausar"></button>
+        <button type="button" class="wa-send" id="wabGrabEnviar" title="Enviar" aria-label="Enviar nota de voz"><x-icono name="send-horizontal"/></button>
+      </div>
+      <p class="wa-status" id="wabEstado" role="status" hidden></p>
+    </footer>
+  </section>
+</main>
+
+{{-- Datos del contacto (CRM) --}}
+<aside class="wa-info" id="wabPanel" hidden aria-label="Datos del contacto">
+  <header class="wa-info-head"><button type="button" class="wa-ib" id="wabPanelCerrar" aria-label="Cerrar"><x-icono name="x"/></button><h2>Datos del contacto</h2></header>
+  <div class="wab-info-cuerpo" id="wabPanelCuerpo"></div>
+</aside>
+</div>
+
+<input type="file" id="wabArchivo" hidden multiple>
+<input type="file" id="wabCamara" accept="image/*,video/*" capture="environment" hidden>
+<div class="wa-toast" id="wabToast" role="status" hidden></div>
+<div class="wab-dialogos">
     {{-- Panel: plantilla --}}
     <dialog class="wab-dialogo" id="wabDlgPlantilla" aria-labelledby="wabDlgPlantillaT">
         <form method="dialog" class="wab-dialogo-cuerpo" id="wabFormPlantilla">
@@ -166,7 +226,6 @@
         </form>
     </dialog>
 </div>
-@push('scripts')
-<script src="{{ asset('js/whatsapp.js') }}?v={{ filemtime(public_path('js/whatsapp.js')) }}" defer></script>
-@endpush
-</x-layout>
+<script src="{{ $v('js/chat-emojis.js') }}" defer></script>
+<script src="{{ $v('js/whatsapp.js') }}" defer></script>
+</body></html>

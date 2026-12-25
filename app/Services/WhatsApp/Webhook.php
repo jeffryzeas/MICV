@@ -83,6 +83,12 @@ class Webhook
         }
         $cuando = isset($m['timestamp']) ? Carbon::createFromTimestamp((int) $m['timestamp']) : now();
         $tipo = (string) ($m['type'] ?? 'unsupported');
+        // Una reacción va pegada al mensaje, no es un mensaje nuevo (vacía = la quitó).
+        if ($tipo === 'reaction' && ($a = Mensaje::where('contacto_id', $k->id)->where('wamid', $m['reaction']['message_id'] ?? '')->first())) {
+            Mensajeria::anotarReaccion($a, 'el', $m['reaction']['emoji'] ?? null);
+
+            return;
+        }
         [$cuerpo, $datos] = $this->contenido($m, $tipo);
         if (isset($m['context']['id'])) {
             $datos['responde_a'] = $m['context']['id'];
