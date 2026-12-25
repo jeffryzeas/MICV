@@ -1375,3 +1375,10 @@ table[data-tarjetas] td>*{margin-left:auto;text-align:right}
 .dark table[data-tarjetas] tr{border-color:#374151}
 }
 
+
+/* ── Menú: Mensajes resaltado para el cliente */
+.jz-menu-destacado{background:linear-gradient(135deg,#059669,#047857);box-shadow:0 4px 14px rgba(5,150,105,.35)}
+.jz-menu-destacado:hover{background:linear-gradient(135deg,#10b981,#059669)}
+.jz-tarjeta-mensajes{background:linear-gradient(120deg,#059669,#047857);@apply flex items-center gap-4 rounded-2xl p-4 text-white shadow transition hover:brightness-110}
+.jz-tarjeta-mensajes.con-nuevos{box-shadow:0 0 0 4px rgba(16,185,129,.35),0 10px 25px rgba(5,150,105,.35)}
+[data-chat-total][hidden]{display:none!important}

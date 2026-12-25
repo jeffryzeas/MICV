@@ -16,6 +16,19 @@
             badge.hidden = !j.total;
             badge.textContent = j.total > 99 ? "99+" : j.total;
             link.setAttribute("aria-label", j.total + " mensajes sin leer");
+            document.querySelectorAll("[data-chat-total]").forEach((b) => {
+                b.hidden = !j.total;
+                b.textContent = badge.textContent;
+            });
+            // Tarjeta de mensajes del panel: quién escribió y qué.
+            const aviso = document.getElementById("jz-chat-tarjeta");
+            if (aviso) {
+                const nuevo = j.chats.find((c) => c.nuevos > 0);
+                aviso.classList.toggle("con-nuevos", !!nuevo);
+                aviso.querySelector("[data-chat-texto]").textContent = nuevo
+                    ? nuevo.nombre + ": " + (nuevo.ultimo || "le envió un mensaje")
+                    : aviso.dataset.vacio;
+            }
         } catch {
         } finally {
             busy = false;

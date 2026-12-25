@@ -171,6 +171,7 @@
 
         <nav id="jzMenu" class="flex-1 overflow-y-auto overscroll-contain py-1 px-3 space-y-1">
             @foreach(($menuItems ?? []) as $item)
+                @if(!empty($item['seccion']))<p class="jz-menu-seccion px-3 pb-1 pt-4 text-[11px] font-bold uppercase tracking-wider text-white/40">{{ $item['seccion'] }}</p>@endif
                 @if(!empty($item['hijos']))
                     @php $abierto = collect($item['hijos'])->contains(fn ($h) => ($activo ?? '') === $h['id']); @endphp
                     <details class="jz-grupo-menu group/g" @if($abierto) open data-abierto="1" @endif>
@@ -314,6 +315,7 @@
                 g.classList.toggle('hidden', !hay);
                 g.open = q !== '' ? !!hay : g.dataset.abierto === '1';
             });
+            document.querySelectorAll('.jz-menu-seccion').forEach(function (s) { s.classList.toggle('hidden', q !== ''); });
             if (vacio) vacio.classList.toggle('hidden', visibles > 0);
             if (limpiar) limpiar.classList.toggle('hidden', buscador.value === '');
         }

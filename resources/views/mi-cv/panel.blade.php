@@ -47,6 +47,17 @@
     </section>
 
 
+    {{-- Mensajes: lo más importante después del CV --}}
+    @if(\App\Services\ChatAcceso::habilitado(auth()->user()))
+        <a href="{{ route('chat.index') }}" id="jz-chat-tarjeta" class="jz-tarjeta-mensajes mb-5" data-vacio="Escríbanos por aquí: le ayudamos con su CV y le enviamos sus trabajos.">
+            <span class="relative grid size-12 shrink-0 place-items-center rounded-xl bg-white/20"><x-icono name="messages-square" class="size-6" />
+                <span class="absolute -right-2 -top-2 grid min-w-6 place-items-center rounded-full bg-red-500 px-1.5 py-0.5 text-xs font-bold ring-2 ring-white" data-chat-total hidden></span></span>
+            <span class="min-w-0 flex-1"><b class="block text-base leading-tight">Mensajes y mis trabajos</b><span class="block truncate text-sm text-white/85" data-chat-texto>Escríbanos por aquí: le ayudamos con su CV y le enviamos sus trabajos.</span></span>
+            <span class="hidden shrink-0 rounded-lg bg-white px-4 py-2 text-sm font-bold text-emerald-700 sm:inline">Abrir</span>
+            <x-icono name="chevron-right" class="size-5 shrink-0 sm:hidden" />
+        </a>
+    @endif
+
     {{-- Lo que tiene y lo que falta --}}
     <section class="bg-white rounded-xl shadow p-4 sm:p-5 mb-5">
         <div class="flex items-center justify-between gap-2 mb-3">
