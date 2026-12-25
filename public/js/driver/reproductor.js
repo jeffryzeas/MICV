@@ -21,6 +21,7 @@
       '<' + (esAudio ? 'audio' : 'video') + ' preload="metadata" playsinline' + (o.poster && !esAudio ? ' poster="' + esc(o.poster) + '"' : '') + '></' + (esAudio ? 'audio' : 'video') + '>' +
       '<span class="jzp-cargando" aria-hidden="true"></span>' +
       (esAudio ? '' : '<span class="jzp-centro" aria-hidden="true"></span><span class="jzp-saltar" style="left:0" aria-hidden="true"></span><span class="jzp-saltar" style="right:0" aria-hidden="true"></span>') +
+      (esAudio ? '' : '<button type="button" class="jzp-grande" aria-label="Reproducir">' + ico('play') + '</button>') +
       '<span class="jzp-aviso" aria-live="polite"></span>' +
       '<div class="jzp-capa">' +
       '<div class="jzp-linea" role="slider" tabindex="0" aria-label="Posición" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="jzp-riel"><span class="jzp-cargado"></span><span class="jzp-avance"></span><span class="jzp-perilla"></span></div>' +
@@ -153,16 +154,18 @@
 
     // ── clic, toques y gestos sobre el video ──
     if (!esAudio) {
+      q('.jzp-grande').addEventListener('click', (e) => { e.stopPropagation(); alternar(); });
       let ultimoToque = 0, toqueX = 0, unoT = null, acumulado = 0, acumT = null;
       raiz.addEventListener('click', (e) => {
-        if (e.target.closest('.jzp-capa,.jzp-menu')) return;
+        if (e.target.closest('.jzp-capa,.jzp-menu,.jzp-grande')) return;
         if (menu) return cerrarMenu();
-        if (e.pointerType === 'touch' || (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents)) return; // se maneja abajo
+        if (Date.now() - ultimoToque < 800 || e.pointerType === 'touch' || (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents)) return; // se maneja abajo
         alternar();
       });
-      raiz.addEventListener('dblclick', (e) => { if (!e.target.closest('.jzp-capa')) pantalla(); });
+      raiz.addEventListener('dblclick', (e) => { if (!e.target.closest('.jzp-capa,.jzp-menu,.jzp-grande') && Date.now() - ultimoToque > 800) pantalla(); });
       raiz.addEventListener('touchend', (e) => {
-        if (e.target.closest('.jzp-capa,.jzp-menu')) return;
+        if (e.target.closest('.jzp-capa,.jzp-menu,.jzp-grande')) return;
+        if (menu) { ultimoToque = Date.now(); return cerrarMenu(); }
         const ahora = Date.now(), x = e.changedTouches[0].clientX, r = raiz.getBoundingClientRect(), lado = (x - r.left) / r.width;
         if (ahora - ultimoToque < 320 && Math.abs(x - toqueX) < 60 && (lado < 0.35 || lado > 0.65)) {
           clearTimeout(unoT);
@@ -215,8 +218,8 @@
 
     // ── eventos del medio ──
     const ev = {
-      play: () => { boton('play', 'pause', 'Pausar (k)'); mostrar(); },
-      pause: () => { boton('play', 'play', 'Reproducir (k)'); mostrar(); raiz.classList.remove('oculto'); },
+      play: () => { raiz.classList.remove('detenido'); boton('play', 'pause', 'Pausar (k)'); mostrar(); },
+      pause: () => { raiz.classList.add('detenido'); boton('play', 'play', 'Reproducir (k)'); mostrar(); raiz.classList.remove('oculto'); },
       ended: () => { boton('play', 'rotate-ccw', 'Volver a ver'); raiz.classList.remove('oculto'); if (clave) guardar(clave, 0); },
       timeupdate: () => { pintarTiempo(); if (clave && m.currentTime > 5 && Math.floor(m.currentTime) % 3 === 0) guardar(clave, total() - m.currentTime > 15 ? m.currentTime : 0); },
       progress: pintarTiempo,
@@ -253,8 +256,10 @@
       } catch (e) { /* no compatible */ }
     }
     pintarVolumen();
-    if (o.autoplay) m.play().catch(() => raiz.classList.remove('esperando'));
-    else setTimeout(() => raiz.classList.remove('esperando'), 400);
+    // Si el navegador no deja empezar solo (pasa en el celular), queda el botón grande para tocar.
+    const quieto = () => { raiz.classList.remove('esperando'); if (m.paused) raiz.classList.add('detenido'); };
+    if (o.autoplay) m.play().catch(quieto);
+    else setTimeout(quieto, 400);
 
     return {
       elemento: raiz, medio: m, tecla,

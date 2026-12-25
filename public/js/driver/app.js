@@ -32,7 +32,6 @@
     S.vista = vista; S.carpeta = carpeta || null; S.sel.clear(); S.ancla = null;
     if (vista !== 'buscar') { $('drvBuscar').value = ''; S.busqueda = ''; }
     if (empujar) history.pushState({ v: vista, c: carpeta, q: S.busqueda }, '', url());
-    cerrarLado();
     cargar();
   }
   window.addEventListener('popstate', (e) => {
@@ -82,7 +81,7 @@
   let vigiaT = null;
   function vigilarProcesando() {
     clearTimeout(vigiaT);
-    if (S.datos.items.some((i) => i.vista === 'pendiente' || i.vista === 'procesando')) vigiaT = setTimeout(() => !document.hidden && !hayModal() && cargar(true), 4000);
+    if (S.datos.items.some((i) => i.vista === 'pendiente' || i.vista === 'procesando')) vigiaT = setTimeout(() => (document.hidden || hayModal() || menuAbierto ? vigilarProcesando() : cargar(true)), 4000);
   }
   const hayModal = () => !!document.querySelector('.drv-modal') || visor.abierto();
 
@@ -90,7 +89,11 @@
   const TITULOS = { unidad: 'Mi unidad', compartido: A.dueno ? 'Compartidos por mí' : 'Compartido conmigo', recientes: 'Recientes', favoritos: 'Favoritos', papelera: 'Papelera', enlaces: 'Enlaces públicos', actividad: 'Actividad', buscar: 'Resultados de búsqueda' };
   function pintarNav() {
     const activa = S.vista === 'carpeta' ? (A.dueno ? 'unidad' : 'compartido') : S.vista;
-    document.querySelectorAll('#drvNav [data-vista]').forEach((b) => b.setAttribute('aria-current', b.dataset.vista === activa));
+    document.querySelectorAll('#drvNav [data-vista]').forEach((b) => {
+      const si = b.dataset.vista === activa;
+      b.setAttribute('aria-current', si);
+      if (si && window.innerWidth < 1024) { const n = $('drvLado'); n.scrollLeft = Math.max(0, b.offsetLeft - (n.clientWidth - b.offsetWidth) / 2); }
+    });
     document.title = (S.vista === 'carpeta' && S.datos.carpeta ? S.datos.carpeta.nombre : TITULOS[S.vista] || 'Driver') + ' · Driver';
   }
   $('drvNav').addEventListener('click', (e) => { const b = e.target.closest('[data-vista]'); if (b) ir(b.dataset.vista); });
@@ -101,9 +104,11 @@
     caja.querySelector('i').style.width = Math.max(1, Math.min(100, total ? (e.usado / total) * 100 : 0)) + '%';
     caja.querySelector('[data-texto]').textContent = peso(e.usado) + ' usados · ' + peso(e.libre) + ' disponibles';
   }
-  $('drvAbrirLado').onclick = () => $('drvLado').classList.add('abierto');
-  function cerrarLado() { $('drvLado').classList.remove('abierto'); }
-  raiz.querySelectorAll('[data-cerrar-lado]').forEach((b) => (b.onclick = cerrarLado));
+  // El Driver ocupa justo lo que queda de pantalla: sus herramientas no se pierden al bajar y nada se monta sobre el menú del sistema.
+  function medir() { raiz.style.setProperty('--drv-top', Math.round(raiz.getBoundingClientRect().top + window.scrollY) + 'px'); }
+  medir();
+  window.addEventListener('resize', medir);
+  window.addEventListener('load', medir);
 
   // ───────────── permisos en la vista actual ─────────────
   const puedeCrear = () => (S.vista === 'unidad' && A.dueno) || (S.vista === 'carpeta' && ['dueno', 'editar'].includes(S.datos.rol));
@@ -133,15 +138,16 @@
     } else {
       m.innerHTML = '<button type="button" disabled>' + esc(S.vista === 'buscar' ? 'Resultados para «' + S.busqueda + '»' : TITULOS[S.vista]) + '</button>';
     }
-    if (puedeCrear()) m.insertAdjacentHTML('beforeend', '<span class="ml-2' + (A.dueno ? ' lg:hidden' : '') + '"><button type="button" class="btn btn-sec min-h-[36px] py-1.5 text-sm" data-nuevo>' + ico('plus') + 'Nuevo</button></span>');
+$('drvNuevoArriba').classList.toggle('hidden', !puedeCrear());
+    $('drvNuevoArriba').classList.toggle('lg:hidden', A.dueno);
     if (S.vista === 'carpeta' && S.datos.carpeta) m.insertAdjacentHTML('beforeend', '<button type="button" class="drv-mas ml-1" data-menu-carpeta aria-label="Opciones de la carpeta">' + ico('chevron-down') + '</button>');
   }
+  $('drvNuevoArriba').onclick = (e) => menuNuevo(e.currentTarget);
   $('drvMigas').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.migas) ir(b.dataset.migas);
     else if (b.dataset.migasC) ir('carpeta', b.dataset.migasC);
-    else if (b.hasAttribute('data-nuevo')) menuNuevo(b);
     else if (b.hasAttribute('data-menu-carpeta')) menuContextual([S.datos.carpeta], b.getBoundingClientRect(), true);
   });
 
@@ -170,8 +176,8 @@
     $('drvOrden').classList.toggle('hidden', ['enlaces', 'actividad'].includes(S.vista));
     $('drvOrdenar').value = S.orden.campo;
     $('drvSentido').innerHTML = ico(S.orden.sentido > 0 ? 'arrow-up' : 'arrow-down');
-    $('drvModoLista').setAttribute('aria-pressed', S.modo === 'lista');
-    $('drvModoCuadros').setAttribute('aria-pressed', S.modo === 'cuadros');
+    $('drvModos').classList.toggle('hidden', ['enlaces', 'actividad'].includes(S.vista));
+    $('drvModos').querySelectorAll('[data-modo]').forEach((b) => b.setAttribute('aria-pressed', S.modo === b.dataset.modo));
     const lista = ordenados();
     let html = '';
     if (S.vista === 'papelera' && lista.length) html += '<div class="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-gray-100 px-4 py-3 text-sm text-gray-600 dark:bg-gray-900 dark:text-gray-300"><span>Lo que está en la papelera se borra para siempre a los 30 días.</span><button type="button" class="btn btn-sec min-h-[36px] py-1.5 text-red-700" data-vaciar>' + ico('trash') + 'Vaciar papelera</button></div>';
@@ -180,7 +186,16 @@
     else {
       const carpetas = lista.filter((i) => i.tipo === 'carpeta'), archivos = lista.filter((i) => i.tipo === 'archivo');
       if (carpetas.length) html += '<h2 class="drv-seccion">Carpetas</h2><div class="drv-carpetas" role="listbox" aria-multiselectable="true" aria-label="Carpetas">' + carpetas.map(tarjetaCarpeta).join('') + '</div>';
-      if (archivos.length) html += '<h2 class="drv-seccion">Archivos</h2><div class="drv-archivos" role="listbox" aria-multiselectable="true" aria-label="Archivos">' + archivos.map(tarjetaArchivo).join('') + '</div>';
+      if (archivos.length && S.modo === 'galeria') {
+        // Por fecha se separa por mes, como la galería del celular.
+        const porMes = S.orden.campo === 'modificado', grupos = [];
+        archivos.forEach((i) => {
+          const t = porMes && i.modificado ? mes(i.modificado) : 'Archivos (' + archivos.length + ')';
+          if (!grupos.length || grupos[grupos.length - 1][0] !== t) grupos.push([t, []]);
+          grupos[grupos.length - 1][1].push(i);
+        });
+        html += grupos.map(([t, l]) => '<h2 class="drv-seccion">' + esc(t) + '</h2><div class="drv-galeria" role="listbox" aria-multiselectable="true" aria-label="' + esc(t) + '">' + l.map(foto).join('') + '</div>').join('');
+      } else if (archivos.length) html += '<h2 class="drv-seccion">Archivos (' + archivos.length + ')</h2><div class="drv-archivos" role="listbox" aria-multiselectable="true" aria-label="Archivos">' + archivos.map(tarjetaArchivo).join('') + '</div>';
     }
     zona.innerHTML = html;
     const v = zona.querySelector('[data-vaciar]');
@@ -191,21 +206,27 @@
     if (S.info) pintarInfo();
   }
 
+  const mes = (iso) => { const t = new Date(iso).toLocaleDateString('es-CR', { month: 'long', year: 'numeric' }); return t.charAt(0).toUpperCase() + t.slice(1); };
+  const casilla = (i) => '<button type="button" class="drv-casilla" data-marcar tabindex="-1" aria-label="Marcar ' + esc(i.nombre) + '">' + ico('check') + '</button>';
+  function foto(i) {
+    return '<div ' + atributos(i).replace('%c', 'drv-foto') + ' title="' + esc(i.nombre) + '">' + casilla(i) + miniatura(i) + '<div class="drv-foto-pie"><span>' + esc(i.nombre) + '</span>' +
+      '<button type="button" class="drv-mas" data-mas aria-label="Opciones de ' + esc(i.nombre) + '">' + ico('ellipsis-vertical') + '</button></div></div>';
+  }
   function atributos(i) {
     return 'class="drv-item ' + (S.portapapeles && S.portapapeles.cortar && S.portapapeles.ids.includes(i.id) ? 'cortado ' : '') + '%c" data-id="' + i.id + '" role="option" tabindex="0" aria-selected="' + S.sel.has(i.id) + '" aria-label="' + esc(i.nombre) + '"' + (editable(i) && S.vista !== 'papelera' ? ' draggable="true"' : '');
   }
   function tarjetaCarpeta(i) {
-    return '<div ' + atributos(i).replace('%c', 'drv-carpeta') + '>' + iconoDe(i) + '<span title="' + esc(i.nombre) + '">' + esc(i.nombre) + '</span>' + marcas(i) +
+    return '<div ' + atributos(i).replace('%c', 'drv-carpeta') + '>' + casilla(i) + iconoDe(i) + '<span title="' + esc(i.nombre) + '">' + esc(i.nombre) + '</span>' + marcas(i) +
       '<button type="button" class="drv-mas" data-mas aria-label="Opciones de ' + esc(i.nombre) + '">' + ico('ellipsis-vertical') + '</button></div>';
   }
   function tarjetaArchivo(i) {
     return '<div ' + atributos(i).replace('%c', 'drv-tarjeta') + '><div class="drv-nombre">' + iconoDe(i) + '<span title="' + esc(i.nombre) + '">' + esc(i.nombre) + '</span>' + marcas(i) +
-      '<button type="button" class="drv-mas" data-mas aria-label="Opciones de ' + esc(i.nombre) + '">' + ico('ellipsis-vertical') + '</button></div>' + miniatura(i) + '</div>';
+      '<button type="button" class="drv-mas" data-mas aria-label="Opciones de ' + esc(i.nombre) + '">' + ico('ellipsis-vertical') + '</button></div>' + miniatura(i) + casilla(i) + '</div>';
   }
   function tabla(lista) {
     const col = (c, t) => '<th scope="col"><button type="button" data-ordenar="' + c + '">' + t + (S.orden.campo === c ? ico(S.orden.sentido > 0 ? 'arrow-up' : 'arrow-down', 'size-3.5') : '') + '</button></th>';
     return '<table class="drv-tabla"><thead><tr>' + col('nombre', 'Nombre') + '<th class="hidden md:table-cell">' + (S.vista === 'papelera' ? 'Eliminado' : '') + '</th>' + col('modificado', 'Modificado') + col('tamano', 'Tamaño') + '<th><span class="sr-only">Acciones</span></th></tr></thead><tbody>' +
-      lista.map((i) => '<tr ' + atributos(i).replace('%c', '') + '><td class="drv-celda-nombre"><div>' + iconoDe(i) + '<span title="' + esc(i.nombre) + '">' + esc(i.nombre) + '</span>' + marcas(i) + '</div></td>' +
+      lista.map((i) => '<tr ' + atributos(i).replace('%c', '') + '><td class="drv-celda-nombre"><div>' + casilla(i) + iconoDe(i) + '<span title="' + esc(i.nombre) + '">' + esc(i.nombre) + '</span>' + marcas(i) + '</div></td>' +
         '<td class="hidden md:table-cell">' + (S.vista === 'papelera' ? fecha(i.eliminado) : esc(NOMBRE_CLASE[i.tipo === 'carpeta' ? 'carpeta' : i.clase] || '')) + '</td>' +
         '<td class="whitespace-nowrap">' + fecha(i.modificado) + '</td><td class="whitespace-nowrap">' + (i.tipo === 'carpeta' ? '—' : peso(i.tamano)) + '</td>' +
         '<td class="w-10 text-right"><button type="button" class="drv-mas" data-mas aria-label="Opciones de ' + esc(i.nombre) + '">' + ico('ellipsis-vertical') + '</button></td></tr>').join('') + '</tbody></table>';
@@ -229,10 +250,12 @@
     document.querySelectorAll('#drvZona .drv-item').forEach((el) => el.setAttribute('aria-selected', S.sel.has(el.dataset.id)));
     const caja = $('drvSeleccionCaja'), sel = seleccionados();
     caja.classList.toggle('hidden', !sel.length);
+    zona.classList.toggle('marcando', !!sel.length);
     if (!sel.length) { if (S.info) pintarInfo(); return; }
     const todosEditables = sel.every(editable), papelera = S.vista === 'papelera', todosDescarga = sel.every((i) => i.descargar);
     const b = (id, icono, texto, extra) => '<button type="button" class="drv-icono-btn ' + (extra || '') + '" data-sel="' + id + '" title="' + texto + '" aria-label="' + texto + '">' + ico(icono) + '</button>';
     $('drvSeleccion').innerHTML = b('limpiar', 'x', 'Quitar selección') + '<span class="mx-2">' + sel.length + (sel.length === 1 ? ' seleccionado' : ' seleccionados') + '</span>' +
+      (sel.length < items().length ? '<button type="button" class="drv-todos" data-sel="todos">' + ico('list-checks') + 'Todos (' + items().length + ')</button>' : '') +
       (papelera ? b('restaurar', 'rotate-ccw', 'Restaurar') + b('eliminar', 'trash', 'Eliminar para siempre', 'text-red-700') :
         (A.dueno && sel.length === 1 ? b('compartir', 'share-2', 'Compartir') : '') +
         (todosDescarga ? b('descargar', 'download', 'Descargar') : '') +
@@ -245,7 +268,7 @@
     const b = e.target.closest('[data-sel]');
     if (!b) return;
     const sel = seleccionados();
-    ({ limpiar: () => { S.sel.clear(); pintarSeleccion(); }, compartir: () => dialogoCompartir(sel[0]), descargar: () => descargar(sel), mover: () => dialogoMover(sel), papelera: () => aPapelera(sel),
+    ({ limpiar: () => { S.sel.clear(); pintarSeleccion(); }, todos: () => { S.sel = new Set(items().map((i) => i.id)); pintarSeleccion(); }, compartir: () => dialogoCompartir(sel[0]), descargar: () => descargar(sel), mover: () => dialogoMover(sel), papelera: () => aPapelera(sel),
       restaurar: () => restaurar(sel), eliminar: () => eliminarDefinitivo(sel), mas: () => menuContextual(sel, b.getBoundingClientRect()) })[b.dataset.sel]();
   });
 
@@ -291,7 +314,7 @@
       },
       estado: async (it) => api(API + '/items/' + it.id + '/estado'),
       alCerrar: (it) => {
-        if (it) { S.sel = new Set([it.id]); pintarSeleccion(); const el = document.querySelector('.drv-item[data-id="' + it.id + '"]'); if (el) el.scrollIntoView({ block: 'nearest' }); }
+        if (it) { if (ultimoPuntero !== 'touch') { S.sel = new Set([it.id]); pintarSeleccion(); } const el = document.querySelector('.drv-item[data-id="' + it.id + '"]'); if (el) el.scrollIntoView({ block: 'nearest' }); }
         history.replaceState(history.state, '', url());
       },
       alMostrar: (it) => history.replaceState(history.state, '', A.base + '?f=' + it.id),
@@ -307,6 +330,7 @@
     const el = e.target.closest('.drv-item');
     if (!el) { if (!e.target.closest('button,a')) { S.sel.clear(); pintarSeleccion(); } return; }
     const it = buscarItem(el.dataset.id);
+    if (e.target.closest('[data-marcar]')) return seleccionar(it.id, e.shiftKey ? { shiftKey: true, ctrlKey: true } : { ctrlKey: true });
     if (e.target.closest('[data-mas]')) {
       if (!S.sel.has(it.id)) seleccionar(it.id);
       return menuContextual(seleccionados(), e.target.closest('[data-mas]').getBoundingClientRect());
@@ -314,10 +338,11 @@
     if (ultimoPuntero === 'touch' && !S.sel.size && !(e.ctrlKey || e.shiftKey)) return abrir(it); // con el dedo, un toque abre
     seleccionar(it.id, e);
   });
-  zona.addEventListener('dblclick', (e) => { const el = e.target.closest('.drv-item'); if (el && !e.target.closest('[data-mas]')) abrir(buscarItem(el.dataset.id)); });
+  zona.addEventListener('dblclick', (e) => { const el = e.target.closest('.drv-item'); if (el && !e.target.closest('[data-mas],[data-marcar]')) abrir(buscarItem(el.dataset.id)); });
   zona.addEventListener('contextmenu', (e) => {
     const el = e.target.closest('.drv-item');
     e.preventDefault();
+    if (ultimoPuntero === 'touch') return; // mantener presionado marca; el menú está en los tres puntitos
     if (!el) { if (puedeCrear()) menuNuevo(null, { left: e.clientX, top: e.clientY, bottom: e.clientY, right: e.clientX }); return; }
     if (!S.sel.has(el.dataset.id)) seleccionar(el.dataset.id);
     menuContextual(seleccionados(), { left: e.clientX, top: e.clientY, bottom: e.clientY, right: e.clientX });
@@ -325,15 +350,17 @@
   // Mantener presionado en el celular = seleccionar.
   zona.addEventListener('touchstart', (e) => {
     const el = e.target.closest('.drv-item');
-    if (!el || e.target.closest('[data-mas]')) return;
+    if (!el || e.target.closest('[data-mas],[data-marcar]')) return;
     toque = setTimeout(() => { toque = 'largo'; S.sel.has(el.dataset.id) ? S.sel.delete(el.dataset.id) : S.sel.add(el.dataset.id); pintarSeleccion(); if (navigator.vibrate) navigator.vibrate(15); }, 480);
   }, { passive: true });
-  zona.addEventListener('touchmove', () => { if (toque !== 'largo') clearTimeout(toque); }, { passive: true });
+  let toqueQuieto = true; // si el dedo se movió, era para bajar la lista, no para marcar
+  zona.addEventListener('touchstart', () => { toqueQuieto = true; }, { passive: true });
+  zona.addEventListener('touchmove', () => { toqueQuieto = false; if (toque !== 'largo') clearTimeout(toque); }, { passive: true });
   zona.addEventListener('touchend', (e) => {
     if (toque === 'largo') { e.preventDefault(); toque = null; return; }
     clearTimeout(toque); toque = null;
     const el = e.target.closest('.drv-item');
-    if (el && S.sel.size && !e.target.closest('[data-mas]')) { e.preventDefault(); S.sel.has(el.dataset.id) ? S.sel.delete(el.dataset.id) : S.sel.add(el.dataset.id); pintarSeleccion(); }
+    if (el && S.sel.size && !e.target.closest('[data-mas],[data-marcar]') && toqueQuieto) { e.preventDefault(); S.sel.has(el.dataset.id) ? S.sel.delete(el.dataset.id) : S.sel.add(el.dataset.id); pintarSeleccion(); }
   });
 
   function cambiarOrden(campo) {
@@ -343,8 +370,7 @@
   }
   $('drvOrdenar').onchange = (e) => { S.orden = { campo: e.target.value, sentido: ['modificado', 'tamano'].includes(e.target.value) ? -1 : 1 }; guardar('drv:orden', S.orden); pintar(); };
   $('drvSentido').onclick = () => { S.orden.sentido *= -1; guardar('drv:orden', S.orden); pintar(); };
-  $('drvModoLista').onclick = () => { S.modo = 'lista'; guardar('drv:modo', 'lista'); pintar(); };
-  $('drvModoCuadros').onclick = () => { S.modo = 'cuadros'; guardar('drv:modo', 'cuadros'); pintar(); };
+  $('drvModos').onclick = (e) => { const b = e.target.closest('[data-modo]'); if (!b) return; S.modo = b.dataset.modo; guardar('drv:modo', S.modo); pintar(); };
   $('drvVerInfo').onclick = () => { S.info = !S.info; guardar('drv:info', S.info); pintarInfo(); };
 
   // Búsqueda
@@ -406,7 +432,7 @@
 
   // ───────────── menús ─────────────
   let menuAbierto = null;
-  function cerrarMenu() { if (menuAbierto) { menuAbierto.remove(); menuAbierto = null; } }
+  function cerrarMenu() { document.querySelectorAll('.drv-menu-fondo').forEach((f) => f.remove()); if (menuAbierto) { menuAbierto.remove(); menuAbierto = null; } }
   document.addEventListener('mousedown', (e) => { if (menuAbierto && !menuAbierto.contains(e.target)) cerrarMenu(); });
   document.addEventListener('keydown', (e) => {
     if (!menuAbierto) return;
@@ -417,6 +443,8 @@
   }, true);
   window.addEventListener('resize', cerrarMenu);
   zona.addEventListener('scroll', cerrarMenu, { passive: true });
+  window.addEventListener('scroll', () => { if (!esCelular()) cerrarMenu(); }, { passive: true });
+  function esCelular() { return window.innerWidth < 640; }
 
   function mostrarMenu(opciones, r) {
     cerrarMenu();
@@ -424,12 +452,25 @@
     m.className = 'drv-menu';
     m.setAttribute('role', 'menu');
     m.innerHTML = opciones.map((o) => (o === '-' ? '<hr>' : '<button type="button" role="menuitem" class="' + (o.peligro ? 'peligro' : '') + '" data-o="' + o.id + '">' + ico(o.icono) + '<span>' + esc(o.texto) + '</span>' + (o.atajo ? '<kbd>' + o.atajo + '</kbd>' : '') + '</button>')).join('').replace(/^<hr>|<hr>$/g, '');
-    document.body.appendChild(m);
-    const ancho = m.offsetWidth, alto = m.offsetHeight;
-    let x = r.left, y = r.bottom + 4;
-    if (x + ancho > innerWidth - 8) x = Math.max(8, (r.right || r.left) - ancho);
-    if (y + alto > innerHeight - 8) y = Math.max(8, r.top - alto - 4);
-    m.style.left = x + 'px'; m.style.top = y + 'px';
+    if (esCelular()) { // en el celular sale desde abajo, con botones grandes para el dedo
+      const f = document.createElement('div');
+      f.className = 'drv-menu-fondo';
+      document.body.appendChild(f);
+      m.classList.add('hoja');
+      document.body.appendChild(m);
+    } else {
+      document.body.appendChild(m);
+      // Siempre dentro del área de trabajo: ni sobre la barra de arriba ni sobre el menú del sistema.
+      const barra = document.querySelector('.app-topbar'), lado = document.getElementById('appSidebar');
+      const arriba = Math.max(8, barra ? barra.getBoundingClientRect().bottom + 6 : 8);
+      const izquierda = Math.max(8, lado ? lado.getBoundingClientRect().right + 8 : 8);
+      m.style.maxHeight = innerHeight - arriba - 8 + 'px';
+      const ancho = m.offsetWidth, alto = m.offsetHeight;
+      let x = r.left, y = r.bottom + 4;
+      if (x + ancho > innerWidth - 8) x = (r.right || r.left) - ancho;
+      if (y + alto > innerHeight - 8) y = innerHeight - 8 - alto;
+      m.style.left = Math.max(izquierda, Math.min(x, innerWidth - 8 - ancho)) + 'px'; m.style.top = Math.max(arriba, y) + 'px';
+    }
     m.addEventListener('click', (e) => { const b = e.target.closest('[data-o]'); if (!b) return; const o = opciones.find((x) => x.id === b.dataset.o); cerrarMenu(); o.hacer(); });
     menuAbierto = m;
     const primero = m.querySelector('button');
@@ -440,6 +481,7 @@
     mostrarMenu([
       { id: 'carpeta', icono: 'folder-plus', texto: 'Carpeta nueva', hacer: nuevaCarpeta },
       '-',
+      { id: 'fotos', icono: 'images', texto: 'Subir fotos y videos', hacer: () => $('drvFotos').click() },
       { id: 'archivos', icono: 'file-up', texto: 'Subir archivos', hacer: () => $('drvArchivos').click() },
       { id: 'carpetaSubir', icono: 'folder-up', texto: 'Subir carpeta', hacer: () => $('drvCarpetaSubir').click() },
     ], r || boton.getBoundingClientRect());
@@ -765,6 +807,7 @@
     $('drvVerInfo').setAttribute('aria-pressed', S.info);
     panel.classList.toggle('cerrada', !S.info);
     panel.classList.toggle('flotante', S.info && window.innerWidth < 1280);
+    raiz.classList.toggle('con-info', S.info);
     if (!S.info) return;
     const sel = seleccionados();
     const it = sel.length === 1 ? sel[0] : (!sel.length && S.vista === 'carpeta' ? S.datos.carpeta : null);
@@ -917,7 +960,8 @@
         catch (e) {
           if (e.status !== 409) throw e;
           const decision = await preguntarConflicto(f.name);
-          if (!decision) { t.estado = 'cancelada'; return; }
+          if (!decision || t.estado === 'cancelada') { t.estado = 'cancelada'; return; }
+          if (decision === 'omitir') { t.estado = 'omitida'; return; }
           ini = await api(API + '/subidas', { method: 'POST', json: Object.assign(cuerpo, { conflicto: decision }) });
         }
         t.subida = ini.subida;
@@ -989,14 +1033,21 @@
       });
     }
 
-    async function preguntarConflicto(nombre) {
-      if (politica) return politica;
+    // Suben varios a la vez: las preguntas van de una en una, para que no se abran ventanas encimadas.
+    let turno = Promise.resolve();
+    function preguntarConflicto(nombre) {
+      const r = turno.then(() => politica || preguntar(nombre));
+      turno = r.catch(() => {});
+      return r;
+    }
+    async function preguntar(nombre) {
       const d = await dialogo({
         titulo: 'Ya existe «' + nombre + '»', aceptar: 'Continuar',
         html: '<p class="mb-3 text-sm text-gray-600">Hay un archivo con el mismo nombre en esta carpeta.</p>' +
           '<label class="pdf-opcion mb-2"><input type="radio" class="casilla" name="d" value="version" checked><span><b>Reemplazar (guardar como nueva versión)</b><small>La versión anterior queda en el historial del archivo.</small></span></label>' +
           '<label class="pdf-opcion"><input type="radio" class="casilla" name="d" value="copia"><span><b>Conservar ambos</b><small>Se guarda como «' + esc(nombre.replace(/(\.[^.]+)?$/, ' (2)$1')) + '».</small></span></label>' +
-          '<label class="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" class="casilla" name="todos" value="1">Hacer lo mismo con los demás</label>',
+          '<label class="pdf-opcion mt-2"><input type="radio" class="casilla" name="d" value="omitir"><span><b>Omitir (no subirlo)</b><small>Se queda el que ya está. Útil si vuelve a subir las mismas fotos.</small></span></label>' +
+          '<label class="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" class="casilla" name="todos" value="1">Hacer lo mismo con los demás repetidos</label>',
       });
       if (!d) return null;
       if (d.todos) politica = d.d;
@@ -1016,6 +1067,7 @@
       if (t.estado === 'lista') return '<span class="drv-sub-ok">Listo</span> · ' + peso(t.archivo.size);
       if (t.estado === 'error') return '<span class="drv-sub-error">' + esc(t.error || 'Error') + '</span>';
       if (t.estado === 'cancelada') return 'Cancelada';
+      if (t.estado === 'omitida') return 'Ya existía: se omitió';
       if (t.estado === 'espera') return 'En espera · ' + peso(t.archivo.size);
       if (t.reintento) return 'Reintentando (' + t.reintento + ')…';
       return peso(t.enviado) + ' de ' + peso(t.archivo.size) + velocidad(t);
@@ -1026,9 +1078,30 @@
       li.querySelector('small').innerHTML = textoFila(t);
       const b = li.querySelector('.drv-sub-barra i');
       if (b) b.style.width = (t.archivo.size ? (t.enviado / t.archivo.size) * 100 : 100) + '%';
+      const g = panel.querySelector('[data-general]');
+      if (g) g.style.width = avanceGeneral() + '%';
     }
+    function avanceGeneral() {
+      let total = 0, va = 0;
+      cola.forEach((t) => { const z = Math.max(1, t.archivo.size); total += z; va += ['espera', 'subiendo'].includes(t.estado) ? Math.min(z, t.enviado) : z; });
+      return total ? (va / total) * 100 : 0;
+    }
+    /** Primero lo que está subiendo y lo que falló; con cientos de fotos no se dibuja la lista entera. */
+    const PESO = { subiendo: 0, error: 1, espera: 2, lista: 3, omitida: 4, cancelada: 5 }, FILAS = 60;
+    function filas() { return cola.slice().sort((a, b) => PESO[a.estado] - PESO[b.estado]).slice(0, FILAS); }
 
-    function pintarPanel() {
+    let pintarT = null;
+    function pintarPanel() { if (!pintarT) pintarT = requestAnimationFrame(() => { pintarT = null; dibujarPanel(); }); }
+    async function cerrarPanel() {
+      const faltan = cola.filter((t) => ['espera', 'subiendo'].includes(t.estado));
+      if (faltan.length) {
+        const ok = await dialogo({ titulo: '¿Cancelar las subidas?', html: '<p class="text-sm text-gray-600">Todavía faltan ' + faltan.length + (faltan.length === 1 ? ' archivo' : ' archivos') + '. Lo que ya subió se queda guardado.</p>', aceptar: 'Cancelar subidas', cancelar: 'Seguir subiendo', peligro: true });
+        if (!ok) return;
+        faltan.filter((t) => ['espera', 'subiendo'].includes(t.estado)).forEach(cancelar);
+      }
+      cola.length = 0; pintarPanel();
+    }
+    function dibujarPanel() {
       if (!cola.length) { if (panel) { panel.remove(); panel = null; } return; }
       if (!panel) {
         panel = document.createElement('section');
@@ -1039,22 +1112,25 @@
           const b = e.target.closest('[data-s]');
           if (!b) return;
           if (b.dataset.s === 'min') { minimizado = !minimizado; pintarPanel(); }
-          if (b.dataset.s === 'cerrar') { cola.filter((t) => ['espera', 'subiendo'].includes(t.estado)).forEach(cancelar); cola.length = 0; pintarPanel(); }
+          if (b.dataset.s === 'cerrar') cerrarPanel();
           if (b.dataset.s === 'cancelar') cancelar(cola.find((t) => t.id === b.dataset.id));
           if (b.dataset.s === 'reintentar') { const t = cola.find((x) => x.id === b.dataset.id); Object.assign(t, { estado: 'espera', enviado: 0, error: null, subida: null }); siguiente(); }
+          if (b.dataset.s === 'reintentar-todo') { cola.filter((t) => t.estado === 'error').forEach((t) => Object.assign(t, { estado: 'espera', enviado: 0, error: null, subida: null })); siguiente(); }
           if (b.dataset.s === 'ver') { const t = cola.find((x) => x.id === b.dataset.id); if (t.item) (t.carpeta ? ir('carpeta', t.carpeta) : ir('unidad')); }
         });
       }
-      const pendientes = cola.filter((t) => ['espera', 'subiendo'].includes(t.estado)).length, listos = cola.filter((t) => t.estado === 'lista').length, errores = cola.filter((t) => t.estado === 'error').length;
-      const titulo = pendientes ? 'Subiendo ' + pendientes + (pendientes === 1 ? ' archivo' : ' archivos') : listos + (listos === 1 ? ' subida completa' : ' subidas completas') + (errores ? ' · ' + errores + ' con error' : '');
+      const pendientes = cola.filter((t) => ['espera', 'subiendo'].includes(t.estado)).length, listos = cola.filter((t) => t.estado === 'lista').length, errores = cola.filter((t) => t.estado === 'error').length, omitidas = cola.filter((t) => t.estado === 'omitida').length;
+      const titulo = pendientes ? 'Subiendo ' + (cola.length - pendientes + 1) + ' de ' + cola.length : listos + (listos === 1 ? ' subida completa' : ' subidas completas') + (omitidas ? ' · ' + omitidas + ' omitidas' : '') + (errores ? ' · ' + errores + ' con error' : '');
       panel.innerHTML = '<header>' + (pendientes ? '<span class="inline-block size-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>' : ico(errores ? 'circle-alert' : 'circle-check', 'size-5')) +
         '<span class="flex-1" aria-live="polite">' + titulo + '</span><button type="button" data-s="min" aria-label="' + (minimizado ? 'Mostrar' : 'Minimizar') + '">' + ico(minimizado ? 'chevron-left' : 'chevron-down') + '</button><button type="button" data-s="cerrar" aria-label="Cerrar">' + ico('x') + '</button></header>' +
-        (minimizado ? '' : '<ul>' + cola.slice(-200).map((t) => '<li data-t="' + t.id + '">' + iconoDe({ tipo: 'archivo', clase: claseDe(t.archivo.name), ext: (t.archivo.name.split('.').pop() || '').toLowerCase() }, 'size-6') +
+        (pendientes ? '<div class="drv-sub-general"><i data-general style="width:' + avanceGeneral() + '%"></i></div>' : '') +
+        (errores > 1 && !pendientes ? '<button type="button" class="drv-sub-todo" data-s="reintentar-todo">' + ico('refresh-cw') + 'Reintentar los ' + errores + ' que fallaron</button>' : '') +
+        (minimizado ? '' : '<ul>' + filas().map((t) => '<li data-t="' + t.id + '">' + iconoDe({ tipo: 'archivo', clase: claseDe(t.archivo.name), ext: (t.archivo.name.split('.').pop() || '').toLowerCase() }, 'size-6') +
           '<div class="min-w-0 flex-1"><span class="drv-sub-nombre" title="' + esc(t.ruta || t.archivo.name) + '">' + esc(t.archivo.name) + '</span><small>' + textoFila(t) + '</small>' +
           (t.estado === 'subiendo' ? '<div class="drv-sub-barra"><i style="width:' + (t.archivo.size ? (t.enviado / t.archivo.size) * 100 : 0) + '%"></i></div>' : '') + '</div>' +
           (['espera', 'subiendo'].includes(t.estado) ? '<button type="button" class="drv-mas" data-s="cancelar" data-id="' + t.id + '" aria-label="Cancelar">' + ico('x') + '</button>' : '') +
           (t.estado === 'error' ? '<button type="button" class="drv-mas" data-s="reintentar" data-id="' + t.id + '" aria-label="Reintentar">' + ico('refresh-cw') + '</button>' : '') +
-          (t.estado === 'lista' ? '<span class="drv-sub-ok">' + ico('circle-check', 'size-5') + '</span>' : '') + '</li>').join('') + '</ul>');
+          (t.estado === 'lista' ? '<span class="drv-sub-ok">' + ico('circle-check', 'size-5') + '</span>' : '') + '</li>').join('') + (cola.length > FILAS ? '<li class="justify-center text-xs text-gray-500">y ' + (cola.length - FILAS) + ' más</li>' : '') + '</ul>');
     }
     function cancelar(t) { if (!t) return; const antes = t.estado; t.estado = 'cancelada'; if (t.xhr) t.xhr.abort(); if (antes === 'espera') pintarPanel(); }
     const CLASES = { imagen: /^(jpe?g|png|webp|gif|bmp|tiff?|heic|heif|avif|svg)$/, video: /^(mp4|m4v|mov|webm|mkv|avi|wmv|flv|3gp|mpe?g|ts|mts)$/, audio: /^(mp3|m4a|aac|wav|ogg|opus|flac|wma|amr)$/, pdf: /^pdf$/, office: /^(docx?|odt|rtf|xlsx?|ods|csv|pptx?|odp)$/, comprimido: /^(zip|rar|7z|tar|gz)$/ };
@@ -1063,6 +1139,7 @@
     return { agregar };
   })();
 
+  $('drvFotos').onchange = (e) => { subidas.agregar(Array.from(e.target.files).map((f) => ({ archivo: f }))); e.target.value = ''; };
   $('drvArchivos').onchange = (e) => { subidas.agregar(Array.from(e.target.files).map((f) => ({ archivo: f }))); e.target.value = ''; };
   $('drvCarpetaSubir').onchange = (e) => { subidas.agregar(Array.from(e.target.files).map((f) => ({ archivo: f, ruta: f.webkitRelativePath || null }))); e.target.value = ''; };
   // Pegar fotos o capturas con Ctrl+V.

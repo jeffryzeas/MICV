@@ -2,16 +2,12 @@
     <div id="driver" class="drv" data-arranque='@json($arranque)'>
         {{-- Barra lateral --}}
         <aside class="drv-lado" id="drvLado" aria-label="Secciones del Driver">
-            <div class="mb-2 flex items-center gap-2 px-2 lg:hidden">
-                <b class="flex-1 text-lg text-azul-950">Driver</b>
-                <button type="button" class="drv-icono-btn" data-cerrar-lado aria-label="Cerrar menú"><x-icono name="x" /></button>
-            </div>
             @if($arranque['dueno'])
-                <div class="relative">
+                <div class="relative hidden lg:block">
                     <button type="button" class="drv-nuevo" id="drvNuevo" aria-haspopup="menu"><x-icono name="plus" class="size-5" />Nuevo</button>
                 </div>
             @endif
-            <nav class="flex flex-col gap-0.5" id="drvNav">
+            <nav class="drv-secciones" id="drvNav">
                 @if($arranque['dueno'])
                     <button type="button" class="drv-nav" data-vista="unidad"><x-icono name="hard-drive" />Mi unidad</button>
                     <button type="button" class="drv-nav" data-vista="compartido"><x-icono name="users" />Compartidos por mí</button>
@@ -38,7 +34,6 @@
         <div class="drv-principal">
             {{-- Cabecera --}}
             <div class="drv-cabeza">
-                <button type="button" class="drv-icono-btn lg:hidden" id="drvAbrirLado" aria-label="Abrir secciones"><x-icono name="menu" /></button>
                 <label class="drv-buscar">
                     <x-icono name="search" class="size-5 shrink-0 text-gray-500" />
                     <input type="search" id="drvBuscar" placeholder="Buscar en Driver" aria-label="Buscar en Driver" autocomplete="off">
@@ -46,13 +41,16 @@
                         <option value="">Todo</option><option value="imagen">Fotos</option><option value="video">Videos</option><option value="audio">Audio</option><option value="pdf">PDF</option><option value="office">Documentos</option><option value="comprimido">Comprimidos</option>
                     </select>
                 </label>
-                <span class="ml-auto"></span>
-                <button type="button" class="drv-icono-btn" id="drvModoLista" aria-pressed="false" title="Ver como lista" aria-label="Ver como lista"><x-icono name="list" /></button>
-                <button type="button" class="drv-icono-btn" id="drvModoCuadros" aria-pressed="true" title="Ver como cuadrícula" aria-label="Ver como cuadrícula"><x-icono name="layout-grid" /></button>
+                <button type="button" class="btn btn-pri hidden shrink-0" id="drvNuevoArriba" aria-haspopup="menu"><x-icono name="plus" />Nuevo</button>
                 <button type="button" class="drv-icono-btn" id="drvVerInfo" aria-pressed="false" title="Detalles" aria-label="Ver detalles"><x-icono name="info" /></button>
             </div>
             <div class="drv-cabeza min-h-[57px] border-b-0 pb-0">
                 <div class="drv-migas" id="drvMigas" aria-label="Ubicación"></div>
+                <div class="drv-modos" id="drvModos" role="group" aria-label="Forma de ver">
+                    <button type="button" id="drvModoGaleria" data-modo="galeria" aria-pressed="false" title="Galería de fotos" aria-label="Ver como galería de fotos"><x-icono name="images" /></button>
+                    <button type="button" id="drvModoCuadros" data-modo="cuadros" aria-pressed="true" title="Cuadrícula" aria-label="Ver como cuadrícula"><x-icono name="layout-grid" /></button>
+                    <button type="button" id="drvModoLista" data-modo="lista" aria-pressed="false" title="Lista" aria-label="Ver como lista"><x-icono name="list" /></button>
+                </div>
                 <div class="flex items-center gap-1" id="drvOrden">
                     <label class="sr-only" for="drvOrdenar">Ordenar por</label>
                     <select id="drvOrdenar" class="campo w-auto border-0 bg-transparent py-1.5 pr-8 text-sm font-semibold shadow-none">
@@ -74,6 +72,7 @@
         </div>
 
         <input type="file" id="drvArchivos" multiple class="sr-only" tabindex="-1" aria-hidden="true">
+        <input type="file" id="drvFotos" accept="image/*,video/*" multiple class="sr-only" tabindex="-1" aria-hidden="true">
         <input type="file" id="drvCarpetaSubir" webkitdirectory multiple class="sr-only" tabindex="-1" aria-hidden="true">
         <input type="file" id="drvVersion" class="sr-only" tabindex="-1" aria-hidden="true">
     </div>
