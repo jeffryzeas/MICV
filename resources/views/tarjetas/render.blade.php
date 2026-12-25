@@ -122,6 +122,36 @@ body { min-height: 100vh; display: flex; align-items: center; justify-content: c
 .l-foto .trail { right: 4mm; top: 4.4mm; color: var(--p); opacity: .8; }
 .l-foto .agua { right: -8mm; top: 8mm; }
 
+/* ── 7. Ola de color ───────────────────────────────────── */
+.l-curva .ola { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 34mm; }
+.l-curva .cab { position: absolute; left: 5mm; right: {{ $conQr ? '28mm' : '5mm' }}; top: 4.4mm; } .l-curva .ava { width: 14.5mm; height: 14.5mm; }
+.l-curva .con { position: absolute; left: 5.5mm; right: {{ $conQr ? '29mm' : '5mm' }}; bottom: 4mm; color: var(--tp); gap: .85mm; } .l-curva .con .i { background: var(--tp); color: var(--p); }
+.l-curva .qrz { right: 5mm; top: 14mm; } .l-curva .qrz small { color: var(--tp); margin-top: 1.4mm; } .l-curva .frase { position: absolute; left: 5.5mm; right: 29mm; top: 20.6mm; color: var(--t); }
+.l-curva .trail { right: 5.4mm; top: 5mm; color: var(--p); } .l-curva .trail .ico { width: 4.4mm; height: 4.4mm; } .l-curva .agua { display: none; }
+
+/* ── 8. Dos tonos ──────────────────────────────────────── */
+.l-bloque .lado { position: absolute; left: 0; top: 0; bottom: 0; width: 39mm; background: var(--p); color: var(--tp); padding: 5mm 4mm 4.4mm 5mm; display: flex; flex-direction: column; justify-content: space-between; }
+.l-bloque .lado::after { content: ""; position: absolute; right: -1.4mm; top: 5mm; width: 2.8mm; height: 13mm; background: var(--s); border-radius: .4mm; }
+.l-bloque .ava { border-color: var(--s); background: var(--s); color: var(--ts); width: 14mm; height: 14mm; border-radius: 2.6mm; } .l-bloque .nom { font-size: 12pt; -webkit-line-clamp: 3; } .l-bloque .car { color: var(--s); }
+.l-bloque .otro { position: absolute; left: 45mm; right: 4.6mm; top: 5mm; bottom: 4.6mm; display: flex; flex-direction: column; justify-content: space-between; } .l-bloque .con { gap: 1.25mm; } .l-bloque .con .i { border-radius: 1mm; }
+.l-bloque .qrz { position: static; display: flex; align-items: flex-end; gap: 2mm; } .l-bloque .qrz small { margin: 0 0 .5mm; color: var(--p); text-align: left; line-height: 1.5; } .l-bloque .trail { right: 4.6mm; bottom: 4.6mm; color: var(--p); opacity: .85; {{ $conQr ? 'display: none;' : '' }} } .l-bloque .agua { display: none; }
+
+/* ── 9. Minimalista ────────────────────────────────────── */
+.l-minimal .punto { position: absolute; right: -9mm; top: -9mm; width: 27mm; height: 27mm; border-radius: 50%; background: var(--s); } .l-minimal .pie { position: absolute; left: 0; bottom: 0; right: 0; height: 1.5mm; background: linear-gradient(90deg, var(--p) 72%, var(--s) 72%); }
+.l-minimal .cuerpo { position: absolute; left: 6mm; right: {{ $conQr ? '29mm' : '6mm' }}; top: 5.6mm; bottom: 5.6mm; display: flex; flex-direction: column; justify-content: space-between; } .l-minimal .nom { font-size: 14.5pt; letter-spacing: -.03em; line-height: 1; color: var(--t); } .l-minimal .car { text-transform: none; letter-spacing: 0; font-size: 6.6pt; font-weight: 500; margin-top: 1.4mm; }
+.l-minimal .con .i { background: none; color: var(--s); padding: 0; width: 3mm; height: 3mm; } .l-minimal .ava { position: absolute; right: 5.4mm; top: 5.4mm; border-color: #fff; } .l-minimal .qrz { right: 5.4mm; bottom: 4.6mm; } .l-minimal .qrbox { width: 17mm; height: 17mm; box-shadow: 0 0 0 .25mm rgba(0,0,0,.12); } .l-minimal .qrz small { color: var(--t); } .l-minimal .trail, .l-minimal .agua { display: none; }
+
+/* ── 10. Degradado ─────────────────────────────────────── */
+.l-degradado { background: linear-gradient(125deg, var(--p), var(--s)); color: #fff; } .l-degradado .aro { position: absolute; border-radius: 50%; border: 7mm solid rgba(255,255,255,.08); width: 58mm; height: 58mm; right: -17mm; top: -25mm; } .l-degradado .aro2 { position: absolute; border-radius: 50%; background: rgba(255,255,255,.07); width: 34mm; height: 34mm; left: -12mm; bottom: -16mm; }
+.l-degradado .cuerpo { position: absolute; left: 5.4mm; right: {{ $conQr ? '28.5mm' : '5.4mm' }}; top: 5.2mm; bottom: 4.8mm; display: flex; flex-direction: column; justify-content: space-between; } .l-degradado .car { color: #fff; opacity: .88; } .l-degradado .ava { background: rgba(255,255,255,.18); color: #fff; border-color: rgba(255,255,255,.85); }
+.l-degradado .con { background: rgba(255,255,255,.13); border: .2mm solid rgba(255,255,255,.28); border-radius: 2.4mm; padding: 2mm 2.4mm; } .l-degradado .con .i { background: #fff; color: var(--p); } .l-degradado .qrz { right: 5mm; bottom: 4.8mm; } .l-degradado .qrz small { color: #fff; } .l-degradado .trail { right: 5.4mm; top: 5mm; color: #fff; } .l-degradado .trail .ico { width: 4.4mm; height: 4.4mm; } .l-degradado .agua { display: none; }
+
+/* ── 11. Sello elegante ────────────────────────────────── */
+.l-sello .fondo { position: absolute; inset: 0; background: radial-gradient(circle at 18% 50%, color-mix(in srgb, var(--p) 20%, transparent), transparent 52%); } .l-sello .raya { position: absolute; left: 33.5mm; top: 8mm; bottom: 8mm; width: .25mm; background: linear-gradient(transparent, var(--p) 18% 82%, transparent); }
+.l-sello .ava { position: absolute; left: 6mm; top: 50%; transform: translateY(-50%); width: 21mm; height: 21mm; background: transparent; color: var(--p); border: .5mm solid var(--p); outline: .2mm solid var(--p); outline-offset: 1.1mm; } .l-sello .ava .ini { font-family: 'CvSerif', Georgia, serif; font-size: 20pt; } .l-sello .ava .ico { width: 10.5mm; height: 10.5mm; } .l-sello .ava.logo { border-radius: 50%; background: #fff; }
+.l-sello .cuerpo { position: absolute; left: 38mm; right: 5mm; top: 7mm; bottom: 6.4mm; display: flex; flex-direction: column; justify-content: space-between; } .l-sello .nom { font-family: 'CvSerif', Georgia, serif; font-weight: 700; font-size: 12pt; color: var(--p); line-height: 1.1; } .l-sello .car { color: var(--t); font-weight: 500; letter-spacing: .16em; font-size: 4.9pt; }
+.l-sello .nom, .l-sello .car { margin-right: {{ $conQr ? '18.5mm' : '0' }}; } .l-sello .con .i { background: none; color: var(--p); padding: 0; width: 3mm; height: 3mm; } .l-sello .con li { font-size: 5.9pt; } .l-sello .qrz { right: 5mm; top: 6mm; } .l-sello .qrbox { width: 15.5mm; height: 15.5mm; padding: .9mm; border-radius: 1mm; } .l-sello .qrz small { display: none; } .l-sello .trail { display: none; } .l-sello .agua { display: none; }
+
 /* ── Hoja carta con 10 tarjetas y guías de corte ───────── */
 @if ($hoja)
 .hoja { position: relative; width: 8.5in; height: 11in; background: #fff; }
@@ -142,7 +172,11 @@ body { min-height: 100vh; display: flex; align-items: center; justify-content: c
     <?php elseif ($layout === 'diagonal'): ?><div class="corte"></div><div class="corte2"></div>
     <?php elseif ($layout === 'elegante'): ?><div class="marco"></div>
     <?php elseif ($layout === 'oscuro'): ?><div class="puntos"></div><div class="brillo"></div><div class="barra"></div>
-    <?php elseif ($layout === 'foto'): ?><div class="mancha2"></div><div class="mancha"></div><?php endif; ?>
+    <?php elseif ($layout === 'foto'): ?><div class="mancha2"></div><div class="mancha"></div>
+    <?php elseif ($layout === 'curva'): ?><svg class="ola" viewBox="0 0 856 340" preserveAspectRatio="none" aria-hidden="true"><path d="M0 92C150 20 300 150 480 96S740 10 856 60V340H0z" fill="var(--s)"/><path d="M0 124C150 52 300 178 480 124S740 40 856 92V340H0z" fill="var(--p)"/></svg>
+    <?php elseif ($layout === 'minimal'): ?><div class="punto"></div><div class="pie"></div>
+    <?php elseif ($layout === 'degradado'): ?><div class="aro"></div><div class="aro2"></div>
+    <?php elseif ($layout === 'sello'): ?><div class="fondo"></div><div class="raya"></div><?php endif; ?>
     <div class="agua ico"><?= $iconos[0] ?></div>
     <div class="trail"><?php foreach ($iconos as $ic): ?><span class="ico"><?= $ic ?></span><?php endforeach; ?></div>
 
@@ -150,7 +184,19 @@ body { min-height: 100vh; display: flex; align-items: center; justify-content: c
         . ($imagen ? '<img src="' . e($imagen) . '" alt="">' : ($t->imagen === 'ninguna' ? '<span class="ico">' . $iconos[0] . '</span>' : '<span class="ini">' . e($iniciales) . '</span>'))
         . '</div>'; ?>
 
-    <?php if ($layout === 'superior'): ?>
+    <?php $qrHtml = $conQr ? '<div class="qrz"><div class="qrbox"><div class="qr"></div></div><small>' . ($t->qr === 'whatsapp' ? 'WhatsApp' : ($t->qr === 'contacto' ? 'Guardar contacto' : 'Escanéame')) . '</small></div>' : ''; ?>
+    <?php if ($layout === 'bloque'): ?>
+        <div class="lado"><?= $ava ?><div><div class="nom"><?= e($nombre) ?></div><?php if ($t->d('cargo')): ?><div class="car"><?= e($t->d('cargo')) ?></div><?php endif; ?></div></div>
+        <div class="otro"><ul class="con"><?php foreach ($contactos as [$ic, $tx]): ?><li><span class="i"><?= $I($ic) ?></span><span><?= e($tx) ?></span></li><?php endforeach; ?></ul>
+            <?php if ($t->d('frase') && !$conQr): ?><div class="frase">“<?= e($t->d('frase')) ?>”</div><?php endif; ?><?= $qrHtml ?></div>
+    <?php elseif ($layout === 'minimal' || $layout === 'sello'): ?>
+        <?= $ava ?>
+        <div class="cuerpo">
+            <div><div class="nom"<?= $layout === 'minimal' && !$conQr ? ' style="margin-right:16mm"' : '' ?>><?= e($nombre) ?></div><?php if ($t->d('cargo')): ?><div class="car"><?= e($t->d('cargo')) ?></div><?php endif; ?></div>
+            <?php if ($t->d('frase')): ?><div class="frase">“<?= e($t->d('frase')) ?>”</div><?php endif; ?>
+            <ul class="con"><?php foreach ($contactos as [$ic, $tx]): ?><li><span class="i"><?= $I($ic) ?></span><span><?= e($tx) ?></span></li><?php endforeach; ?></ul>
+        </div>
+    <?php elseif ($layout === 'superior' || $layout === 'curva'): ?>
         <div class="cab"><?= $ava ?><div style="min-width:0"><div class="nom"><?= e($nombre) ?></div><?php if ($t->d('cargo')): ?><div class="car"><?= e($t->d('cargo')) ?></div><?php endif; ?></div></div>
         <ul class="con"><?php foreach ($contactos as [$ic, $tx]): ?><li><span class="i"><?= $I($ic) ?></span><span><?= e($tx) ?></span></li><?php endforeach; ?></ul>
         <?php if ($t->d('frase')): ?><div class="frase">“<?= e($t->d('frase')) ?>”</div><?php endif; ?>
@@ -172,7 +218,7 @@ body { min-height: 100vh; display: flex; align-items: center; justify-content: c
         </div>
     <?php endif; ?>
 
-    <?php if ($conQr): ?><div class="qrz"><div class="qrbox"><div class="qr"></div></div><small><?= $t->qr === 'whatsapp' ? 'WhatsApp' : ($t->qr === 'contacto' ? 'Guardar contacto' : 'Escanéame') ?></small></div><?php endif; ?>
+    <?php if ($conQr && $layout !== 'bloque'): ?><div class="qrz"><div class="qrbox"><div class="qr"></div></div><small><?= $t->qr === 'whatsapp' ? 'WhatsApp' : ($t->qr === 'contacto' ? 'Guardar contacto' : 'Escanéame') ?></small></div><?php endif; ?>
 </div>
 <?php   return ob_get_clean();
     };

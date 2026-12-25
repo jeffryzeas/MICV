@@ -129,6 +129,9 @@ class Configuracion extends Model
         'vino'      => ['nombre' => 'Vino',         'lateral' => '#4A1426', 'acento' => '#D98E73', 'suave' => '#F8E9E3'],
         'carbon'    => ['nombre' => 'Carbón',       'lateral' => '#23272F', 'acento' => '#4F8EF7', 'suave' => '#E5EEFE'],
         'lavanda'   => ['nombre' => 'Lavanda',      'lateral' => '#3B2F63', 'acento' => '#B79CED', 'suave' => '#EFE9FB'],
+        'dorado'    => ['nombre' => 'Negro y dorado', 'lateral' => '#1B1B1F', 'acento' => '#C6A052', 'suave' => '#F7F1E3'],
+        'cielo'     => ['nombre' => 'Celeste',      'lateral' => '#0F4470', 'acento' => '#2E9BD6', 'suave' => '#E5F3FB'],
+        'cereza'    => ['nombre' => 'Cereza',       'lateral' => '#6E1230', 'acento' => '#E25574', 'suave' => '#FDEBEF'],
         'terracota' => ['nombre' => 'Terracota',    'lateral' => '#5B3A29', 'acento' => '#E07A47', 'suave' => '#FBEADF'],
     ];
 

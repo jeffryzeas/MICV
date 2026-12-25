@@ -1383,3 +1383,56 @@ table[data-tarjetas] td>*{margin-left:auto;text-align:right}
 .jz-tarjeta-mensajes.con-nuevos{box-shadow:0 0 0 4px rgba(16,185,129,.35),0 10px 25px rgba(5,150,105,.35)}
 [data-chat-total][hidden]{display:none!important}
 .wab-espera{@apply mt-1 block rounded-md bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800}
+
+/* ── Selector de diseño del CV: tira rápida y galería con vista previa */
+.cvs-tira{scrollbar-width:thin;scroll-snap-type:x proximity;@apply -mx-1 flex gap-2 overflow-x-auto px-1 pb-2 pt-1}
+.cvs-tira button{scroll-snap-align:start;@apply w-[84px] shrink-0 rounded-lg text-center}
+.cvs-tira img{@apply w-full rounded-lg ring-1 ring-gray-200 transition}
+.cvs-tira button:hover img{@apply ring-2 ring-azul-400}
+.cvs-tira button[aria-pressed=true] img{@apply ring-[3px] ring-azul-800}
+.cvs-tira span{@apply mt-1.5 block truncate text-[11px] font-semibold text-gray-600}
+.cvs-tira button[aria-pressed=true] span{@apply text-azul-800}
+.cvs-dialogo{width:min(1240px,96vw);height:min(94dvh,980px);max-width:none;max-height:none;@apply overflow-hidden rounded-2xl border-0 bg-white p-0 text-gray-800 shadow-2xl}
+.cvs-dialogo[open]{@apply flex flex-col}
+.cvs-dialogo::backdrop{background:rgb(6 26 51 / .65)}
+.cvs-cab{@apply shrink-0 border-b border-gray-200 px-4 pt-3 sm:px-5}
+.cvs-buscar{@apply flex w-36 items-center gap-2 rounded-full bg-gray-100 px-3 sm:w-64}
+.cvs-buscar input{@apply w-full border-0 bg-transparent py-2 text-sm focus:outline-none focus:ring-0}
+.cvs-cerrar{@apply grid size-10 shrink-0 place-items-center rounded-full text-gray-600 hover:bg-gray-100}
+.cvs-filtros{scrollbar-width:none;@apply flex gap-2 overflow-x-auto py-3}
+.cvs-filtros button{@apply shrink-0 rounded-full bg-gray-100 px-3.5 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-200}
+.cvs-filtros small{@apply ml-0.5 font-normal opacity-60}
+.cvs-filtros button[aria-pressed=true]{@apply bg-azul-800 text-white}
+.cvs-cuerpo{@apply grid min-h-0 flex-1 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(340px,430px)]}
+.cvs-lista{overscroll-behavior:contain;@apply min-h-0 overflow-y-auto px-4 py-4 sm:px-5}
+.cvs-rejilla{@apply grid gap-x-3 gap-y-4 [grid-template-columns:repeat(auto-fill,minmax(135px,1fr))]}
+.cvs-dialogo .cv-choice{@apply block rounded-none border-0 bg-transparent p-0}
+.cvs-dialogo .cv-choice:has(input:checked),.cvs-dialogo .cv-choice:not(.sel):hover{@apply bg-transparent}
+.cvs-dialogo .cv-choice[hidden]{display:none}
+.cvs-dialogo .cv-choice button{@apply block w-full text-center focus-visible:outline-none}
+.cvs-dialogo .cv-choice strong{@apply mt-2 block truncate text-sm font-semibold text-gray-700}
+.cvs-img{@apply relative block overflow-hidden rounded-lg ring-1 ring-gray-200 transition}
+.cvs-dialogo .cvs-img img{height:auto;aspect-ratio:408/528;@apply block w-full bg-gray-50 object-cover}
+.cv-choice button:hover .cvs-img,.cv-choice button:focus-visible .cvs-img{@apply shadow-lg ring-2 ring-azul-400}
+.cv-choice.viendo .cvs-img{@apply ring-[3px] ring-azul-800}
+.cvs-dialogo .cv-choice.viendo strong{@apply text-azul-800}
+.cvs-img em{@apply absolute left-1.5 top-1.5 rounded-full bg-oro-500 px-2 py-0.5 text-[10px] font-bold not-italic text-white}
+.cvs-img b{@apply absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-emerald-600 py-1 text-xs font-bold text-white}
+.cvs-img b[hidden]{display:none}
+.cvs-previa{@apply hidden min-h-0 flex-col gap-3 border-l border-gray-200 bg-gray-50 p-4 min-[900px]:flex}
+.cvs-hoja{aspect-ratio:8.5/11;max-width:calc((94dvh - 19rem) * .7727);@apply relative mx-auto w-full overflow-hidden rounded-md bg-white shadow-lg ring-1 ring-gray-900/10}
+.cvs-hoja img{@apply absolute inset-0 h-full w-full object-cover object-top}
+.cvs-hoja iframe{width:912px;height:1152px;left:0;top:0;transform-origin:0 0;@apply pointer-events-none absolute border-0}
+.cvs-hoja [hidden]{display:none}
+.cvs-cargando{@apply absolute right-3 top-3 size-6 animate-spin rounded-full border-[3px] border-gray-300 border-t-azul-800}
+.cvs-pie{@apply mt-auto grid shrink-0 gap-3}
+.cvs-flecha{@apply grid size-10 shrink-0 place-items-center rounded-full bg-white text-gray-700 shadow-sm ring-1 ring-gray-200 hover:bg-gray-100}
+.cvs-colores{@apply flex flex-wrap justify-center gap-1.5}
+.cvs-colores[hidden]{display:none}
+.cvs-colores button{@apply size-7 rounded-full border-2 border-white ring-1 ring-gray-300}
+.cvs-colores button[aria-pressed=true]{@apply ring-2 ring-azul-800}
+.cvs-volver{@apply min-[900px]:hidden}
+@media(max-width:899px){.cvs-dialogo{width:100vw;height:100dvh;border-radius:0}.cvs-dialogo.viendo-hoja .cvs-lista,.cvs-dialogo.viendo-hoja .cvs-filtros{display:none}.cvs-dialogo.viendo-hoja .cvs-previa{display:flex;border:0}.cvs-rejilla{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}.cvs-hoja{max-width:min(100%,calc((100dvh - 18rem) * .7727))}}
+.dark .cvs-dialogo{@apply bg-gray-800 text-gray-100}.dark .cvs-cab,.dark .cvs-previa{@apply border-gray-700}.dark .cvs-previa{@apply bg-gray-900}
+.dark .cvs-buscar,.dark .cvs-filtros button{@apply bg-gray-900 text-gray-200}.dark .cvs-filtros button[aria-pressed=true]{@apply bg-azul-800 text-white}
+.dark .cvs-dialogo .cv-choice strong,.dark .cvs-tira span{@apply text-gray-200}.dark .cvs-flecha{@apply bg-gray-800 text-gray-100 ring-gray-700}

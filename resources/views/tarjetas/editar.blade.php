@@ -49,37 +49,32 @@
         {{-- Formulario --}}
         <div class="lg:col-span-3 lg:order-1 space-y-5">
             <section class="bg-white rounded-xl shadow p-4 sm:p-5">
-                <h2 class="font-semibold text-azul-950 mb-3 flex items-center gap-2"><x-icono name="palette" class="size-[18px] text-oro-500" /> 1. Elija un diseño</h2>
+                <h2 class="font-semibold text-azul-950 mb-3 flex items-center gap-2"><x-icono name="palette" class="size-[18px] text-oro-500" /> <span class="flex-1">1. Elija un diseño</span>
+                    <input type="search" id="buscarTj" placeholder="Buscar oficio" aria-label="Buscar diseño u oficio" autocomplete="off" class="campo !w-36 !py-1.5 text-sm font-normal sm:!w-52"></h2>
                 <div class="flex gap-2 overflow-x-auto pb-2 mb-3 -mx-1 px-1" id="filtrosCat">
-                    <button type="button" data-cat="" class="jz-cat shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border border-azul-800 bg-azul-800 text-white">Todos</button>
+                    <button type="button" data-cat="" class="jz-cat shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border border-azul-800 bg-azul-800 text-white">Todos ({{ count($cat) }})</button>
+                    <button type="button" data-cat="nuevos" class="jz-cat shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border border-gray-300 bg-white text-gray-600">Nuevos</button>
                     @foreach(\App\Support\TarjetaDisenos::categorias() as $c)
                         <button type="button" data-cat="{{ $c }}" class="jz-cat shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border border-gray-300 bg-white text-gray-600">{{ $c }}</button>
                     @endforeach
                 </div>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" id="gridDisenos">
-                    @foreach($cat as $k => [$nombre, $categoria, $lay, $col, $icos])
-                        @php $tp = \App\Support\Color::textoSobre($col['p']); $oscuro = in_array($lay, ['oscuro', 'elegante']); @endphp
-                        <label class="jz-dis cursor-pointer" data-cat="{{ $categoria }}">
-                            <input type="radio" name="diseno" value="{{ $k }}" class="peer sr-only" @checked($t->diseno === $k)>
-                            <span class="block rounded-xl border-2 border-gray-200 peer-checked:border-azul-800 peer-checked:ring-2 peer-checked:ring-azul-800/20 overflow-hidden hover:border-gray-300 transition">
-                                <span class="relative block aspect-[1.58] overflow-hidden" style="background: {{ $oscuro ? $col['f'] : '#fff' }}">
-                                    @switch($lay)
-                                        @case('lateral')<span class="absolute inset-y-0 left-0 w-[16%]" style="background:{{ $col['p'] }}"></span><span class="absolute inset-y-0 left-[16%] w-[2.5%]" style="background:{{ $col['s'] }}"></span>@break
-                                        @case('superior')<span class="absolute inset-x-0 top-0 h-[38%]" style="background:{{ $col['p'] }}"></span><span class="absolute inset-x-0 top-[38%] h-[3%]" style="background:{{ $col['s'] }}"></span>@break
-                                        @case('diagonal')<span class="absolute inset-0" style="background:{{ $col['p'] }};clip-path:polygon(64% 0,100% 0,100% 100%,50% 100%)"></span>@break
-                                        @case('elegante')<span class="absolute inset-[7%] rounded border" style="border-color:{{ $col['s'] }}"></span>@break
-                                        @case('oscuro')<span class="absolute -right-[20%] -top-[40%] w-[80%] aspect-square rounded-full opacity-40" style="background:radial-gradient(circle, {{ $col['p'] }}, transparent 65%)"></span>@break
-                                        @case('foto')<span class="absolute -left-[16%] -top-[18%] w-[56%] h-[136%] rounded-full" style="background:{{ $col['p'] }}"></span>@break
-                                    @endswitch
-                                    <span class="absolute right-[7%] bottom-[12%] size-[26%] rounded bg-white shadow-sm flex items-center justify-center"><span class="size-[70%] rounded-sm" style="background: repeating-linear-gradient(90deg, {{ \App\Support\Color::luminancia($col['p']) < 0.2 ? $col['p'] : '#111' }} 0 2px, transparent 2px 4px)"></span></span>
-                                    <span class="absolute left-[24%] top-[22%] w-[38%] h-[7%] rounded-full" style="background: {{ $oscuro || $lay === 'superior' ? ($lay === 'superior' ? $tp : '#fff') : $col['t'] }}; opacity:.85"></span>
-                                    <span class="absolute left-[24%] top-[34%] w-[24%] h-[5%] rounded-full" style="background: {{ $col['s'] }}"></span>
-                                    <span class="absolute left-[5%] {{ $lay === 'foto' ? 'top-[30%]' : 'bottom-[10%]' }} size-[15%] [&>svg]:w-full [&>svg]:h-full" style="color: {{ in_array($lay, ['lateral', 'foto']) ? $tp : ($oscuro ? $col['p'] : $col['p']) }}">{!! \App\Support\TarjetaDisenos::icono($icos[0]) !!}</span>
-                                </span>
-                                <span class="block px-2 py-1.5 text-[11px] font-semibold text-azul-950 leading-tight truncate">{{ $nombre }}</span>
+                @php
+                    $sugerido = \App\Support\TarjetaDisenos::sugerido($cliente->profesion);
+                    $catOrden = $sugerido !== 'corporativo' ? [$sugerido => $cat[$sugerido]] + $cat : $cat;
+                @endphp
+                <div class="grid max-h-[30rem] grid-cols-2 gap-3 overflow-y-auto overscroll-contain p-1 sm:grid-cols-3" id="gridDisenos">
+                    @foreach($catOrden as $k => [$nombre, $categoria, $lay, $col, $icos])
+                        <label class="jz-dis cursor-pointer" data-cat="{{ $categoria }}" data-nuevo="{{ in_array($k, \App\Support\TarjetaDisenos::NUEVOS, true) ? 1 : 0 }}" data-texto="{{ mb_strtolower($nombre.' '.$categoria) }}">
+                            <input type="radio" name="diseno" value="{{ $k }}" data-color="{{ $col['p'] }}" class="peer sr-only" @checked($t->diseno === $k)>
+                            <span class="relative block overflow-hidden rounded-xl ring-1 ring-gray-200 transition hover:shadow-md hover:ring-azul-400 peer-checked:ring-[3px] peer-checked:ring-azul-800 peer-focus-visible:ring-[3px]">
+                                <img src="{{ asset('images/tarjetas/'.$k.'.webp') }}?v={{ @filemtime(public_path('images/tarjetas/'.$k.'.webp')) }}" alt="" width="560" height="353" loading="lazy" class="block w-full bg-gray-50">
+                                @if($k === $sugerido && $k !== 'corporativo')<em class="absolute left-1.5 top-1.5 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold not-italic text-white">Para su oficio</em>
+                                @elseif(in_array($k, \App\Support\TarjetaDisenos::NUEVOS, true))<em class="absolute left-1.5 top-1.5 rounded-full bg-oro-500 px-2 py-0.5 text-[10px] font-bold not-italic text-white">Nuevo</em>@endif
                             </span>
+                            <span class="mt-1.5 block truncate text-center text-xs font-semibold text-gray-700 peer-checked:text-azul-800">{{ $nombre }}</span>
                         </label>
                     @endforeach
+                    <p id="sinDisenos" class="col-span-full hidden py-8 text-center text-sm text-gray-500">No hay diseños con esa búsqueda.</p>
                 </div>
                 <div class="mt-4 flex flex-wrap items-center gap-3 text-sm">
                     <label class="inline-flex items-center gap-2"><input type="checkbox" name="color_propio" value="1" id="colorPropio" @checked($t->color)> Usar mi propio color</label>
@@ -164,8 +159,18 @@
         document.getElementById('filtrosCat').addEventListener('click', e => {
             const b = e.target.closest('.jz-cat'); if (!b) return;
             document.querySelectorAll('.jz-cat').forEach(x => { const on = x === b; x.classList.toggle('bg-azul-800', on); x.classList.toggle('text-white', on); x.classList.toggle('border-azul-800', on); x.classList.toggle('bg-white', !on); x.classList.toggle('text-gray-600', !on); });
-            document.querySelectorAll('.jz-dis').forEach(d => d.classList.toggle('hidden', !!b.dataset.cat && d.dataset.cat !== b.dataset.cat));
+            catTj = b.dataset.cat; filtrarTj();
         });
+        let catTj = '';
+        const planoTj = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        function filtrarTj() {
+            const q = planoTj(document.getElementById('buscarTj').value.trim()); let hay = 0;
+            document.querySelectorAll('.jz-dis').forEach(d => { const si = (!catTj || (catTj === 'nuevos' ? d.dataset.nuevo === '1' : d.dataset.cat === catTj)) && (!q || planoTj(d.dataset.texto).includes(q)); d.classList.toggle('hidden', !si); hay += si; });
+            document.getElementById('sinDisenos').classList.toggle('hidden', hay > 0);
+            document.getElementById('gridDisenos').scrollTop = 0;
+        }
+        document.getElementById('buscarTj').addEventListener('input', e => { e.stopPropagation(); filtrarTj(); });
+        document.getElementById('buscarTj').addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
         document.getElementById('colorPropio').addEventListener('change', e => document.getElementById('colorTj').classList.toggle('opacity-40', !e.target.checked));
         document.getElementById('colorTj').addEventListener('input', () => { document.getElementById('colorPropio').checked = true; document.getElementById('colorTj').classList.remove('opacity-40'); });
 

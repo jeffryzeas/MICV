@@ -79,7 +79,7 @@
             [route('mi-cv.editar'), 'user-round-pen', 'Mis datos', 'Foto, documento, estudios…', 'bg-blue-50 text-azul-800'],
             ['#generar-cv', 'file-text', 'Mi CV en PDF', count(\App\Services\CvDatos::DISENOS) . ' diseños · ES / EN', 'bg-amber-50 text-amber-700'],
             [route('cartas.index'), 'mail', 'Mis cartas', 'Presentación, solicitud…', 'bg-emerald-50 text-emerald-700'],
-            [route('tarjetas.mia'), 'contact', 'Mi tarjeta', '20 diseños · QR a WhatsApp', 'bg-violet-50 text-violet-700'],
+            [route('tarjetas.mia'), 'contact', 'Mi tarjeta', count(\App\Support\TarjetaDisenos::CATALOGO) . ' diseños · QR a WhatsApp', 'bg-violet-50 text-violet-700'],
             [route('mi-cuenta.mostrar'), 'shield-check', 'Mi cuenta', 'Privacidad y datos', 'bg-gray-100 text-gray-700'],
         ] as [$url, $icono, $titulo, $sub, $color])
             <a href="{{ $url }}" class="group bg-white rounded-xl shadow p-4 hover:shadow-lg hover:-translate-y-0.5 transition">
