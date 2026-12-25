@@ -124,14 +124,14 @@ class PermisosModulosTest extends TestCase
     {
         $a = $this->u('admin');
         $b = $this->cliente();
-        $r = $this->actingAs($b)->postJson(route('notas.guardar'), ['titulo' => 'Compras', 'texto' => 'Secreto', 'lista' => [['t' => 'Arroz', 'ok' => false], ['t' => '  ']], 'color' => 'verde', 'recordar' => now()->subDay()->format('Y-m-d\TH:i')])->assertCreated()->json('nota');
+        $r = $this->actingAs($b)->postJson(route('notas.guardar'), ['titulo' => 'NotaPrivada77', 'texto' => 'Secreto', 'lista' => [['t' => 'Arroz', 'ok' => false], ['t' => '  ']], 'color' => 'verde', 'recordar' => now()->subDay()->format('Y-m-d\TH:i')])->assertCreated()->json('nota');
         $this->assertCount(1, $r['lista']);
         $this->assertTrue($r['vencido']);
         $this->assertStringNotContainsString('Secreto', json_encode(\DB::table('notas')->first()));
         $this->assertSame(1, Nota::recordatorios($b->id));
         $this->patchJson(route('notas.marcar', $r['id']), ['visto' => true, 'hecho' => 0])->assertOk()->assertJsonPath('nota.lista.0.ok', true)->assertJsonPath('nota.vencido', false);
         // Ni el administrador ve ni toca las notas de otro.
-        $this->actingAs($a)->get(route('notas.index'))->assertOk()->assertDontSee('Compras');
+        $this->actingAs($a)->get(route('notas.index'))->assertOk()->assertDontSee('NotaPrivada77');
         $this->actingAs($a)->putJson(route('notas.actualizar', $r['id']), ['titulo' => 'x'])->assertNotFound();
         $this->actingAs($b)->deleteJson(route('notas.borrar', $r['id']))->assertOk()->assertJsonPath('nota.borrada', true);
         $this->postJson(route('notas.restaurar', $r['id']))->assertOk()->assertJsonPath('nota.borrada', false);

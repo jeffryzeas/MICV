@@ -225,7 +225,7 @@ class PostulacionesTest extends TestCase
     {
         [$u,$c,$e,$g]=$this->contexto();$admin=$this->user('admin');
         $this->actingAs($admin)->post(route('postulaciones.preparar'),$this->payload($c,$e,$g));$p=Postulacion::firstOrFail();
-        $this->post(route('postulaciones.confirmar',$p),['confirmar'=>1]);$admin->update(['rol'=>'cliente']);
+        $this->otroAdmin();$this->post(route('postulaciones.confirmar',$p),['confirmar'=>1]);$admin->update(['rol'=>'cliente']);
         $gmail=$this->mock(GmailPostulaciones::class,fn($m)=>$m->shouldNotReceive('enviar'));
         (new EnviarPostulacion($p->id))->handle($gmail);$this->assertSame('fallido',$p->fresh()->estado);
     }

@@ -97,7 +97,7 @@ class PosAmpliacionTest extends TestCase
         $otro = Cyber::create(['codigo' => 'OTRO', 'nombre' => 'Otro']);
         PosProducto::create(['cyber_id' => $otro->id, 'nombre' => 'Producto reservado de otro negocio', 'codigo' => 'AJENO', 'precio' => 10, 'activo' => true]);
         $this->withoutMiddleware([CorreoVerificado::class, AceptaTerminos::class]);
-        $u->update(['rol' => 'cyber', 'permisos' => ['pos.productos']]);
+        $this->otroAdmin();$u->update(['rol' => 'cyber', 'permisos' => ['pos.productos']]);
         $this->actingAs($u->refresh());
         $this->get(route('pos.etiquetas', ['cyber' => $otro->id]))->assertOk()->assertSee('Papel')->assertDontSee('Producto reservado de otro negocio');
         $this->get(route('pos.conteos.crear'))->assertForbidden();

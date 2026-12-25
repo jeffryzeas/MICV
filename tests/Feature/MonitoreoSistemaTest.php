@@ -20,7 +20,7 @@ class MonitoreoSistemaTest extends TestCase
         $u = User::create(['usuario' => 'monitor', 'name' => 'Monitor', 'email' => 'monitor@example.test', 'password' => 'prueba-segura', 'rol' => 'admin', 'activo' => true]);
         $this->actingAs($u)->get(route('admin.monitoreo.index'))->assertOk()->assertSee('Monitoreo del VPS');
         $this->getJson(route('admin.monitoreo.estado'))->assertOk()->assertJsonPath('netdata.cpu', 75)->assertJsonMissingPath('APP_KEY');
-        $u->update(['rol' => 'cliente', 'email_verified_at' => now(), 'terminos_version' => '1.0']);
+        $this->otroAdmin();$u->update(['rol' => 'cliente', 'email_verified_at' => now(), 'terminos_version' => '1.0']);
         $this->withoutMiddleware([CorreoVerificado::class, AceptaTerminos::class]);
         $this->actingAs($u->refresh())->getJson(route('admin.monitoreo.estado'))->assertForbidden();
     }

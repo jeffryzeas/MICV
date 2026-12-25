@@ -108,7 +108,7 @@ class PosDocumentosTest extends TestCase
     {
         [$cfg,$caja,$u,,$v]=$this->contexto();$pdf=$this->capturarPdf();
         $this->withoutMiddleware([\App\Http\Middleware\CorreoVerificado::class,\App\Http\Middleware\AceptaTerminos::class]);
-        $u->update(['rol'=>'cyber','permisos'=>['pos.ventas']]);$this->actingAs($u->refresh());
+        $this->otroAdmin();$u->update(['rol'=>'cyber','permisos'=>['pos.ventas']]);$this->actingAs($u->refresh());
         $this->get(route('pos.ventas.pdf',$v))->assertOk();
         $this->get(route('pos.cajas.pdf',$caja))->assertForbidden();
         $this->get(route('pos.reportes.inventario.pdf'))->assertForbidden();
