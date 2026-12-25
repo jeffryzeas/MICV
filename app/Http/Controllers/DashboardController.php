@@ -27,6 +27,10 @@ class DashboardController extends Controller
             if ($u->cyber->perfil_uso !== 'contabilidad' && $u->tienePermiso('pos.vender')) return redirect()->route('pos.vender');
             if ($u->tienePermiso('contabilidad.ver')) return redirect()->route('contabilidad.index');
         }
+        // Iglesias: su inicio es el panel de la iglesia.
+        if (!$u->esAdmin() && \App\Support\Iglesia::menu() && ($u->cyber?->perfil_uso === 'iglesia' || !$u->tienePermiso('clientes.ver'))) {
+            return redirect()->route('iglesia.inicio');
+        }
         // Recicladoras: su inicio es el panel de reciclaje.
         if (!$u->esAdmin() && \App\Support\Reciclaje::menu() && ($u->cyber?->perfil_uso === 'reciclaje' || !$u->tienePermiso('clientes.ver'))) {
             return redirect()->route('reciclaje.inicio');

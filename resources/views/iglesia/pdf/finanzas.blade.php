@@ -1,0 +1,7 @@
+@php($d = fn ($n, $mon) => \App\Services\Iglesia\Hoja::dinero($n, $mon))
+<h2>{{ $titulo }}</h2><p class="sub">{{ $periodo }}</p>
+@foreach($resumen as $mon => $r)<div class="k"><div><span>Ingresos</span><b>{{ $d($r['entra'], $mon) }}</b></div><div><span>Gastos</span><b>{{ $d($r['sale'], $mon) }}</b></div><div><span>Saldo del período</span><b>{{ $d($r['entra'] - $r['sale'], $mon) }}</b></div><div><span>Movimientos</span><b>{{ $r['n'] }}</b></div></div>
+<table style="margin-bottom:12px"><thead><tr><th>Concepto</th><th class="r">Cantidad</th><th class="r">Total</th></tr></thead><tbody>@foreach($r['tipos'] as $t => $x)<tr><td>{{ \App\Models\Iglesia\Movimiento::TIPOS[$t] ?? $t }}</td><td class="r">{{ $x['n'] }}</td><td class="r">{{ $d($x['total'], $mon) }}</td></tr>@endforeach</tbody></table>@endforeach
+<h3>Detalle</h3><table><thead><tr><th>Recibo</th><th>Fecha</th><th>Tipo</th><th>De / para</th><th>Concepto</th><th>Forma</th><th class="r">Monto</th></tr></thead><tbody>
+@foreach($movs as $m)<tr><td>{{ $m->numero }}</td><td>{{ $m->fecha->format('d/m/Y') }}</td><td>{{ $m::TIPOS[$m->tipo] ?? $m->tipo }}</td><td>{{ $m->quien() }}</td><td>{{ $m->concepto }}@if($m->anulado_en) <span class="x">ANULADO</span>@endif</td><td>{{ $m::METODOS[$m->metodo] ?? '' }}</td><td class="r">{{ $m->salida ? '−' : '' }}{{ $d($m->monto, $m->moneda) }}</td></tr>@endforeach</tbody></table>
+<div class="fir"><div>Tesorero(a)</div><div>{{ $p->pastor_nombre ?: 'Pastor' }}<br>Pastor</div></div>

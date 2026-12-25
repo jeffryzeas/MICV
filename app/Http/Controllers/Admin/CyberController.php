@@ -69,6 +69,9 @@ class CyberController extends Controller
         if (\App\Models\ContableMovimiento::where('cyber_id',$cyber->id)->exists() || \App\Models\Pos\PosVenta::where('cyber_id',$cyber->id)->exists()) {
             return back()->withErrors(['general'=>'Este negocio tiene historial financiero. Desactívelo para conservar sus operaciones.']);
         }
+        if (\Illuminate\Support\Facades\DB::table('igl_miembros')->where('cyber_id', $cyber->id)->exists()) {
+            return back()->withErrors(['general' => 'Esta iglesia tiene miembros registrados. Desactívela para conservar su historia.']);
+        }
         if ($cyber->usuarios()->exists()) {
             return back()->withErrors(['general' => 'Este negocio tiene usuarios. Elimínelos o muévalos a otro negocio primero (o póngalo en mantenimiento).']);
         }
@@ -92,6 +95,7 @@ class CyberController extends Controller
             'perfil_uso' => ['required', Rule::in(array_keys(\App\Support\Negocios::PERFILES))],
             'modulos' => ['nullable','array'], 'modulos.*' => [Rule::in(array_keys(\App\Support\Negocios::MODULOS))],
             'modulos_reciclaje' => ['nullable','array'], 'modulos_reciclaje.*' => [Rule::in(array_keys(\App\Support\Reciclaje::MODULOS))],
+            'modulos_iglesia' => ['nullable','array'], 'modulos_iglesia.*' => [Rule::in(array_keys(\App\Support\Iglesia::MODULOS))],
             'codigo'           => ['required', 'string', 'max:20', 'regex:/^[A-Z0-9_-]+$/', Rule::unique('cybers', 'codigo')->ignore($c?->id)],
             'nombre'           => ['required', 'string', 'max:120'],
             'direccion'        => ['nullable', 'string', 'max:255'],
@@ -103,8 +107,13 @@ class CyberController extends Controller
         ], ['codigo.regex' => 'El código solo puede tener letras, números, guion y guion bajo.'], ['codigo' => 'código']);
         unset($d['logo']);
         $d['activo'] = $request->boolean('activo');
-        $d['modulos'] = array_values(array_unique(array_merge(\App\Support\Negocios::modulos($d['perfil_uso'], $d['modulos'] ?? []), $d['modulos_reciclaje'] ?? [])));
-        unset($d['modulos_reciclaje']);
+        // La pantalla manda cada módulo encendido o apagado: vale lo marcado, no el uso principal.
+        $base = \App\Support\Negocios::modulos($request->boolean('modulos_enviados') ? 'personalizado' : $d['perfil_uso'], $d['modulos'] ?? []);
+        $d['modulos'] = array_values(array_unique(array_merge($base, $d['modulos_reciclaje'] ?? [], $d['modulos_iglesia'] ?? [])));
+        unset($d['modulos_reciclaje'], $d['modulos_iglesia']);
+        if (!$d['modulos']) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['modulos' => 'Deje al menos un módulo encendido. Para que nadie entre, desactive el negocio.']);
+        }
         $d['contabilidad_pos'] = $request->boolean('contabilidad_pos') && in_array('pos',$d['modulos'],true) && in_array('contabilidad',$d['modulos'],true);
         return $d;
     }

@@ -24,6 +24,7 @@ Route::prefix('whatsapp')->name('whatsapp.')->middleware('rol:admin')->group(fun
         Route::delete('respuestas/{respuesta}', [K::class, 'borrarRespuesta'])->name('respuestas.borrar');
     });
     Route::get('mensajes/{mensaje}/archivo', [B::class, 'archivo'])->name('mensajes.archivo');
+    Route::post('mensajes/{mensaje}/reaccion', [B::class, 'reaccionar'])->name('mensajes.reaccion')->middleware('throttle:60,1,micv-wa-reac-');
     Route::post('mensajes/{mensaje}/cancelar', [B::class, 'cancelar'])->name('mensajes.cancelar');
     Route::post('mensajes/{mensaje}/reintentar', [B::class, 'reintentar'])->name('mensajes.reintentar');
 

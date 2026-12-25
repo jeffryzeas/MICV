@@ -45,6 +45,12 @@ class Ventas
         $pct = max(0, min(100, (float) ($d['descuento_pct'] ?? 0)));
         $productos = PosProducto::where('cyber_id', $cfg->cyber_id)->whereIn('id', collect($d['items'])->pluck('producto_id')->filter())->where('activo', true)->orderBy('id')->when($bloquear, fn ($q) => $q->lockForUpdate())->get()->keyBy('id');
 
+        // El mayoreo mira cuántas unidades del producto van en toda la venta.
+        $unidades = [];
+        foreach ($d['items'] as $it) {
+            $unidades[(int) ($it['producto_id'] ?? 0)] = ($unidades[(int) ($it['producto_id'] ?? 0)] ?? 0) + (float) $it['cantidad'];
+        }
+
         $lineas = [];
         foreach ($d['items'] as $i => $it) {
             $p = !empty($it['producto_id']) ? $productos->get((int) $it['producto_id']) : null;
@@ -53,7 +59,7 @@ class Ventas
             }
             $cant = round((float) $it['cantidad'], 2);
             $precio = round((float) ($it['precio'] ?? $p?->precio ?? 0), 2);
-            if (!$u->tienePermiso('pos.precios') && (!$p || abs($precio-(float)$p->precio)>0.004)) {
+            if (!$u->tienePermiso('pos.precios') && (!$p || min(abs($precio-(float)$p->precio), abs($precio-$p->precioPara($unidades[$p->id]))) > 0.004)) {
                 throw ValidationException::withMessages(['items'=>'Su cuenta no puede cambiar precios ni agregar artículos libres.']);
             }
             $tasa = $p ? $p->tasa($cfg) : $cfg->tasaVigente();

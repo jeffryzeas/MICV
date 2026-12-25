@@ -10,11 +10,11 @@ class PosProducto extends Model
 {
     protected $table = 'pos_productos';
 
-    protected $fillable = ['foto', 'cyber_id', 'categoria_id', 'proveedor_id', 'tipo', 'codigo', 'nombre', 'precio', 'costo', 'impuesto_tasa', 'exento', 'controla_stock', 'stock', 'stock_minimo', 'unidad', 'favorito', 'activo', 'en_catalogo', 'descripcion'];
+    protected $fillable = ['foto', 'cyber_id', 'categoria_id', 'proveedor_id', 'tipo', 'codigo', 'nombre', 'precio', 'costo', 'impuesto_tasa', 'exento', 'controla_stock', 'stock', 'stock_minimo', 'unidad', 'favorito', 'activo', 'en_catalogo', 'descripcion', 'precio_mayor', 'mayor_desde', 'vence_en'];
 
     protected function casts(): array
     {
-        return ['precio' => 'decimal:2', 'costo' => 'decimal:2', 'impuesto_tasa' => 'decimal:2', 'stock' => 'decimal:2', 'stock_minimo' => 'decimal:2', 'exento' => 'boolean', 'controla_stock' => 'boolean', 'favorito' => 'boolean', 'activo' => 'boolean', 'en_catalogo' => 'boolean'];
+        return ['precio' => 'decimal:2', 'costo' => 'decimal:2', 'impuesto_tasa' => 'decimal:2', 'stock' => 'decimal:2', 'stock_minimo' => 'decimal:2', 'exento' => 'boolean', 'controla_stock' => 'boolean', 'favorito' => 'boolean', 'activo' => 'boolean', 'en_catalogo' => 'boolean', 'precio_mayor' => 'decimal:2', 'mayor_desde' => 'decimal:2', 'vence_en' => 'date'];
     }
 
     public function fotoUrl(): ?string
@@ -43,6 +43,23 @@ class PosProducto extends Model
         }
 
         return $this->exento ? 0.0 : (float) ($this->impuesto_tasa ?? $cfg->impuesto_tasa);
+    }
+
+    /** Precio que toca según la cantidad: el de mayoreo si llega al mínimo. */
+    public function precioPara(float $cantidad): float
+    {
+        return $this->precio_mayor !== null && (float) $this->mayor_desde > 0 && $cantidad >= (float) $this->mayor_desde ? (float) $this->precio_mayor : (float) $this->precio;
+    }
+
+    /** Con existencias y vencido o por vencer en los próximos $dias. */
+    public function scopePorVencer($q, int $dias = 30)
+    {
+        return $q->where('activo', true)->whereNotNull('vence_en')->whereDate('vence_en', '<=', now()->addDays($dias)->toDateString())->where(fn ($w) => $w->where('controla_stock', false)->orWhere('stock', '>', 0));
+    }
+
+    public function vencido(): bool
+    {
+        return $this->vence_en !== null && $this->vence_en->lt(today());
     }
 
     public function stockBajo(): bool

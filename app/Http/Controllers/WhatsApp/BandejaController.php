@@ -22,6 +22,9 @@ use RuntimeException;
 /** Bandeja de WhatsApp: conversaciones, respuestas de los clientes y envíos. */
 class BandejaController extends Controller
 {
+    /** Mensajes que se cargan por vez. */
+    private const PAGINA = 100;
+
     public function index(Request $r, Mensajeria $wa)
     {
         $cuenta = Cuenta::actual();
@@ -43,6 +46,7 @@ class BandejaController extends Controller
             'accion' => in_array($r->query('accion'), ['cv', 'tarjeta'], true) ? $r->query('accion') : null,
             'aviso' => (bool) Plantilla::delSistema('aviso'),
             'saludo' => Plantilla::delSistema('saludo')?->only('cuerpo'),
+            'config' => \App\Models\Configuracion::actualSegura(),
             'etapas' => Contacto::ETAPAS,
             'etiquetas' => self::etiquetasUsadas(),
             'respuestas' => Respuesta::orderBy('atajo')->get(['id', 'atajo', 'texto']),
@@ -98,15 +102,18 @@ class BandejaController extends Controller
             $mensajes = $q->orderBy('id')->limit(200)->get();
         } else {
             // Por fecha real (el historial del celular llega después, con fechas viejas).
-            $mensajes = $q->orderByRaw('COALESCE(enviado_en, created_at) DESC')->orderByDesc('id')->limit(200)->get()->reverse()->values();
+            $mensajes = $q->orderByRaw('COALESCE(enviado_en, created_at) DESC')->orderByDesc('id')->skip(max(0, min(100000, $r->integer('saltar'))))->limit(self::PAGINA)->get()->reverse()->values();
         }
-        // Estados que cambiaron (entregado, leído) de los últimos enviados.
-        $estados = $contacto->mensajes()->where('direccion', 'out')->where('updated_at', '>=', now()->subMinutes(10))->pluck('estado', 'id');
+        // Estados (entregado, leído) y reacciones que cambiaron hace poco.
+        $recientes = $contacto->mensajes()->where('updated_at', '>=', now()->subMinutes(10))->get(['id', 'direccion', 'estado', 'datos']);
+        $estados = $recientes->where('direccion', 'out')->pluck('estado', 'id');
+        $sinLeer = $contacto->no_leidos;
         if ($contacto->no_leidos > 0) {
             $wa->marcarLeido($contacto);
         }
 
-        $json = ['contacto' => $this->contacto($contacto->refresh()), 'mensajes' => $mensajes->map(fn ($m) => $this->mensaje($m)), 'estados' => $estados];
+        $json = ['contacto' => $this->contacto($contacto->refresh()), 'mensajes' => $mensajes->map(fn ($m) => $this->mensaje($m)), 'estados' => $estados,
+            'reacciones' => $recientes->mapWithKeys(fn ($m) => [$m->id => (object) ($m->datos['reacciones'] ?? [])]), 'sin_leer' => $sinLeer, 'mas' => !$r->filled('despues') && $mensajes->count() === self::PAGINA];
         if (!$r->filled('despues') || $r->boolean('ficha')) {
             $json['ficha'] = $this->ficha($contacto);
         }
@@ -117,7 +124,7 @@ class BandejaController extends Controller
     public function enviar(Request $r, Contacto $contacto, Mensajeria $wa)
     {
         $d = $r->validate([
-            'modo' => 'required|in:texto,plantilla,archivo,cv',
+            'modo' => 'required|in:texto,plantilla,archivo,cv,voz',
             'texto' => 'nullable|string|max:4096',
             'plantilla_id' => 'nullable|integer|exists:whatsapp_plantillas,id',
             'valores' => 'nullable|array|max:20',
@@ -127,6 +134,8 @@ class BandejaController extends Controller
             'idioma' => 'nullable|in:es,en',
             'cuando' => 'nullable|date|after:now|before:'.now()->addDays(60)->toDateString(),
             'responde_a' => 'nullable|string|max:191',
+            'duracion' => 'nullable|numeric|min:0|max:3600',
+            'ondas' => 'nullable|string|max:400',
         ], ['cuando.after' => 'La fecha programada ya pasó.', 'archivo.max' => 'El archivo pesa más de 16 MB (límite de WhatsApp).']);
         $u = $r->user();
         $cuando = !empty($d['cuando']) ? Carbon::parse($d['cuando'], config('app.timezone')) : null;
@@ -136,7 +145,9 @@ class BandejaController extends Controller
                 'texto' => $wa->enviarTexto($contacto, (string) ($d['texto'] ?? ''), $u, $cuando, $d['responde_a'] ?? null, true),
                 'plantilla' => $wa->enviarPlantilla($contacto, $p ?? throw new RuntimeException('Elija una plantilla.'), $d['valores'] ?? [], $u, $cuando,
                     $r->hasFile('archivo') ? $wa->guardarArchivo($r->file('archivo')) : null),
-                'archivo' => $wa->enviarArchivo($contacto, $r->hasFile('archivo') ? $wa->guardarArchivo($r->file('archivo')) : throw new RuntimeException('Elija un archivo.'), $d['texto'] ?? null, $u, $cuando, true),
+                'archivo' => $wa->enviarArchivo($contacto, $r->hasFile('archivo') ? $wa->guardarArchivo($r->file('archivo')) : throw new RuntimeException('Elija un archivo.'), $d['texto'] ?? null, $u, $cuando, true, $d['responde_a'] ?? null),
+                'voz' => $wa->enviarVoz($contacto, $r->file('archivo') ?? throw new RuntimeException('Grabe la nota de voz.'), (int) round((float) ($d['duracion'] ?? 0)),
+                    array_map(fn ($x) => max(0, min(100, (int) $x)), array_filter(explode(',', (string) ($d['ondas'] ?? '')), 'strlen')), $u, $d['responde_a'] ?? null, true),
                 'cv' => $wa->enviarCv($contacto, $contacto->cliente ?? throw new RuntimeException('Este contacto no está vinculado a un cliente.'), $u,
                     ['diseno' => $d['diseno'] ?? 'pro', 'idioma' => $d['idioma'] ?? 'es'], $d['texto'] ?? null, $p, $d['valores'] ?? [], $cuando),
             };
@@ -169,6 +180,18 @@ class BandejaController extends Controller
         $mensaje->update(['estado' => 'pendiente', 'error' => null]);
 
         return $this->responder($wa->despachar($mensaje));
+    }
+
+    public function reaccionar(Request $r, Mensaje $mensaje, Mensajeria $wa)
+    {
+        $d = $r->validate(['emoji' => 'nullable|string|max:16']);
+        try {
+            $wa->reaccionar($mensaje, $d['emoji'] ?? null);
+        } catch (RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['reacciones' => (object) ($mensaje->refresh()->datos['reacciones'] ?? [])]);
     }
 
     private function responder(Mensaje $m)
@@ -268,11 +291,11 @@ class BandejaController extends Controller
     private function resumen(Mensaje $m): array
     {
         $t = match ($m->tipo) {
-            'image' => '📷 Foto', 'video' => '🎥 Video', 'audio' => '🎤 Audio', 'document' => '📄 '.($m->archivo_nombre ?: $m->datos['nombre'] ?? 'Documento'), 'sticker' => 'Sticker',
+            'image' => '📷 Foto', 'video' => '🎥 Video', 'audio' => !empty($m->datos['voz']) ? '🎤 Nota de voz' : '🎧 Audio', 'location' => '📍 Ubicación', 'document' => '📄 '.($m->archivo_nombre ?: $m->datos['nombre'] ?? 'Documento'), 'sticker' => 'Sticker',
             default => (string) $m->cuerpo,
         };
 
-        return ['texto' => Str::limit(preg_replace('/\s+/u', ' ', $t), 80), 'yo' => $m->direccion === 'out', 'estado' => $m->estado];
+        return ['texto' => Str::limit(preg_replace('/\s+/u', ' ', $t), 80), 'tipo' => $m->tipo === 'audio' && !empty($m->datos['voz']) ? 'voz' : $m->tipo, 'yo' => $m->direccion === 'out', 'estado' => $m->estado];
     }
 
     private function mensaje(Mensaje $m): array
@@ -294,6 +317,10 @@ class BandejaController extends Controller
             'archivo' => $tieneArchivo ? route('whatsapp.mensajes.archivo', $m) : null,
             'archivo_nombre' => $m->archivo_nombre ?: ($m->datos['nombre'] ?? null),
             'mime' => $mime,
+            'bytes' => $m->archivo && Storage::disk('local')->exists($m->archivo) ? Storage::disk('local')->size($m->archivo) : null,
+            'voz' => !empty($m->datos['voz']), 'duracion' => $m->datos['duracion'] ?? null, 'ondas' => $m->datos['ondas'] ?? null,
+            'mapa' => isset($m->datos['lat'], $m->datos['lng']) ? 'https://www.google.com/maps?q='.(float) $m->datos['lat'].','.(float) $m->datos['lng'] : null,
+            'reacciones' => (object) ($m->datos['reacciones'] ?? []),
             'wamid' => $m->wamid,
             'responde_a' => $m->datos['responde_a'] ?? null,
             'origen' => !empty($m->datos['desde_celular']) ? 'celular' : (!empty($m->datos['historial']) ? 'historial' : null),

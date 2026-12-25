@@ -65,6 +65,15 @@
             <div><label class="{{ $lb }}">Unidad</label><input type="text" name="unidad" maxlength="15" value="{{ old('unidad', $p->unidad) }}" list="unidades" class="{{ $in }}"><datalist id="unidades">@foreach(['unid.', 'paquete', 'caja', 'resma', 'hoja', 'metro', 'serv.', 'hora'] as $u)<option value="{{ $u }}">@endforeach</datalist></div>
         </div>
 
+        <fieldset class="rounded-xl border border-gray-200 p-4">
+            <legend class="px-1 text-sm font-semibold text-azul-950">Precio por mayor <span class="font-normal text-gray-500">(opcional)</span></legend>
+            <div class="grid max-w-md grid-cols-2 gap-4">
+                <div><label class="{{ $lb }}" for="mayorDesde">Desde (unidades)</label><input id="mayorDesde" type="number" name="mayor_desde" min="2" step="any" inputmode="decimal" value="{{ old('mayor_desde', $p->mayor_desde !== null ? (float) $p->mayor_desde : '') }}" class="{{ $in }}" placeholder="Ej: 12"></div>
+                <div><label class="{{ $lb }}" for="precioMayor">Precio de cada una</label><input id="precioMayor" type="number" name="precio_mayor" min="0" step="any" inputmode="decimal" value="{{ old('precio_mayor', $p->precio_mayor !== null ? (float) $p->precio_mayor : '') }}" class="{{ $in }} text-right"></div>
+            </div>
+            <p class="mt-2 text-xs text-gray-500">Al llegar a esa cantidad, la caja cobra este precio sola.</p>
+        </fieldset>
+
         @if($cfg->usaImpuesto())
         <fieldset class="rounded-xl border border-gray-200 p-4">
             <legend class="px-1 text-sm font-semibold text-azul-950">{{ $cfg->impuesto_nombre }}</legend>
@@ -83,6 +92,7 @@
                 @if($nuevo)<div><label class="{{ $lb }}">Cantidad que tiene ahora</label><input type="number" name="stock_inicial" min="0" step="any" value="{{ old('stock_inicial') }}" class="{{ $in }}"></div>
                 @else<div><label class="{{ $lb }}">Existencia</label><p class="py-2.5 text-sm font-semibold">{{ rtrim(rtrim(number_format((float) $p->stock, 2, '.', ''), '0'), '.') }} {{ $p->unidad }} <span class="text-xs font-normal text-gray-400">(se cambia con "Ajustar" o con una compra)</span></p></div>@endif
                 <div><label class="{{ $lb }}">Avisar cuando queden</label><input type="number" name="stock_minimo" min="0" step="any" value="{{ old('stock_minimo', $p->exists ? (float) $p->stock_minimo : '') }}" class="{{ $in }}"></div>
+                <div><label class="{{ $lb }}" for="venceEn">Vence el <span class="font-normal normal-case text-gray-500">(opcional)</span></label><input id="venceEn" type="date" name="vence_en" value="{{ old('vence_en', $p->vence_en?->format('Y-m-d')) }}" class="{{ $in }}"></div>
             </div>
         </fieldset>
 

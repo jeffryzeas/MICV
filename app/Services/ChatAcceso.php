@@ -11,7 +11,7 @@ class ChatAcceso
     {
         return $u->activo &&
             ($u->esAdmin() ||
-                $u->esCliente() ||
+                $u->moduloCliente('chat') ||
                 ($u->tienePermiso("chat") && $u->cyber?->activo));
     }
 

@@ -48,14 +48,23 @@ class AccesoClienteController extends Controller
         $d = $r->validate([
             'edicion_cliente' => 'nullable|array|max:4',
             'edicion_cliente.*' => ['string', Rule::in(array_keys(EdicionCliente::GRUPOS))],
+            'modulos_cliente' => 'nullable|array|max:20',
+            'modulos_cliente.*' => ['string', Rule::in(array_keys(\App\Support\ModulosCliente::MODULOS))],
         ]);
-        DB::transaction(function () use ($cliente, $d) {
+        DB::transaction(function () use ($cliente, $d, $r) {
             $ficha = Cliente::query()->whereKey($cliente->id)->lockForUpdate()->firstOrFail();
             $cuenta = User::query()->whereKey($ficha->user_id)->lockForUpdate()->first();
             abort_unless($cuenta && $cuenta->esCliente(), 422,
                 'El cliente necesita una cuenta personal antes de configurar su edición.');
             $grupos = array_values(array_intersect(array_keys(EdicionCliente::GRUPOS), $d['edicion_cliente'] ?? []));
-            $cuenta->update(['edicion_cliente' => $grupos]);
+            $nuevo = ['edicion_cliente' => $grupos];
+            if ($r->boolean('modulos_cliente_enviados')) {
+                // Lo que quien guarda no puede conceder se deja como estaba.
+                $concede = \App\Support\ModulosCliente::concedibles($r->user());
+                $fijos = array_diff(\App\Support\ModulosCliente::de($cuenta), $concede);
+                $nuevo['modulos_cliente'] = array_values(array_unique([...array_intersect($d['modulos_cliente'] ?? [], $concede), ...$fijos]));
+            }
+            $cuenta->update($nuevo);
         });
     }
 

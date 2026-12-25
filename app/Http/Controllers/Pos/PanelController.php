@@ -104,13 +104,14 @@ class PanelController extends PosBase
             'top' => PosVentaItem::whereIn('venta_id', $idsHoy)
                 ->selectRaw('descripcion, SUM(cantidad) cant, SUM(total) total')
                 ->groupBy('producto_id', 'descripcion')->orderByDesc('total')->limit(6)->get(),
-            'ultimas' => PosVenta::where('cyber_id', $cyberId)->with('usuario:id,name')->latest('id')->limit(8)->get(),
+            'ultimas' => PosVenta::where('cyber_id', $cyberId)->with('usuario:id,name', 'cliente')->latest('id')->limit(8)->get(),
             'anuladasHoy' => PosVenta::where('cyber_id', $cyberId)->where('estado', 'anulada')->whereBetween('created_at', [$hoy, $ahora])->count(),
             'devolucionesHoy' => \App\Models\Pos\PosDevolucion::where('cyber_id', $cyberId)->whereBetween('created_at', [$hoy, $ahora])
                 ->selectRaw('COUNT(*) n, COALESCE(SUM(total),0) total')->first(),
             'porCobrar' => (float) \App\Models\Pos\PosCuenta::where('cyber_id', $cyberId)->where('saldo', '>', 0)->sum('saldo'),
             'caja' => $caja,
             'cajaResumen' => $caja?->resumen(),
+            'porVencer' => PosProducto::where('cyber_id', $cyberId)->porVencer()->orderBy('vence_en')->limit(6)->get(['id', 'nombre', 'stock', 'unidad', 'vence_en']),
             'bajos' => PosProducto::where('cyber_id', $cyberId)->where('activo', true)->where('controla_stock', true)
                 ->whereColumn('stock', '<=', 'stock_minimo')->orderBy('stock')->limit(8)->get(['id', 'nombre', 'stock', 'stock_minimo', 'unidad']),
         ];

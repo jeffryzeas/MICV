@@ -32,7 +32,9 @@ class User extends Authenticatable
         "encargado_id",
         "permisos",
         "edicion_cliente",
+        "modulos_cliente",
         "cyber_id",
+        "iglesia_campo_id",
         "usuario",
         "name",
         "email",
@@ -51,6 +53,7 @@ class User extends Authenticatable
         return [
             "permisos" => "array",
             "edicion_cliente" => "array",
+            "modulos_cliente" => "array",
             "email_verified_at" => "datetime",
             "telegram_telefono"=>"encrypted","whatsapp_telefono"=>"encrypted","whatsapp_verificado_en"=>"datetime",
             "telegram_verificado_en"=>"datetime",
@@ -61,8 +64,54 @@ class User extends Authenticatable
         ];
     }
 
+    /** Mensajes de las guardias (el sistema y cada negocio nunca se quedan sin quien los administre). */
+    public const SIN_ADMIN = 'Debe quedar al menos un administrador activo.';
+
+    public const SIN_ENCARGADO = 'Es el único encargado activo de ese negocio y todavía hay personal. Nombre antes a otro encargado.';
+
+    /** ¿Este cambio dejaría al sistema sin ningún administrador activo? */
+    public function dejaSinAdmin(string $nuevoRol, bool $nuevoActivo): bool
+    {
+        return $this->getOriginal('rol') === 'admin' && $this->getOriginal('activo') && !($nuevoRol === 'admin' && $nuevoActivo)
+            && !static::where('rol', 'admin')->where('activo', true)->whereKeyNot($this->id)->lockForUpdate()->exists();
+    }
+
+    /** ¿Dejaría a su negocio, que tiene más personal activo, sin encargado? */
+    public function dejaSinEncargado(string $rol, bool $activo, ?int $encargadoId, ?int $cyberId): bool
+    {
+        $negocio = $this->getOriginal('cyber_id');
+        if ($this->getOriginal('rol') !== 'cyber' || !$this->getOriginal('activo') || $this->getOriginal('encargado_id') !== null || !$negocio || !Cyber::whereKey($negocio)->where('activo', true)->exists()) {
+            return false;
+        }
+        if ($rol === 'cyber' && $activo && $encargadoId === null && $cyberId === (int) $negocio) {
+            return false;
+        }
+        $otros = static::where('cyber_id', $negocio)->where('rol', 'cyber')->where('activo', true)->whereKeyNot($this->id);
+
+        return (clone $otros)->exists() && !(clone $otros)->whereNull('encargado_id')->lockForUpdate()->exists();
+    }
+
     protected static function booted(): void
     {
+        // Pase por donde pase (pantalla, comando o código nuevo), nadie deja el sistema sin administrador por error.
+        static::updating(function (self $u) {
+            if ($u->isDirty(['rol', 'activo', 'encargado_id', 'cyber_id'])) {
+                if ($u->dejaSinAdmin((string) $u->rol, (bool) $u->activo)) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['rol' => self::SIN_ADMIN]);
+                }
+                if ($u->dejaSinEncargado((string) $u->rol, (bool) $u->activo, $u->encargado_id ? (int) $u->encargado_id : null, $u->cyber_id ? (int) $u->cyber_id : null)) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['rol' => self::SIN_ENCARGADO]);
+                }
+            }
+        });
+        static::deleting(function (self $u) {
+            if ($u->dejaSinAdmin('', false)) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['general' => self::SIN_ADMIN]);
+            }
+            if ($u->dejaSinEncargado('', false, null, null)) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['general' => self::SIN_ENCARGADO]);
+            }
+        });
         static::deleting(function (self $u) {
             if (Schema::hasTable('telegram_cv_envios')) TelegramCvEnvio::where('user_id',$u->id)->eachById(fn($e)=>$e->delete());
             if (Schema::hasTable('tiktok_exportaciones')) TikTokExportacion::where('user_id',$u->id)->eachById(fn($e)=>$e->delete());
@@ -122,6 +171,12 @@ class User extends Authenticatable
             Permisos::perfil($this->esEncargado() ? "encargado" : "cajero");
 
         return in_array($permiso, Permisos::completar($lista), true);
+    }
+
+    /** Módulo del portal del cliente. */
+    public function moduloCliente(string $modulo): bool
+    {
+        return \App\Support\ModulosCliente::puede($this, $modulo);
     }
 
     public function encargado(): BelongsTo

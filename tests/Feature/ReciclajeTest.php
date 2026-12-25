@@ -233,7 +233,7 @@ class ReciclajeTest extends TestCase
             'tipo_negocio' => 'reciclaje', 'naturaleza' => 'juridica', 'pais' => 'CR', 'perfil_uso' => 'reciclaje', 'codigo' => 'REI', 'nombre' => 'Reciclaje de Envases Industriales',
             'color_primario' => '#0B3C74', 'color_secundario' => '#C9971F', 'activo' => 1, 'modulos_reciclaje' => ['rec_boletas', 'rec_despachos', 'rec_cargas'],
         ])->assertRedirect()->assertSessionHasNoErrors();
-        $this->assertSame(['rec_boletas', 'rec_despachos', 'rec_cargas'], $this->rec->fresh()->modulos);
+        $this->assertSame(['notas', 'pdf', 'nasa', 'rec_boletas', 'rec_despachos', 'rec_cargas'], $this->rec->fresh()->modulos);
         $this->actingAs($this->admin)->get(route('reciclaje.cargas.index'))->assertOk();
     }
 

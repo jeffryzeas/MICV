@@ -21,7 +21,7 @@ class MenuClienteTest extends TestCase
         $menu = Menu::para($u);
         $this->assertSame(['mi-panel', 'chat', 'mi-datos', 'cartas', 'tarjeta', 'postulaciones', 'telegram-cv'], array_slice(array_column($menu, 'id'), 0, 7));
         $this->assertTrue(collect($menu)->firstWhere('id', 'chat')['destacado']);
-        $this->assertSame(['Mi currículum', 'Buscar trabajo', 'Mi cuenta'], array_column($menu, 'seccion'));
+        $this->assertSame(['Mi currículum', 'Buscar trabajo', 'Herramientas', 'Mi cuenta'], array_column($menu, 'seccion'));
 
         $this->actingAs($u)->get(route('mi-cv.panel'))->assertOk()
             ->assertSee('jz-menu-destacado')->assertSee('id="jz-chat-tarjeta"', false)->assertSeeInOrder(['Mi panel y mi CV', 'Mensajes y mis trabajos', 'Mi currículum', 'Buscar trabajo', 'Mi cuenta']);

@@ -221,12 +221,61 @@ class Mensajeria
         return ['archivo' => $ruta, 'archivo_nombre' => $nombre, 'archivo_mime' => $mime];
     }
 
-    public function enviarArchivo(Contacto $k, array $archivo, ?string $leyenda, User $u, ?\DateTimeInterface $cuando = null, bool $conSaludo = false): Mensaje
+    public function enviarArchivo(Contacto $k, array $archivo, ?string $leyenda, User $u, ?\DateTimeInterface $cuando = null, bool $conSaludo = false, ?string $respondeA = null): Mensaje
     {
         $tipo = self::TIPOS_ARCHIVO[$archivo['archivo_mime']] ?? 'document';
-        $m = $this->nuevo($k, $u, ['tipo' => $tipo, 'cuerpo' => $leyenda ? mb_substr(trim($leyenda), 0, 1024) : null, 'datos' => $conSaludo ? ['con_saludo' => true] : null] + $archivo, $cuando);
+        $m = $this->nuevo($k, $u, ['tipo' => $tipo, 'cuerpo' => $leyenda ? mb_substr(trim($leyenda), 0, 1024) : null, 'datos' => array_filter(['con_saludo' => $conSaludo, 'responde_a' => $respondeA]) ?: null] + $archivo, $cuando);
 
         return $m->estado === 'pendiente' ? $this->despachar($m) : $m;
+    }
+
+    /**
+     * Nota de voz: WhatsApp la muestra como tal (micrófono y onda) solo si es OGG con OPUS y un canal.
+     * Lo que graba el navegador (WebM, MP4) se convierte con ffmpeg.
+     */
+    public function enviarVoz(Contacto $k, UploadedFile $f, int $duracion, array $ondas, User $u, ?string $respondeA = null, bool $conSaludo = false): Mensaje
+    {
+        $dir = storage_path('app/tmp-audio');
+        if (!is_dir($dir)) {
+            mkdir($dir, 0775, true);
+        }
+        $ogg = $dir.'/'.Str::random(24).'.ogg';
+        try {
+            \App\Services\ChatAdjunto::ffmpeg(['-i', $f->getRealPath(), '-vn', '-map_metadata', '-1', '-ac', '1', '-ar', '48000', '-c:a', 'libopus', '-b:a', '32k', '-application', 'voip', $ogg], 90);
+            $archivo = $this->guardarArchivo((string) file_get_contents($ogg), 'Nota de voz.ogg', 'audio/ogg');
+        } catch (\Throwable $e) {
+            report($e);
+            throw new RuntimeException('No se pudo preparar la nota de voz. Grábela de nuevo.');
+        } finally {
+            @unlink($ogg);
+        }
+        $datos = array_filter(['voz' => true, 'duracion' => $duracion, 'ondas' => array_map('intval', array_slice($ondas, 0, 64)), 'responde_a' => $respondeA, 'con_saludo' => $conSaludo]);
+        $m = $this->nuevo($k, $u, ['tipo' => 'audio', 'datos' => $datos] + $archivo, null);
+
+        return $this->despachar($m);
+    }
+
+    /** Reacción a un mensaje (vacía = quitarla). Como en WhatsApp, una sola por mensaje y solo con la conversación abierta. */
+    public function reaccionar(Mensaje $m, ?string $emoji): Mensaje
+    {
+        $k = $m->contacto;
+        if (!$m->wamid || $k->no_contactar) {
+            throw new RuntimeException('No se puede reaccionar a este mensaje.');
+        }
+        if (!$k->ventanaAbierta()) {
+            throw new RuntimeException('Solo se puede reaccionar dentro de las 24 horas desde el último mensaje del cliente.');
+        }
+        $this->api->post(Cuenta::actual()->phone_number_id.'/messages', ['messaging_product' => 'whatsapp', 'recipient_type' => 'individual', 'to' => $k->wa_id, 'type' => 'reaction', 'reaction' => ['message_id' => $m->wamid, 'emoji' => (string) $emoji]]);
+        self::anotarReaccion($m, 'yo', $emoji);
+
+        return $m;
+    }
+
+    public static function anotarReaccion(Mensaje $m, string $quien, ?string $emoji): void
+    {
+        $d = $m->datos ?? [];
+        $d['reacciones'] = array_filter([$quien => $emoji ?: null] + ($d['reacciones'] ?? []));
+        $m->update(['datos' => array_filter($d, fn ($v) => $v !== []) ?: null]);
     }
 
     /** El CV del cliente en PDF. Con la ventana de 24 h cerrada se manda con una plantilla con documento. */
@@ -430,7 +479,7 @@ class Mensajeria
             'text' => ['type' => 'text', 'text' => ['preview_url' => (bool) preg_match('~https?://~', (string) $m->cuerpo), 'body' => $m->cuerpo]],
             'document' => ['type' => 'document', 'document' => array_filter(['id' => $media(), 'filename' => $m->archivo_nombre, 'caption' => $m->cuerpo])],
             'image', 'video' => ['type' => $m->tipo, $m->tipo => array_filter(['id' => $media(), 'caption' => $m->cuerpo])],
-            'audio' => ['type' => 'audio', 'audio' => ['id' => $media()]],
+            'audio' => ['type' => 'audio', 'audio' => ['id' => $media()] + (!empty($m->datos['voz']) ? ['voice' => true] : [])],
             'template' => ['type' => 'template', 'template' => $this->plantillaApi($m, $media)],
             default => throw new RuntimeException('Tipo de mensaje no admitido.'),
         };

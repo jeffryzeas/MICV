@@ -275,4 +275,71 @@ class WhatsAppCrmTest extends TestCase
         Http::assertSentCount(1);
         $this->artisan('whatsapp:estado')->expectsOutputToContain('Registro: opción WhatsApp .................. SÍ')->assertSuccessful();
     }
+
+    // ───────────── como el chat del sistema: notas de voz, reacciones e historial
+
+    public function test_nota_de_voz_se_convierte_y_va_como_voz(): void
+    {
+        $this->conectar();
+        $this->fakeMeta();
+        $this->webhook(['type' => 'text', 'text' => ['body' => 'Hola'], 'id' => 'wamid.HOLA'])->assertOk();
+        $k = Contacto::firstOrFail();
+        $tmp = tempnam(sys_get_temp_dir(), 'voz').'.webm';
+        \App\Services\ChatAdjunto::ffmpeg(['-f', 'lavfi', '-i', 'sine=frequency=300:duration=2', '-ac', '2', '-c:a', 'libopus', $tmp], 30);
+
+        $r = $this->actingAs($this->admin)->post(route('whatsapp.api.enviar', $k), ['modo' => 'voz', 'archivo' => new \Illuminate\Http\UploadedFile($tmp, 'voz.webm', 'audio/webm', null, true),
+            'duracion' => '2.1', 'ondas' => '10,50,900', 'responde_a' => 'wamid.HOLA'], ['Accept' => 'application/json'])->assertOk();
+        @unlink($tmp);
+        $r->assertJsonPath('mensaje.voz', true)->assertJsonPath('mensaje.duracion', 2)->assertJsonPath('mensaje.ondas', [10, 50, 100])->assertJsonPath('mensaje.mime', 'audio/ogg');
+        $m = Mensaje::where('direccion', 'out')->firstOrFail();
+        $this->assertStringStartsWith('OggS', (string) \Illuminate\Support\Facades\Storage::disk('local')->get($m->archivo));
+        $env = $this->enviados[0];
+        $this->assertSame(['audio', 'MEDIA1', true, 'wamid.HOLA'], [$env['type'], $env['audio']['id'], $env['audio']['voice'], $env['context']['message_id']]);
+
+        // Algo que no es audio no se manda.
+        $this->post(route('whatsapp.api.enviar', $k), ['modo' => 'voz', 'archivo' => \Illuminate\Http\UploadedFile::fake()->createWithContent('voz.webm', 'no soy audio')], ['Accept' => 'application/json'])->assertStatus(422);
+        $this->assertCount(1, $this->enviados);
+    }
+
+    public function test_reacciones_van_pegadas_al_mensaje(): void
+    {
+        $this->conectar();
+        $this->fakeMeta();
+        $this->webhook(['type' => 'text', 'text' => ['body' => 'Hola'], 'id' => 'wamid.HOLA'])->assertOk();
+        $m = Mensaje::firstOrFail();
+        $k = $m->contacto;
+
+        $this->actingAs($this->admin)->postJson(route('whatsapp.mensajes.reaccion', $m), ['emoji' => '👍'])->assertOk()->assertJsonPath('reacciones.yo', '👍');
+        $this->assertSame(['message_id' => 'wamid.HOLA', 'emoji' => '👍'], $this->enviados[0]['reaction']);
+
+        // La del cliente no crea un mensaje nuevo ni suma «no leídos»; vacía = la quitó.
+        $antes = $k->refresh()->no_leidos;
+        $this->webhook(['type' => 'reaction', 'reaction' => ['message_id' => 'wamid.HOLA', 'emoji' => '❤️']])->assertOk();
+        $this->assertSame(1, Mensaje::count());
+        $this->assertSame($antes, $k->refresh()->no_leidos);
+        $this->assertEquals(['yo' => '👍', 'el' => '❤️'], $m->refresh()->datos['reacciones']);
+        $this->getJson(route('whatsapp.api.contacto', $k).'?despues='.$m->id)->assertOk()->assertJsonPath('reacciones.'.$m->id.'.el', '❤️');
+        $this->webhook(['type' => 'reaction', 'reaction' => ['message_id' => 'wamid.HOLA']])->assertOk();
+        $this->assertSame(['yo' => '👍'], $m->refresh()->datos['reacciones']);
+        $this->postJson(route('whatsapp.mensajes.reaccion', $m), ['emoji' => null])->assertOk();
+        $this->assertNull($m->refresh()->datos);
+
+        // Fuera de las 24 horas, WhatsApp no deja reaccionar.
+        $k->update(['ultimo_entrante_en' => now()->subDays(2)]);
+        $this->postJson(route('whatsapp.mensajes.reaccion', $m), ['emoji' => '👍'])->assertStatus(422);
+        $this->actingAs($this->usuario('cliente'))->postJson(route('whatsapp.mensajes.reaccion', $m), ['emoji' => '👍'])->assertForbidden();
+    }
+
+    public function test_el_historial_se_carga_por_partes(): void
+    {
+        $this->conectar();
+        $k = Contacto::create(['wa_id' => '50688880000', 'no_leidos' => 3]);
+        foreach (range(1, 120) as $i) {
+            Mensaje::create(['contacto_id' => $k->id, 'direccion' => 'in', 'tipo' => 'text', 'cuerpo' => 'm'.$i, 'estado' => 'recibido', 'enviado_en' => now()->subMinutes(200 - $i)]);
+        }
+        $r = $this->actingAs($this->admin)->getJson(route('whatsapp.api.contacto', $k))->assertOk()->assertJsonCount(100, 'mensajes')->assertJsonPath('mas', true)->assertJsonPath('sin_leer', 3);
+        $this->assertSame('m120', $r->json('mensajes.99.texto'));
+        $r = $this->getJson(route('whatsapp.api.contacto', $k).'?saltar=100')->assertOk()->assertJsonCount(20, 'mensajes')->assertJsonPath('mas', false);
+        $this->assertSame(['m1', 'm20'], [$r->json('mensajes.0.texto'), $r->json('mensajes.19.texto')]);
+    }
 }

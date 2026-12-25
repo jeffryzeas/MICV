@@ -1,0 +1,8 @@
+<h2>{{ $a->titulo }}</h2><p class="sub">Acta N.º {{ $a->numero }} · {{ $a::CLASES[$a->clase] ?? '' }}{{ $a->directiva ? ' · '.$a->directiva->nombre : '' }}{{ $a->campo ? ' · Campo '.$a->campo->nombre : '' }}@if(!$a->cerrada_en) · <span class="x">BORRADOR</span>@endif</p>
+<div class="dl">@foreach(['Fecha' => \App\Services\Iglesia\Emisor::fecha($a->fecha), 'Hora' => trim(($a->hora_inicio ?? '').($a->hora_fin ? ' a '.$a->hora_fin : '')), 'Lugar' => $a->lugar, 'Preside' => $a->preside, 'Secretario(a)' => $a->secretario, 'Asistentes' => count($a->asistentes ?? [])] as $k => $v)<div><span>{{ $k }}</span><b>{{ $v ?: '—' }}</b></div>@endforeach</div>
+@if($a->asistentes)<h3>Asistentes</h3><p style="margin:0">{{ implode(', ', $a->asistentes) }}.</p>@endif
+@if($a->agenda)<h3>Agenda</h3><ol>@foreach($a->agenda as $x)<li>{{ $x }}</li>@endforeach</ol>@endif
+@if($a->desarrollo)<h3>Desarrollo</h3><div class="pre">{{ $a->desarrollo }}</div>@endif
+@if($a->acuerdos)<h3>Acuerdos</h3><table><thead><tr><th style="width:6%">N.º</th><th>Acuerdo</th><th style="width:26%">Responsable</th><th style="width:15%">Para el</th></tr></thead><tbody>@foreach($a->acuerdos as $k => $x)<tr><td>{{ $k + 1 }}</td><td>{{ $x['t'] }}</td><td>{{ $x['r'] ?? '' }}</td><td>{{ ($x['f'] ?? null) ? \Illuminate\Support\Carbon::parse($x['f'])->format('d/m/Y') : '' }}</td></tr>@endforeach</tbody></table>@endif
+<p style="margin-top:15px">No habiendo más asuntos que tratar, se levanta la sesión{{ $a->hora_fin ? ' a las '.$a->hora_fin : '' }} y firman en constancia.</p>
+<div class="fir"><div>{{ $a->preside ?: '' }}<br>Preside</div><div>{{ $a->secretario ?: '' }}<br>Secretario(a)</div></div>

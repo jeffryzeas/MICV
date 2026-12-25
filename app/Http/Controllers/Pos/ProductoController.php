@@ -45,6 +45,7 @@ class ProductoController extends PosBase
             ->when($request->filled('q'), fn ($q) => $q->where(fn ($w) => $w->where('nombre', 'like', '%' . $request->input('q') . '%')->orWhere('codigo', $request->input('q'))))
             ->when($request->filled('categoria'), fn ($q) => $q->where('categoria_id', $request->integer('categoria')))
             ->when($request->input('ver') === 'bajo', fn ($q) => $q->where('controla_stock', true)->whereColumn('stock', '<=', 'stock_minimo'))
+            ->when($request->input('ver') === 'vence', fn ($q) => $q->porVencer()->reorder('vence_en'))
             ->when($request->input('ver') === 'inactivos', fn ($q) => $q->where('activo', false), fn ($q) => $q->where('activo', true));
         $valor = \App\Services\Pos\ValorInventario::calcular($c['cfg'])['totales'];
         return view('pos.productos', $c + [
@@ -52,6 +53,7 @@ class ProductoController extends PosBase
             'categorias' => PosCategoria::where('cyber_id', $id)->withCount('productos')->orderBy('orden')->orderBy('nombre')->get(),
             'bajos' => PosProducto::where('cyber_id', $id)->where('activo', true)->where('controla_stock', true)->whereColumn('stock', '<=', 'stock_minimo')->count(),
             'valor' => $valor,
+            'porVencer' => PosProducto::where('cyber_id', $id)->porVencer()->count(),
             'total' => PosProducto::where('cyber_id', $id)->where('activo', true)->count(),
         ]);
     }

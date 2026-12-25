@@ -68,6 +68,7 @@ class VenderController extends PosBase
             'foto' => $p->fotoUrl(), 'id' => $p->id, 'n' => $p->nombre, 'c' => $p->codigo, 'p' => (float) $p->precio, 't' => $p->tipo, 'cat' => $p->categoria_id,
             's' => $p->controla_stock ? (float) $p->stock : null, 'min' => $p->controla_stock ? (float) $p->stock_minimo : null,
             'u' => $p->unidad, 'f' => (bool) $p->favorito, 'tasa' => $p->tasa($cfg),
+            'pm' => $p->precio_mayor !== null && (float) $p->mayor_desde > 0 ? (float) $p->precio_mayor : null, 'md' => (float) $p->mayor_desde ?: null, 'v' => $p->vencido() ? $p->vence_en->format('d/m/Y') : null,
         ];
     }
 
@@ -116,6 +117,17 @@ class VenderController extends PosBase
             ->orderByDesc('favorito')->orderBy('nombre')->limit(60)->get();
 
         return response()->json(['productos' => $lista->map($fila)->values()]);
+    }
+
+    /** Cliente nuevo sin salir de la venta: nombre y, si lo tiene, teléfono y documento. */
+    public function clienteRapido(Request $request)
+    {
+        $cy = $this->cyber($request);
+        $request->merge(['tipo_persona' => 'fisica']);
+        [$c, $yaEstaba] = app(\App\Http\Controllers\ClienteFacturacionController::class)->registrarPara($request, $cy);
+
+        return response()->json(['ok' => true, 'cliente' => ['id' => $c->id, 'texto' => trim($c->nombreCompleto().' · '.($c->documentoFormateado() ?: ''), ' ·')],
+            'mensaje' => $yaEstaba ? 'Ese documento ya estaba registrado: se usa esa ficha.' : 'Cliente registrado.']);
     }
 
     public function guardar(Request $request)

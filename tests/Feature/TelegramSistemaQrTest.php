@@ -137,7 +137,7 @@ class TelegramSistemaQrTest extends TestCase
         $this->assertNull($a->fresh()->qr_url);
         $this->assertNotSame(str_repeat('S', 100), DB::table('telegram_cv_cuentas')->value('sesion'));
         $id = $this->c->id;
-        $this->admin->delete();
+        $this->otroAdmin();$this->admin->delete();
         $this->assertSame($id, Cuenta::sistema()->id);
         $this->assertTrue(Cuenta::sistema()->lista());
     }

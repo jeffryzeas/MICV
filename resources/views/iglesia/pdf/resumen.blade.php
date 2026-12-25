@@ -1,0 +1,5 @@
+<h2>Informe de la iglesia</h2><p class="sub">{{ $periodo }}</p>
+<div class="k">@foreach($tarjetas as [$t, $v])<div><span>{{ $t }}</span><b>{{ $v }}</b></div>@endforeach</div>
+<h3>Por campo</h3><table><thead><tr><th>Campo</th><th>Obrero</th><th class="r">Activos</th><th class="r">Pasivos</th><th class="r">Catecúmenos</th><th class="r">Niños</th><th class="r">Ingresos</th></tr></thead><tbody>@foreach($campos as $c)<tr><td>{{ $c['nombre'] }}</td><td>{{ $c['obrero'] ?: '—' }}</td><td class="r">{{ $c['activo'] }}</td><td class="r">{{ $c['pasivo'] }}</td><td class="r">{{ $c['catecumeno'] }}</td><td class="r">{{ $c['ninos'] }}</td><td class="r">{{ $c['ingresos'] }}</td></tr>@endforeach</tbody></table>
+<h3>Movimiento de miembros en el período</h3><table><thead><tr><th>Hecho</th><th class="r">Cantidad</th></tr></thead><tbody>@forelse($hechos as $t => $n)<tr><td>{{ \App\Support\Iglesia::HECHOS[$t][0] ?? $t }}</td><td class="r">{{ $n }}</td></tr>@empty<tr><td colspan="2">Sin movimientos en el período.</td></tr>@endforelse</tbody></table>
+<div class="fir"><div>{{ $p->secretario_nombre }}<br>Secretario(a)</div><div>{{ $p->pastor_nombre }}<br>Pastor</div></div>

@@ -11,7 +11,7 @@ class TikTokDiagnosticoTest extends TestCase{
         $u=User::create(['usuario'=>'diag','name'=>'Admin','email'=>'diag@example.test','password'=>'Prueba123456','rol'=>'admin','activo'=>true]);$this->actingAs($u);
         $c=TikTokCuenta::create(['usuario'=>'jenygonzalezofc','monitorear'=>true,'estado'=>'error']);$c->fuentes()->create(['usuario'=>'araselis.rodrguez02','orden'=>0]);
         $this->get(route('admin.tiktok.diagnostico',$c))->assertOk()->assertSee('Perfil principal')->assertSee('jenygonzalezofc')->assertSee('araselis.rodrguez02')->assertSee('Ejecutar comprobación');
-        $u->update(['rol'=>'cliente']);$this->actingAs($u->refresh())->get(route('admin.tiktok.diagnostico',$c))->assertForbidden();
+        $this->otroAdmin();$u->update(['rol'=>'cliente']);$this->actingAs($u->refresh())->get(route('admin.tiktok.diagnostico',$c))->assertForbidden();
     }
     public function test_flujo_envia_progreso_y_no_modifica_capturas_o_configuracion():void{
         $this->withoutMiddleware([\App\Http\Middleware\CorreoVerificado::class,\App\Http\Middleware\AceptaTerminos::class]);

@@ -43,7 +43,7 @@ class ClientesModuloTest extends TestCase
     private function cliente(array $d = [], ?Cyber $cy = null): Cliente
     {
         $c = Cliente::create(array_replace([
-            'pais' => 'NI', 'tipo_documento' => 'cedula', 'numero_documento' => strtoupper(Str::random(13)),
+            'pais' => 'NI', 'tipo_documento' => 'cedula', 'numero_documento' => '9'.random_int(100000000000, 999999999999),
             'primer_nombre' => 'Ana', 'primer_apellido' => 'López', 'sexo' => 'F', 'nacionalidad' => 'Nicaragüense', 'pais_nacimiento' => 'NI', 'activo' => true,
         ], $d));
         $c->cybers()->attach(($cy ?? $this->cyA)->id);

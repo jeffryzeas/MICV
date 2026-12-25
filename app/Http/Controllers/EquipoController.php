@@ -50,7 +50,7 @@ class EquipoController extends Controller
             'name'=>['required','string','max:150'], 'usuario'=>['required','string','min:3','max:40','regex:/^[A-Z0-9._-]+$/',Rule::unique('users','usuario')->ignore($u?->id)],
             'email'=>['required','email','max:150',Rule::unique('users','email')->ignore($u?->id)],
             'password'=>[$u ? 'nullable':'required','confirmed',Password::min(8)],
-            'permisos'=>['nullable','array','max:80'], 'permisos.*'=>['string',Rule::in(array_diff(array_keys(Permisos::LISTA),['personal']))],
+            'permisos'=>['nullable','array','max:250'], 'permisos.*'=>['string',Rule::in(array_diff(array_keys(Permisos::LISTA),['personal']))],
             'encargado_id'=>['nullable','integer'],
         ]);
         $encargado=$r->user()->esAdmin() ? User::where('cyber_id',$cy->id)->where('rol','cyber')->whereNull('encargado_id')->where('activo',true)->find($d['encargado_id']??0) : $r->user();

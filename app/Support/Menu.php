@@ -65,6 +65,7 @@ class Menu
         "pos-cuentas" => "pos.credito",
         "pos-config" => "pos.config",
         "cumpleanos" => "clientes.ver",
+        "notas" => "notas",
     ];
 
     public static function para(?User $u): array
@@ -374,6 +375,7 @@ class Menu
         if (\App\Services\Driver\Acceso::puedeEntrar($u)) $items[]=['id'=>'driver','url'=>route('driver.index'),'icon'=>'hard-drive','label'=>'Driver'];
         if (\App\Support\HerramientasPdf::puedeUsar($u)) $items[]=['id'=>'pdf','url'=>route('pdf.index'),'icon'=>'file-cog','label'=>'Herramientas PDF'];
         if (\App\Support\ModuloNasa::puedeUsar($u)) $items[]=['id'=>'nasa','url'=>route('nasa.index'),'icon'=>'rocket','label'=>'NASA'];
+        $items[]=['id'=>'notas','url'=>route('notas.index'),'icon'=>'sticky-note','label'=>'Notas','badge'=>\App\Models\Nota::recordatorios($u->id) ?: null];
         if ($u->esAdmin()) $items[]=['id'=>'libros','url'=>route('libros.index'),'icon'=>'book-open','label'=>'Libros KDP'];
         if ($u->esAdmin()) $items[]=['id'=>'whatsapp','url'=>route('whatsapp.index'),'icon'=>'message-circle','label'=>'WhatsApp','badge'=>\App\Models\WhatsApp\Contacto::where('no_leidos','>',0)->count() ?: null];
         if ($u->esAdmin()) $items[]=['id'=>'telegram-chat','url'=>route('admin.telegram-cv.chat'),'icon'=>'send','label'=>'Telegram (chats)'];
@@ -385,6 +387,14 @@ class Menu
                 $items[] = $rec;
             } else {
                 $recSueltos = $rec['hijos'];
+            }
+        }
+        // Iglesias: igual, agrupado para el administrador y suelto para la iglesia.
+        if ($igl = \App\Support\Iglesia::menu()) {
+            if ($u->esAdmin()) {
+                $items[] = $igl;
+            } else {
+                $recSueltos = array_merge($igl['hijos'], $recSueltos);
             }
         }
         $mapa = self::MAPA;
@@ -401,7 +411,7 @@ class Menu
         }
         unset($item);
         // Daily work first, administrative settings last; permission filtering stays below.
-        $orden = array_flip(['dashboard', 'reciclaje', 'clientes', 'clientes-nuevo', 'clientes-importar', 'autoservicio', 'solicitudes-cv', 'pos', 'contabilidad', 'driver', 'documentos', 'pdf', 'nasa', 'libros', 'fotos', 'tarjetas', 'cartas', 'postulaciones', 'correos', 'whatsapp', 'telegram-chat', 'chat', 'equipo', 'marca', 'cybers', 'usuarios', 'configuracion', 'seguridad', 'perfil']);
+        $orden = array_flip(['dashboard', 'iglesia', 'reciclaje', 'clientes', 'clientes-nuevo', 'clientes-importar', 'autoservicio', 'solicitudes-cv', 'pos', 'contabilidad', 'notas', 'driver', 'documentos', 'pdf', 'nasa', 'libros', 'fotos', 'tarjetas', 'cartas', 'postulaciones', 'correos', 'whatsapp', 'telegram-chat', 'chat', 'equipo', 'marca', 'cybers', 'usuarios', 'configuracion', 'seguridad', 'perfil']);
         usort($items, fn ($a, $b) => ($orden[$a['id']] ?? 16) <=> ($orden[$b['id']] ?? 16));
 
         $lista = array_values(
@@ -414,7 +424,7 @@ class Menu
         );
         if ($recSueltos) {
             // Si su inicio es el de reciclaje, un solo «Panel» (no dos).
-            if ($u->cyber?->perfil_uso === 'reciclaje' || !$u->tienePermiso('clientes.ver')) {
+            if (in_array($u->cyber?->perfil_uso, ['reciclaje', 'iglesia'], true) || !$u->tienePermiso('clientes.ver')) {
                 $lista = array_values(array_filter($lista, fn ($i) => $i['id'] !== 'dashboard'));
                 $recSueltos[0]['label'] = 'Panel';
             }
@@ -436,15 +446,16 @@ class Menu
             ]],
             ['Mi currículum', [
                 ['id' => 'mi-datos', 'url' => route('mi-cv.editar'), 'icon' => 'user-round-pen', 'label' => 'Mis datos'],
-                ['id' => 'cartas', 'url' => route('cartas.index'), 'icon' => 'mail', 'label' => 'Mis cartas'],
-                ['id' => 'tarjeta', 'url' => route('tarjetas.mia'), 'icon' => 'contact', 'label' => 'Mi tarjeta de presentación'],
+                $u->moduloCliente('cartas') ? ['id' => 'cartas', 'url' => route('cartas.index'), 'icon' => 'mail', 'label' => 'Mis cartas'] : null,
+                !$u->moduloCliente('tarjetas') ? null : ['id' => 'tarjeta', 'url' => route('tarjetas.mia'), 'icon' => 'contact', 'label' => 'Mi tarjeta de presentación'],
             ]],
             ['Buscar trabajo', [
-                ['icon' => 'briefcase'] + self::postulaciones(),
-                ['id' => 'telegram-cv', 'url' => route('admin.telegram-cv.index'), 'icon' => 'send', 'label' => 'Mi CV por Telegram'],
+                $u->moduloCliente('postulaciones') ? ['icon' => 'briefcase'] + self::postulaciones() : null,
+                !$u->moduloCliente('telegram') ? null : ['id' => 'telegram-cv', 'url' => route('admin.telegram-cv.index'), 'icon' => 'send', 'label' => 'Mi CV por Telegram'],
             ]],
             ['Herramientas', [
-                \App\Services\Driver\Acceso::puedeEntrar($u) ? ['id' => 'driver', 'url' => route('driver.index'), 'icon' => 'hard-drive', 'label' => 'Driver'] : null,
+                $u->moduloCliente('notas') ? ['id' => 'notas', 'url' => route('notas.index'), 'icon' => 'sticky-note', 'label' => 'Mis notas', 'badge' => \App\Models\Nota::recordatorios($u->id) ?: null] : null,
+                $u->moduloCliente('driver') && \App\Services\Driver\Acceso::puedeEntrar($u) ? ['id' => 'driver', 'url' => route('driver.index'), 'icon' => 'hard-drive', 'label' => 'Driver'] : null,
                 HerramientasPdf::puedeUsar($u) ? ['id' => 'pdf', 'url' => route('pdf.index'), 'icon' => 'file-cog', 'label' => 'Herramientas PDF'] : null,
                 ModuloNasa::puedeUsar($u) ? ['id' => 'nasa', 'url' => route('nasa.index'), 'icon' => 'rocket', 'label' => 'NASA'] : null,
             ]],
@@ -487,6 +498,21 @@ class Menu
         ];
         if ($u->tienePermiso('contabilidad.ver')) {
             $items[] = ['id' => 'contabilidad', 'url' => route('contabilidad.index'), 'icon' => 'calculator', 'label' => 'Ingresos y gastos'];
+        }
+        // Lo demás que el administrador le haya encendido (antes quedaba escondido).
+        foreach ([
+            ['chat', 'chat.index', 'messages-square', 'Mensajes'], ['correos', 'correos.index', 'mail-plus', 'Correos de clientes'],
+            ['documentos', 'documentos.index', 'scan-line', 'Editor y copias de documentos'], ['fotos', 'fotos.index', 'camera', 'Fotos carné y pasaporte'],
+            ['cartas', 'cartas.index', 'mail', 'Cartas'], ['tarjetas', 'tarjetas.index', 'contact', 'Tarjetas de presentación'],
+            ['notas', 'notas.index', 'sticky-note', 'Notas'],
+        ] as [$id, $ruta, $icono, $texto]) {
+            $items[] = ['id' => $id, 'url' => route($ruta), 'icon' => $icono, 'label' => $texto];
+        }
+        if (\App\Services\Driver\Acceso::puedeEntrar($u)) $items[] = ['id' => 'driver', 'url' => route('driver.index'), 'icon' => 'hard-drive', 'label' => 'Driver'];
+        if (HerramientasPdf::puedeUsar($u)) $items[] = ['id' => 'pdf', 'url' => route('pdf.index'), 'icon' => 'file-cog', 'label' => 'Herramientas PDF'];
+        if (ModuloNasa::puedeUsar($u)) $items[] = ['id' => 'nasa', 'url' => route('nasa.index'), 'icon' => 'rocket', 'label' => 'NASA'];
+        foreach ([Iglesia::menu(), Reciclaje::menu()] as $giro) {
+            if ($giro) $items[] = $giro;
         }
         $ajustes = [['id' => 'pos-config', 'url' => route('pos.config'), 'icon' => 'settings', 'label' => 'Configuración del negocio']];
         if ($u->esEncargado()) {

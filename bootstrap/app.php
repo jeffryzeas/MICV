@@ -18,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
             "verificado" => \App\Http\Middleware\CorreoVerificado::class,
             "terminos" => \App\Http\Middleware\AceptaTerminos::class,
             "reciclaje" => \App\Http\Middleware\AccesoReciclaje::class,
+            "iglesia" => \App\Http\Middleware\AccesoIglesia::class,
         ]);
 
         // Detrás de Cloudflare / un balanceador: TRUSTED_PROXIES=* en .env para ver la IP real.

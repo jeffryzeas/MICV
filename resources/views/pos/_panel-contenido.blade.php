@@ -145,6 +145,12 @@
         @empty
             <p class="text-sm text-gray-500">Todo el inventario está sobre el mínimo.</p>
         @endforelse
+        @if ($porVencer->isNotEmpty())
+            <a href="{{ route('pos.productos', ['ver' => 'vence']) }}" class="mt-3 block rounded-xl bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200 hover:ring-amber-400">
+                <b class="flex items-center gap-1.5"><x-icono name="calendar-x" class="size-4" />Vencidos o por vencer</b>
+                @foreach ($porVencer as $p)<span class="mt-1.5 flex justify-between gap-3"><span class="min-w-0 truncate">{{ $p->nombre }}</span><span class="shrink-0 font-semibold {{ $p->vencido() ? 'text-red-700' : '' }}">{{ $p->vencido() ? 'Venció' : 'Vence' }} {{ $p->vence_en->format('d/m/Y') }}</span></span>@endforeach
+            </a>
+        @endif
         @if ($bajos->isNotEmpty())
             <x-ui.button :href="route('pos.compras.crear')" variant="secondary" icon="truck" class="mt-3 w-full">Registrar compra</x-ui.button>
         @endif
@@ -168,7 +174,7 @@
                             </td>
                             <td class="tabular-nums">{{ $v->created_at->format($v->created_at->isToday() ? 'h:i a' : 'd/m h:i a') }}</td>
                             <td>{{ $v->usuario?->name }}</td>
-                            <td class="max-w-[180px] truncate">{{ $v->cliente_nombre ?: 'Cliente general' }}</td>
+                            <td class="max-w-[180px] truncate">{{ $v->nombreCliente() }}</td>
                             <td class="text-right font-semibold tabular-nums">{{ $cfg->dinero($v->total) }}</td>
                         </tr>
                     @empty

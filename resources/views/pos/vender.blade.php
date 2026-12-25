@@ -15,6 +15,7 @@
             <span>Última venta <b id="uNumero"></b> · <span id="uTotal" class="tabular-nums"></span></span>
             <button type="button" id="btnReimprimir" class="font-semibold text-azul-800 hover:underline">Reimprimir <span class="text-xs opacity-70">(F10)</span></button>
         </div>
+        <p id="posSinRed" class="hidden items-center gap-2 rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white" role="status"><x-icono name="wifi-off" class="size-4" />Sin internet: la venta queda guardada aquí; cobre cuando vuelva.</p>
         <div class="flex flex-wrap gap-2">
             @if($cfg->aceptaDolares())
                 <button type="button" id="btnTasa" class="btn btn-sec !border-emerald-200 !text-emerald-700" title="Tipo de cambio del dólar (compra)"><x-icono name="dollar-sign" /><span id="lblTasa">{{ $cfg->tasaDolar() ? 'US$1 = '.$cfg->tasaTxt() : 'Poner tasa US$' }}</span></button>
@@ -54,7 +55,7 @@
         <section class="panel flex min-h-0 flex-col p-0" id="carritoCaja">
             <div class="relative z-30 shrink-0 rounded-t-xl border-b border-gray-100 bg-azul-800/5 p-3">
                 <div class="flex items-center justify-between gap-2"><label for="cliente" class="pos-cliente-etiqueta label-campo">Cliente de la venta · opcional <span class="font-normal normal-case text-gray-400">(F4)</span></label>
-                    @if(auth()->user()->cyber?->esSoloPos() && auth()->user()->tienePermiso('clientes.editar'))<a href="{{ route('clientes.create') }}" class="inline-flex items-center gap-1 text-xs font-semibold text-azul-800 hover:underline"><x-icono name="user-plus" class="size-3.5" />Nuevo cliente</a>@endif</div>
+                    @if(auth()->user()->tienePermiso('clientes.editar'))<button type="button" id="btnClienteNuevo" class="inline-flex items-center gap-1 text-xs font-semibold text-azul-800 hover:underline"><x-icono name="user-plus" class="size-3.5" />Nuevo cliente</button>@endif</div>
                 <div class="relative">
                     <x-icono name="user-round" class="absolute left-3 top-1/2 size-5 -translate-y-1/2 text-gray-400" />
                     <input id="cliente" type="text" autocomplete="off" placeholder="Buscar nombre o documento" class="campo pl-10 pr-10">
@@ -289,10 +290,20 @@
         }
 
         // ── Lector de códigos: pistola (en cualquier parte de la caja) y cámara.
+        // Un pitido corto si entró y uno grave si no: el cajero no tiene que mirar la pantalla.
+        let audio = null;
+        function pitido(bien) {
+            try {
+                audio ??= new (window.AudioContext || window.webkitAudioContext)();
+                const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime, d = bien ? 0.08 : 0.28;
+                o.frequency.value = bien ? 1320 : 220; g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+                o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + d);
+            } catch (e) { /* sin sonido en este equipo */ }
+        }
         async function porCodigo(codigo, n = 1) {
             const p = await productoPorCodigo(codigo);
-            if (!p) { aviso("No hay ningún producto con el SKU " + codigo); return false; }
-            if (agregar(p, null, n)) { actualizarCantidades(); aviso(p.n, 'success'); }
+            if (!p) { pitido(false); aviso("No hay ningún producto con el SKU " + codigo); return false; }
+            if (agregar(p, null, n)) { actualizarCantidades(); pitido(true); aviso(p.n, 'success'); } else pitido(false);
             return true;
         }
         if (window.jzEscaner) {
@@ -305,7 +316,8 @@
             if (p.s !== null && p.s !== undefined) {
                 if (enCarrito(p.id) + n > p.s) { aviso(p.s <= 0 ? 'Producto agotado' : 'Solo quedan ' + nfCant(p.s)); return false; }
             }
-            const igual = venta.lineas.find(l => l.id && l.id === p.id && l.precio === p.p && !l.desc);
+            if (p.v) aviso('«' + p.n + '» venció el ' + p.v + '. Revíselo antes de venderlo.');
+            const igual = venta.lineas.find(l => l.id && l.id === p.id && !l.manual && !l.desc);
             if (igual && !extra) { igual.cant = r2(igual.cant + n); abierta = venta.lineas.indexOf(igual); pintarCarrito(); }
             else { venta.lineas.push(Object.assign({ id: p.id, n: p.n, precio: p.p, cant: n, desc: 0, tasa: p.tasa, u: p.u }, extra || {})); pintarCarrito(true); }
             return true;
@@ -329,7 +341,20 @@
 
         // ── Carrito
         let abierta = -1;
+        // Precio por mayor: se aplica solo al llegar a la cantidad (y se quita si bajan), salvo que hayan cambiado el precio a mano.
+        function precioMayor() {
+            venta.lineas.forEach(l => {
+                if (!l.id || l.manual) return;
+                // Tras recargar, un producto buscado ya no está en memoria: la línea recuerda sus precios.
+                const p = PRODUCTOS.find(x => x.id === l.id) || (l.base ? { id: l.id, ...l.base } : null);
+                if (!p) return;
+                if (l.base === undefined && Math.abs(l.precio - p.p) > 0.004 && l.precio !== p.pm) { l.manual = true; return; } // precio puesto a mano antes de esta versión
+                l.base = { p: p.p, pm: p.pm ?? null, md: p.md ?? null };
+                { l.mayor = !!(p.pm !== null && p.pm !== undefined && p.md && enCarrito(p.id) >= p.md); l.precio = l.mayor ? p.pm : p.p; }
+            });
+        }
         function pintarCarrito(nuevo) {
+            precioMayor();
             if (nuevo) abierta = venta.lineas.length - 1;
             const ul = $('lineas');
             if (!venta.lineas.length) { ul.innerHTML = '<li class="flex h-full flex-col items-center justify-center py-10 text-gray-300"><x-icono name="shopping-cart" class="size-12" /><p class="mt-2 text-sm text-gray-400">Toque un producto o escanee un código</p></li>'; }
@@ -337,7 +362,7 @@
                 <li class="px-3 py-2.5 ${i === abierta ? 'bg-azul-800/5' : ''}" data-i="${i}">
                     <div class="flex items-start gap-2">
                         <button type="button" data-acc="abrir" class="min-w-0 flex-1 text-left"><span class="block truncate text-sm font-semibold text-azul-950">${esc(l.n)}</span>
-                            <span class="text-xs tabular-nums text-gray-500">${nfCant(l.cant)} × ${din(l.precio)}${l.desc ? ' − ' + din(l.desc) : ''}</span></button>
+                            <span class="text-xs tabular-nums text-gray-500">${nfCant(l.cant)} × ${din(l.precio)}${l.desc ? ' − ' + din(l.desc) : ''}${l.mayor ? ' · <b class="text-emerald-700">por mayor</b>' : ''}</span></button>
                         <div class="flex shrink-0 items-center gap-1">
                             <button type="button" data-acc="menos" class="size-8 rounded-lg bg-gray-100 font-bold text-gray-600 hover:bg-gray-200" aria-label="Una unidad menos">−</button>
                             <span class="w-8 text-center text-sm font-bold tabular-nums">${nfCant(l.cant)}</span>
@@ -355,7 +380,7 @@
             const t = totales(), unidades = venta.lineas.reduce((a, l) => a + l.cant, 0);
             $('tSub').textContent = din(t.sub); $('tDesc').textContent = t.desc ? '−' + din(t.desc) : din(0); $('tImp').textContent = din(t.imp); $('tTotal').textContent = din(t.total);
             $('tItems').textContent = nfCant(unidades) + (unidades === 1 ? ' artículo' : ' artículos');
-            $('descPct').textContent = venta.descPct ? '(' + venta.descPct + ' %)' : '';
+            $('descPct').textContent = venta.descPct ? '(' + r2(venta.descPct) + ' %)' : '';
             $('btnCobrar').disabled = !venta.lineas.length;
             $('btnEspera').disabled = $('btnCotizar').disabled = !venta.lineas.length;
             $('mCant').textContent = nfCant(unidades); $('mTotal').textContent = din(t.total);
@@ -383,7 +408,7 @@
             const inp = e.target.closest('[data-campo]'), li = e.target.closest('[data-i]'); if (!inp || !li) return;
             const l = venta.lineas[+li.dataset.i], v = Math.max(0, +inp.value || 0);
             if (inp.dataset.campo === 'cant') { if (v <= 0) venta.lineas.splice(+li.dataset.i, 1); else l.cant = r2(v); }
-            else l[inp.dataset.campo] = r2(v);
+            else { l[inp.dataset.campo] = r2(v); if (inp.dataset.campo === 'desc') l.descG = 0; if (inp.dataset.campo === 'precio') { l.manual = true; l.mayor = false; } }
             pintarCarrito();
         });
         async function guardarPendiente(tipo) {
@@ -447,6 +472,7 @@
                         id: p?.id ?? (item.producto_id ? Number(item.producto_id) : null),
                         n: p?.n ?? item.descripcion, cant: Number(item.cantidad),
                         precio: !PUEDE_PRECIO && p ? p.p : Number(item.precio),
+                        manual: !!(PUEDE_PRECIO && p && Math.abs(Number(item.precio) - p.p) > 0.004 && Number(item.precio) !== p.pm),
                         desc: PUEDE_DESCUENTO ? Number(item.descuento || 0) : 0,
                         tasa: p?.tasa ?? CFG.tasa, u: p?.u ?? ''
                     };
@@ -458,8 +484,22 @@
         $('btnVaciar').addEventListener('click', async () => { if (!venta.lineas.length) return; const r = await Swal.fire({ title: '¿Vaciar la venta?', icon: 'question', showCancelButton: true, confirmButtonText: 'Vaciar', cancelButtonText: 'No', confirmButtonColor: '#c0392b' }); if (r.isConfirmed) nuevaVenta(); });
         async function descuentoGeneral() {
             if (!PUEDE_DESCUENTO || !venta.lineas.length) return;
-            const r = await Swal.fire({ title: 'Descuento a toda la venta', input: 'number', inputValue: venta.descPct || '', inputAttributes: { min: 0, max: 100, step: 'any' }, inputLabel: 'Porcentaje (%)', showCancelButton: true, confirmButtonText: 'Aplicar', cancelButtonText: 'Cancelar', confirmButtonColor: '#0B3C74' });
-            if (r.isConfirmed) { venta.descPct = Math.max(0, Math.min(100, +r.value || 0)); pintarCarrito(); }
+            // En porcentaje o en dinero. En dinero se rebaja del precio de los artículos, en proporción a lo que vale cada uno.
+            const neto = l => Math.max(0, r2(r2(l.precio * l.cant) - (l.desc || 0) + (l.descG || 0))), antes = r2(venta.lineas.reduce((a, l) => a + neto(l), 0));
+            const yaMonto = r2(venta.lineas.reduce((a, l) => a + (l.descG || 0), 0));
+            const r = await Swal.fire({ title: 'Descuento a toda la venta', html: '<div class="grid grid-cols-2 gap-3 text-left"><label class="label-campo">Porcentaje (%)<input id="dPct" type="number" min="0" max="100" step="any" inputmode="decimal" class="campo mt-1.5 w-full" value="' + (venta.descPct ? r2(venta.descPct) : '') + '"></label><label class="label-campo">O en dinero (' + esc(CFG.simbolo) + ')<input id="dMonto" type="number" min="0" step="any" inputmode="decimal" class="campo mt-1.5 w-full" value="' + (yaMonto || '') + '"></label></div>',
+                showCancelButton: true, confirmButtonText: 'Aplicar', cancelButtonText: 'Cancelar', confirmButtonColor: '#0B3C74', focusConfirm: false,
+                didOpen: () => { const a = document.getElementById('dPct'), b = document.getElementById('dMonto'); a.focus(); a.select(); a.oninput = () => { b.value = ''; }; b.oninput = () => { a.value = ''; }; [a, b].forEach(i => { i.onkeydown = e => { if (e.key === 'Enter') Swal.clickConfirm(); }; }); },
+                preConfirm: () => { const m = +document.getElementById('dMonto').value || 0, x = +document.getElementById('dPct').value || 0;
+                    if (m > antes + 0.004) { Swal.showValidationMessage('El descuento no puede pasar de ' + din(antes)); return false; } return { m: rd(m), pct: m > 0 ? 0 : Math.max(0, Math.min(100, x)) }; } });
+            if (!r.isConfirmed) return;
+            const paso = CFG.decimales ? 0.01 : 1, partes = venta.lineas.map(l => Math.floor(r.value.m * neto(l) / antes / paso + 1e-9) * paso);
+            let resto = r2(r.value.m - partes.reduce((a, x) => a + x, 0));
+            venta.lineas.forEach((l, i) => { // los centavos que sobran van a las primeras líneas donde quepan: la suma es exacta
+                const cabe = r2(neto(l) - partes[i]), extra = r2(Math.min(resto, Math.max(0, cabe)));
+                const g = r2(partes[i] + extra); resto = r2(resto - extra); l.desc = r2((l.desc || 0) - (l.descG || 0) + g); l.descG = g;
+            });
+            venta.descPct = r.value.pct; pintarCarrito();
         }
         $('btnDesc').addEventListener('click', descuentoGeneral);
 
@@ -500,6 +540,27 @@
         $('clientesRes').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (!b) return; venta.cliente = { id: +b.dataset.id, texto: b.textContent }; venta.clienteNombre = ''; $('clientesRes').classList.add('hidden'); cuentaCliente = null; pintarCarrito(); cargarCuentaCliente(); $('buscar').focus(); });
         $('quitarCliente').addEventListener('click', () => { venta.cliente = null; venta.clienteNombre = ''; cuentaCliente = null; $('cliente').value = ''; pintarCarrito(); });
         document.addEventListener('click', e => { if (!e.target.closest('#clientesRes') && e.target.id !== 'cliente') $('clientesRes').classList.add('hidden'); });
+
+        $('btnClienteNuevo')?.addEventListener('click', async () => {
+            const DOCS = @json(\App\Support\Pais::de($cyberPos->pais ?: 'CR')['documentos']), escrito = venta.cliente ? '' : (venta.clienteNombre || '').trim(), corte = escrito.indexOf(' ');
+            const r = await Swal.fire({ title: 'Nuevo cliente', width: 'min(34rem, 94vw)', showCancelButton: true, confirmButtonText: 'Guardar y usar', cancelButtonText: 'Cancelar', confirmButtonColor: '#0B3C74', focusConfirm: false, showLoaderOnConfirm: true,
+                html: '<div class="grid gap-3 text-left sm:grid-cols-2"><label class="label-campo">Nombre *<input id="qNom" class="campo mt-1.5" maxlength="150" autocomplete="off"></label><label class="label-campo">Apellido<input id="qApe" class="campo mt-1.5" maxlength="80" autocomplete="off"></label><label class="label-campo">Documento<select id="qTipo" class="campo mt-1.5">' + Object.entries(DOCS).map(([k, t]) => '<option value="' + esc(k) + '">' + esc(t) + '</option>').join('') + '</select></label><label class="label-campo">Número<input id="qNum" class="campo mt-1.5" maxlength="30" autocomplete="off"></label><label class="label-campo sm:col-span-2">Teléfono<input id="qTel" type="tel" class="campo mt-1.5" maxlength="30" autocomplete="off"></label></div>',
+                didOpen: () => { $('qNom').value = corte > 0 ? escrito.slice(0, corte) : escrito; $('qApe').value = corte > 0 ? escrito.slice(corte + 1) : ''; $('qNom').focus(); },
+                preConfirm: async () => {
+                    if (!$('qNom').value.trim()) { Swal.showValidationMessage('Escriba el nombre del cliente.'); return false; }
+                    try {
+                        const x = await fetch(@json(route('pos.vender.cliente')), { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': token }, body: JSON.stringify({ primer_nombre: $('qNom').value, primer_apellido: $('qApe').value, tipo_documento: $('qTipo').value, numero_documento: $('qNum').value.trim(), telefono: $('qTel').value }) });
+                        const j = await x.json().catch(() => ({}));
+                        if (!x.ok) { Swal.showValidationMessage((j.errors && Object.values(j.errors)[0][0]) || j.message || 'No se pudo guardar.'); return false; }
+                        return j;
+                    } catch (e) { Swal.showValidationMessage('No hay conexión. Intente de nuevo.'); return false; }
+                } });
+            if (!r.isConfirmed) return;
+            venta.cliente = r.value.cliente; venta.clienteNombre = ''; cuentaCliente = null; pintarCarrito(); cargarCuentaCliente(); aviso(r.value.mensaje, 'success'); $('buscar').focus();
+        });
+        // Sin internet el carrito no se pierde (queda en este equipo); solo se avisa.
+        const red = () => { const no = !navigator.onLine; $('posSinRed').classList.toggle('hidden', !no); $('posSinRed').classList.toggle('flex', no); };
+        addEventListener('online', red); addEventListener('offline', red); red();
 
         // ── Cobro
         let pagos = [], metodo = 'efectivo', ultima = null;

@@ -21,7 +21,7 @@
         <form class="ml-auto flex flex-wrap gap-2">
             <x-pos.buscar :value="request('q')" placeholder="Nombre o SKU · pistola o cámara" />
             <select name="categoria" aria-label="Categoría" class="{{ $in }}" onchange="this.form.submit()"><option value="">Todas las categorías</option>@foreach($categorias as $c)<option value="{{ $c->id }}" @selected(request('categoria') == $c->id)>{{ $c->nombre }}</option>@endforeach</select>
-            <select name="ver" aria-label="Mostrar" class="{{ $in }}" onchange="this.form.submit()"><option value="">Activos</option><option value="bajo" @selected(request('ver') === 'bajo')>Por agotarse</option><option value="inactivos" @selected(request('ver') === 'inactivos')>Desactivados</option></select>
+            <select name="ver" aria-label="Mostrar" class="{{ $in }}" onchange="this.form.submit()"><option value="">Activos</option><option value="bajo" @selected(request('ver') === 'bajo')>Por agotarse</option><option value="vence" @selected(request('ver') === 'vence')>Vencidos o por vencer ({{ $porVencer }})</option><option value="inactivos" @selected(request('ver') === 'inactivos')>Desactivados</option></select>
         </form>
     </div>
 
@@ -33,9 +33,9 @@
                 @forelse($productos as $p)
                     <tr class="border-b last:border-0">
                         <td class="p-3">@if($p->foto)<img src="{{ $p->fotoUrl() }}" loading="lazy" alt="" class="w-12 h-12 rounded-lg object-cover mb-2">@endif<a href="{{ route('pos.productos.ficha', $p) }}" class="font-semibold text-azul-950 hover:text-azul-800">@if($p->favorito)<span class="text-oro-500"><x-icono name="star" class="size-4"/></span> @endif{{ $p->nombre }}</a>
-                            <span class="block text-xs text-gray-400">{{ $p->tipo === 'servicio' ? 'Servicio' : 'Producto' }}@if($p->codigo) · <span class="font-mono">SKU {{ $p->codigo }}</span>@endif @if($p->exento && $cfg->usaImpuesto()) · Exento @endif</span></td>
+                            <span class="block text-xs text-gray-400">{{ $p->tipo === 'servicio' ? 'Servicio' : 'Producto' }}@if($p->codigo) · <span class="font-mono">SKU {{ $p->codigo }}</span>@endif @if($p->exento && $cfg->usaImpuesto()) · Exento @endif</span>@if($p->vence_en && $p->vence_en->lte(today()->addDays(30)))<span class="text-xs font-semibold {{ $p->vencido() ? 'text-red-700' : 'text-amber-700' }}">{{ $p->vencido() ? 'Venció' : 'Vence' }} el {{ $p->vence_en->format('d/m/Y') }}</span>@endif</td>
                         <td class="p-3">@if($p->categoria)<span class="inline-flex items-center gap-1.5 text-xs"><span class="size-2 rounded-full" style="background: {{ $p->categoria->color }}"></span>{{ $p->categoria->nombre }}</span>@else<span class="text-gray-300">—</span>@endif</td>
-                        <td class="p-3 text-right font-semibold tabular-nums {{ (float) $p->precio == 0 ? 'text-red-500' : '' }}">{{ $cfg->dinero($p->precio) }}</td>
+                        <td class="p-3 text-right font-semibold tabular-nums {{ (float) $p->precio == 0 ? 'text-red-500' : '' }}">{{ $cfg->dinero($p->precio) }}@if($p->precio_mayor !== null)<span class="block text-xs font-normal text-gray-500">{{ $cfg->dinero($p->precio_mayor) }} desde {{ $cant($p->mayor_desde) }}</span>@endif</td>
                         <td class="p-3 text-right tabular-nums text-gray-500">{{ (float) $p->costo ? $cfg->dinero($p->costo) : '—' }}</td>
                         <td class="p-3 text-right">@if($p->controla_stock)<span class="font-semibold tabular-nums {{ $p->stockBajo() ? 'text-red-600' : 'text-azul-950' }}">{{ $cant($p->stock) }}</span> <span class="text-xs text-gray-400">{{ $p->unidad }}</span>@else<span class="text-xs text-gray-300">No se controla</span>@endif</td>
                         <td class="p-3 text-right whitespace-nowrap">
