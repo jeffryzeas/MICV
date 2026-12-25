@@ -127,14 +127,19 @@ class CatalogoProductos
             'stock_inicial' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
             'stock_minimo' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
             'unidad' => ['nullable', 'string', 'max:15'],
+            'precio_mayor' => ['nullable', 'required_with:mayor_desde', 'numeric', 'min:0', 'max:999999999', 'lte:precio'],
+            'mayor_desde' => ['nullable', 'required_with:precio_mayor', 'numeric', 'gt:1', 'max:1000000'],
+            'vence_en' => ['nullable', 'date', 'after:2000-01-01', 'before:2100-01-01'],
         ], [
+            'precio_mayor.lte' => 'El precio por mayor no puede ser más alto que el precio normal.',
+            'mayor_desde.gt' => 'El precio por mayor debe empezar desde 2 unidades o más.',
             'foto.uploaded' => 'La foto no se pudo subir. Vuelva a elegirla: el sistema la ajusta sola antes de enviarla.',
             'foto.image' => 'Ese archivo no es una foto. Use una imagen de la cámara o la galería.',
             'foto.mimes' => 'Use una foto JPG, PNG o WebP.',
             'fotos.max' => 'Máximo '.self::MAX_FOTOS.' fotos por producto.',
             'fotos.*.image' => 'Uno de los archivos no es una foto.',
             'fotos.*.uploaded' => 'Una foto no se pudo subir. Vuelva a elegirla.',
-        ], ['codigo' => 'SKU', 'precio' => 'precio de venta', 'impuesto_tasa' => 'tasa de impuesto']);
+        ], ['codigo' => 'SKU', 'precio' => 'precio de venta', 'impuesto_tasa' => 'tasa de impuesto', 'precio_mayor' => 'precio por mayor', 'mayor_desde' => 'cantidad para el precio por mayor', 'vence_en' => 'vencimiento']);
         unset($d['foto'],$d['quitar_foto'],$d['fotos'],$d['quitar_fotos'],$d['principal']);
         $d['en_catalogo'] = $request->boolean('en_catalogo', true);
         if (!empty($d['impuesto'])) {

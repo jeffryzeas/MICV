@@ -621,6 +621,7 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
                     Route::post("ventas", [$P . "VenderController", "guardar"])
                         ->name("ventas.guardar")
                         ->middleware("throttle:guardar");
+                    Route::post('cliente-rapido', [$P . 'VenderController', 'clienteRapido'])->name('vender.cliente')->middleware('throttle:30,1');
                     Route::get('buscar-producto', [$P . 'VenderController', 'buscar'])->name('vender.buscar')->middleware('throttle:240,1');
                     Route::get('pendientes', [$P . 'PendienteController', 'index'])->name('pendientes.index');
                     Route::post('pendientes', [$P . 'PendienteController', 'guardar'])->name('pendientes.guardar')->middleware('throttle:guardar');

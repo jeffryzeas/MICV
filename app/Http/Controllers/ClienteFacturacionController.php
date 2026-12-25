@@ -33,6 +33,9 @@ class ClienteFacturacionController extends Controller
     /** País del negocio (el de los documentos), se fija al validar. */
     private ?string $pais = null;
 
+    /** Negocio para el que se registra (el del usuario, o el que eligió el administrador en la caja). */
+    private ?\App\Models\Cyber $cyber = null;
+
     private function cfg(User $u): ?PosConfig
     {
         return $u->cyber ? PosConfig::para($u->cyber) : null;
@@ -126,10 +129,25 @@ class ClienteFacturacionController extends Controller
     public function store(Request $r)
     {
         abort_unless($r->user()->tienePermiso('clientes.editar'), 403);
-        $d = $this->validar($r);
         $u = $r->user();
+        [$cliente, $yaEstaba] = $this->registrarPara($r, $u->cyber);
+        $aviso = $yaEstaba ? 'Esa identificación ya estaba en MiCV: quedó como su cliente y se completaron los datos que faltaban.' : 'Cliente registrado.';
+
+        if ($r->input('despues') === 'vender' && $u->tienePermiso('pos.vender')) {
+            return redirect()->route('pos.vender', ['cliente' => $cliente->id])->with('mensaje', $aviso.' Ya puede venderle.');
+        }
+
+        return redirect()->route('clientes.show', $cliente)->with('mensaje', $aviso);
+    }
+
+    /** Registra (o reutiliza por su documento) un cliente para ese negocio. @return array{0:Cliente,1:bool} */
+    public function registrarPara(Request $r, ?\App\Models\Cyber $cyber): array
+    {
+        $this->cyber = $cyber;
+        $u = $r->user();
+        $d = $this->validar($r);
         $yaEstaba = false;
-        $cliente = DB::transaction(function () use ($d, $u, &$yaEstaba) {
+        $cliente = DB::transaction(function () use ($d, $u, $cyber, &$yaEstaba) {
             $campos = $this->campos($d);
             // Misma lógica que el registro de CV: si el documento ya está en MiCV, se usa esa ficha.
             $c = $campos['numero_documento']
@@ -141,21 +159,16 @@ class ClienteFacturacionController extends Controller
             } else {
                 $c = Cliente::create($campos + ['activo' => true, 'creado_por' => $u->id]);
             }
-            if ($u->cyber_id) {
-                $c->cybers()->syncWithoutDetaching([$u->cyber_id => ['registrado_por' => $u->id]]);
+            if ($cyber) {
+                $c->cybers()->syncWithoutDetaching([$cyber->id => ['registrado_por' => $u->id]]);
             }
             $this->guardarCredito($u, $c, $d);
 
             return $c;
         });
         Actividad::registrar('cliente_crear', "#{$cliente->id} ".self::nombre($cliente));
-        $aviso = $yaEstaba ? 'Esa identificación ya estaba en MiCV: quedó como su cliente y se completaron los datos que faltaban.' : 'Cliente registrado.';
 
-        if ($r->input('despues') === 'vender' && $u->tienePermiso('pos.vender')) {
-            return redirect()->route('pos.vender', ['cliente' => $cliente->id])->with('mensaje', $aviso.' Ya puede venderle.');
-        }
-
-        return redirect()->route('clientes.show', $cliente)->with('mensaje', $aviso);
+        return [$cliente, $yaEstaba];
     }
 
     public function show(Request $r, Cliente $cliente)
@@ -220,7 +233,7 @@ class ClienteFacturacionController extends Controller
     private function validar(Request $r, ?Cliente $c = null): array
     {
         $juridica = $r->input('tipo_persona') === 'juridica';
-        $this->pais = $r->user()->cyber?->pais ?: 'CR';
+        $this->pais = ($this->cyber ?? $r->user()->cyber)?->pais ?: 'CR';
         if ($r->filled('numero_documento') && $r->input('tipo_documento') !== 'juridica') {
             $r->merge(['numero_documento' => \App\Support\Documentos::limpiar($r->input('tipo_documento'), $r->input('numero_documento'))]);
         }
@@ -232,7 +245,7 @@ class ClienteFacturacionController extends Controller
             'segundo_apellido' => 'nullable|string|max:80',
             'nombre_comercial' => 'nullable|string|max:150',
             'contacto_nombre' => 'nullable|string|max:150',
-            'tipo_documento' => ['nullable', Rule::in(array_keys(self::documentos($r->user()->cyber?->pais)))],
+            'tipo_documento' => ['nullable', Rule::in(array_keys(self::documentos($this->pais)))],
             'numero_documento' => 'nullable|string|max:30',
             'telefono_codigo_pais' => 'nullable|string|max:6',
             'telefono' => 'nullable|string|max:30',
