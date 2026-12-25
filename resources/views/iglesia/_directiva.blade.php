@@ -1,1 +1,0 @@
-<x-iglesia.f n="nombre" t="Nombre" :v="$d->nombre" req maxlength="150" placeholder="Ej: Directiva de jóvenes 2026" /><x-iglesia.f n="tipo" t="Tipo" :v="$d->tipo" :op="\App\Support\Iglesia::DIRECTIVAS" /><x-iglesia.f n="desde" t="Desde" tipo="date" :v="$d->desde" /><x-iglesia.f n="hasta" t="Hasta" tipo="date" :v="$d->hasta" /><x-iglesia.campo-select :v="$d->campo_id" />

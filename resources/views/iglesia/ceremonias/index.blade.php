@@ -1,9 +1,22 @@
-@php($T = \App\Models\Iglesia\Ceremonia::TIPOS)
-<x-iglesia.pagina titulo="Bautismos, presentaciones y matrimonios" activo="igl-ceremonias">
-    <x-slot name="acciones">@foreach($T as $k => [$t, $ic])<x-ui.button :href="route('iglesia.ceremonias.create', ['tipo' => $k])" :icon="$ic" :variant="$loop->first ? 'primary' : 'secondary'">{{ $t }}</x-ui.button>@endforeach</x-slot>
-    <nav class="igl-tabs"><a href="{{ route('iglesia.ceremonias.index', request()->except(['tipo', 'page'])) }}" @if(!request('tipo')) aria-current="page" @endif>Todos <b>{{ $cuenta->sum() }}</b></a>@foreach($T as $k => [$t])<a href="{{ route('iglesia.ceremonias.index', ['tipo' => $k] + request()->except(['tipo', 'page'])) }}" @if(request('tipo') === $k) aria-current="page" @endif>{{ $t }} <b>{{ $cuenta[$k] ?? 0 }}</b></a>@endforeach</nav>
-    <form method="GET" class="panel grid items-end gap-4 sm:grid-cols-3">@if(request('tipo'))<input type="hidden" name="tipo" value="{{ request('tipo') }}">@endif<x-iglesia.f n="q" t="Buscar" tipo="search" :v="request('q')" placeholder="Nombre o registro" /><x-iglesia.campo-select filtro /><x-ui.button type="submit" icon="search">Buscar</x-ui.button></form>
-    <section class="gestion-surface"><div class="gestion-table-scroll"><table class="gestion-table"><thead><tr><th>Registro</th><th>Fecha</th><th>Quién</th><th>Dónde</th><th></th></tr></thead><tbody>@forelse($lista as $c)<tr><td class="font-mono text-xs">{{ $c->numero }}<small>{{ $c->libro ? 'Libro '.$c->libro : '' }}{{ $c->folio ? ' folio '.$c->folio : '' }}</small></td><td class="whitespace-nowrap">{{ $c->fecha->format('d/m/Y') }}@if($c->fecha->isFuture())<small>Programado</small>@endif</td><td><b>{{ $c->titular() }}</b><small>{{ $T[$c->tipo][0] }}{{ $c->padre || $c->madre ? ' · hijo(a) de '.implode(' y ', array_filter([$c->padre, $c->madre])) : '' }}</small></td><td>{{ $c->lugar }}<small>{{ $c->ministro }}{{ $c->campo ? ' · '.$c->campo->nombre : '' }}</small></td>
-        <td class="gestion-row-actions"><a class="gestion-link" href="{{ route('iglesia.ceremonias.edit', $c) }}">Editar</a>@if(\App\Support\Iglesia::puede('igl_documentos') && !$c->fecha->isFuture()) @php($v = $c->documentos->whereNull('anulado_en')->first())<a class="gestion-link ml-3" href="{{ $v ? route('iglesia.documentos.show', $v) : route('iglesia.documentos.create', ['tipo' => 'cert_'.$c->tipo, 'ceremonia_id' => $c->id]) }}">{{ $v ? 'Ver certificado' : 'Hacer certificado' }}</a>@endif @if(\App\Support\Iglesia::esJefe())<form method="POST" class="inline" action="{{ route('iglesia.ceremonias.destroy', $c) }}" data-pregunta="¿Borrar el registro {{ $c->numero }}?">@csrf @method('DELETE')<button class="gestion-link ml-3 !text-red-700">Borrar</button></form>@endif</td></tr>@empty<tr><td colspan="5" class="gestion-empty">Todavía no hay registros.</td></tr>@endforelse</tbody></table></div></section>
+@php
+    use App\Support\Iglesia;
+    $T = \App\Models\Iglesia\Ceremonia::TIPOS;
+    $tipo = request('tipo');
+@endphp
+<x-iglesia.pagina titulo="Bautismos y ceremonias" activo="igl-ceremonias">
+    <div class="ig-acciones">
+        @foreach($T as $k => [$t, $ic])<a class="ig-accion" href="{{ route('iglesia.ceremonias.create', ['tipo' => $k]) }}"><span class="ig-ic" style="--c:{{ ['bautismo' => '#1f6fa8', 'presentacion' => '#8a6512', 'matrimonio' => '#9b3b6a'][$k] }}"><x-icono :name="$ic" /></span>Registrar {{ mb_strtolower($t) }}</a>@endforeach
+        <a class="ig-accion" href="{{ route('iglesia.ceremonias.grupo') }}"><span class="ig-ic" style="--c:#1f6fa8"><x-icono name="users-round" /></span>Bautizar a varios el mismo día</a>
+    </div>
+    <nav class="igl-tabs"><a href="{{ route('iglesia.ceremonias.index', request()->except(['tipo', 'page'])) }}" @if(!$tipo) aria-current="page" @endif>Todos <b>{{ $cuenta->sum() }}</b></a>@foreach(['bautismo' => 'Bautismos', 'presentacion' => 'Presentaciones de niños', 'matrimonio' => 'Matrimonios'] as $k => $t)<a href="{{ route('iglesia.ceremonias.index', ['tipo' => $k] + request()->except(['tipo', 'page'])) }}" @if($tipo === $k) aria-current="page" @endif>{{ $t }} <b>{{ $cuenta[$k] ?? 0 }}</b></a>@endforeach</nav>
+    <x-iglesia.filtros ej="Buscar por nombre o número de registro" :oculto="['tipo']"><x-iglesia.f n="anio" t="Año" :v="request('anio')" vacio="Todos" :op="$anios->mapWithKeys(fn ($a) => [$a => $a])->all()" /><x-iglesia.campo-select filtro /></x-iglesia.filtros>
+    <section class="ig-caja">
+        @forelse($lista as $c)
+            @php($v = $c->documentos->whereNull('anulado_en')->first())
+            <a class="ig-fila" href="{{ route('iglesia.ceremonias.show', $c) }}"><span class="ig-ic" style="--c:{{ ['bautismo' => '#1f6fa8', 'presentacion' => '#8a6512', 'matrimonio' => '#9b3b6a'][$c->tipo] }}"><x-icono :name="$T[$c->tipo][1]" /></span>
+                <span class="ig-t"><b>{{ $c->titular() }}</b><small>{{ $T[$c->tipo][0] }}{{ $c->lugar ? ' · '.$c->lugar : '' }}</small><small>{{ $c->numero }} · {{ Iglesia::nombreDe($c) }}</small></span>
+                <span class="ig-d"><b>{{ $c->fecha->format('d/m/Y') }}</b>{{ $c->fecha->isFuture() ? 'Programado' : ($v ? 'Con certificado' : 'Sin certificado') }}</span></a>
+        @empty<x-iglesia.vacio icono="droplets" t="Todavía no hay registros" nota="Es el libro de la iglesia: cada registro lleva su número, y de él sale el certificado." />@endforelse
+    </section>
     {{ $lista->links() }}
 </x-iglesia.pagina>

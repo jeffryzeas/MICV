@@ -1,9 +1,12 @@
-<x-iglesia.pagina titulo="Campos" activo="igl-campos" nota="Iglesias que se administran bajo la iglesia madre.">
-    <x-slot name="acciones"><x-ui.button icon="plus" data-abrir="dlg-campo">Nuevo campo</x-ui.button></x-slot>
-    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">@forelse($campos as $c)
-        <a href="{{ route('iglesia.campos.show', $c) }}" class="panel block transition hover:shadow-md {{ $c->activo ? '' : 'opacity-60' }}"><h3 class="font-semibold text-azul-950">{{ $c->nombre }}@unless($c->activo) <small class="text-gray-500">(inactivo)</small>@endunless</h3><p class="text-xs text-gray-500">{{ $c->lugar() ?: 'Sin dirección' }}</p>
-            <div class="mt-3 flex items-center gap-3"><x-iglesia.avatar :m="$c->obrero" class="size-10 text-xs" /><span class="min-w-0 text-sm"><small class="block text-gray-500">Obrero</small><b class="block truncate">{{ $c->obrero?->nombreCompleto() ?? 'Sin asignar' }}</b></span></div>
-            <div class="mt-4 grid grid-cols-3 gap-2 text-center text-sm"><span><b class="block text-lg">{{ $c->activos }}</b><small class="text-gray-500">Activos</small></span><span><b class="block text-lg">{{ $c->directivas_count }}</b><small class="text-gray-500">Directivas</small></span><span><b class="block text-lg">{{ $c->usuarios->count() }}</b><small class="text-gray-500">Usuarios</small></span></div></a>
-    @empty<p class="panel col-span-full py-12 text-center text-sm text-gray-500">Todavía no hay campos. Cree el primero y asígnele su obrero.</p>@endforelse</div>
-    <dialog id="dlg-campo" class="nota-dialogo"><h3 class="mb-4 text-lg font-bold">Nuevo campo</h3><form method="POST" action="{{ route('iglesia.campos.store') }}" class="grid gap-4 sm:grid-cols-2">@csrf @include('iglesia.campos._form', ['c' => new \App\Models\Iglesia\Campo])<div class="flex justify-end gap-3 sm:col-span-2"><x-ui.button variant="secondary" data-cerrar>Cancelar</x-ui.button><x-ui.button type="submit" icon="save">Guardar campo</x-ui.button></div></form></dialog>
+<x-iglesia.pagina titulo="Campos" activo="igl-campos" nota="Iglesias que se administran bajo la iglesia madre, cada una con su obrero y su membresía.">
+    <x-slot name="acciones"><x-ui.button :href="route('iglesia.campos.create')" icon="plus">Nuevo campo</x-ui.button></x-slot>
+    <div class="ig-gente">
+        @forelse($campos as $c)
+            <a href="{{ route('iglesia.campos.show', $c) }}" class="ig-caja block {{ $c->activo ? '' : 'opacity-60' }}">
+                <span class="ig-fila"><span class="ig-ic"><x-icono name="map-pinned" /></span><span class="ig-t"><b>{{ $c->nombre }}{{ $c->activo ? '' : ' (inactivo)' }}</b><small>{{ $c->lugar() ?: 'Sin dirección' }}</small></span></span>
+                <span class="ig-fila">@if($c->obrero)<x-iglesia.avatar :m="$c->obrero" class="size-11 text-xs" /><span class="ig-t"><b>{{ $c->obrero->nombreCompleto() }}</b><small>{{ $c->obrero->g('Obrero', 'Obrera') }}{{ $c->obrero->telefono ? ' · '.$c->obrero->telefono : '' }}</small></span>@else<span class="ig-t"><small>Sin obrero todavía</small></span>@endif</span>
+                <span class="grid grid-cols-3 gap-2 p-4 text-center">@foreach([['Activos', $c->activos], ['Directivas', $c->directivas_count], ['Usuarios', $c->usuarios->count()]] as [$t, $n])<span><b class="block text-lg">{{ $n }}</b><small class="text-gray-500">{{ $t }}</small></span>@endforeach</span>
+            </a>
+        @empty<section class="ig-caja col-span-full"><x-iglesia.vacio icono="map-pinned" t="Todavía no hay campos" nota="Al crear uno se registra también a su obrero." :enlace="route('iglesia.campos.create')" boton="Crear el primero" /></section>@endforelse
+    </div>
 </x-iglesia.pagina>

@@ -1,0 +1,5 @@
+<h2>Asistencia del {{ $c->fecha->locale('es')->translatedFormat('l j \d\e F \d\e Y') }}</h2><p class="sub">{{ $c::TIPOS[$c->tipo] }} · {{ \App\Support\Iglesia::nombreDe($c) }}{{ $c->tema ? ' · Tema: '.$c->tema : '' }}</p>
+<div class="k">@foreach(['Total' => $total, 'Membresía' => $c->miembros, 'Niños' => $c->ninos, 'Visitas' => $c->visitas, 'Amigos' => $c->amigos, 'Faltaron' => $no->count()] as $t => $v)<div><span>{{ $t }}</span><b>{{ $v }}</b></div>@endforeach</div>
+@foreach(['Llegaron' => $si, 'Faltaron' => $no] as $t => $l)<h3>{{ $t }} ({{ $l->count() }})</h3><table><tbody>@foreach($l->map(fn ($x) => $x->miembro?->nombreCompleto() ?? ($x->nino ? $x->nino->nombreCompleto().' (niño)' : null))->filter()->sort()->values()->chunk(3) as $f)<tr>@foreach($f as $n)<td style="width:33%">{{ $n }}</td>@endforeach @for($i = $f->count(); $i < 3; $i++)<td></td>@endfor</tr>@endforeach</tbody></table>@endforeach
+@if($c->nota)<h3>Nota</h3><p style="margin:0">{{ $c->nota }}</p>@endif
+<div class="fir"><div>{{ $c->director }}<br>Director(a) de escuela dominical</div><div>{{ $p->pastor_nombre }}<br>{{ $p->cargoPastor() }}</div></div>

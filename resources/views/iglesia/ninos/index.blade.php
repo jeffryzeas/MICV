@@ -1,14 +1,28 @@
-@php($maestro = \App\Support\Iglesia::soloSusClases())
-<x-iglesia.pagina titulo="Niños y maestros" activo="igl-ninos" :nota="$maestro ? 'Usted ve los niños de las clases que tiene asignadas.' : null">
-    <x-slot name="acciones">@unless($maestro)<x-ui.button variant="secondary" icon="plus" data-abrir="dlg-clase">Nueva clase</x-ui.button>@endunless<x-ui.button :href="route('iglesia.ninos.create', array_filter(['clase' => request('clase')]))" icon="user-plus">Registrar niño</x-ui.button></x-slot>
-    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">@forelse($clases as $c)
-        <section class="panel {{ $c->activa ? '' : 'opacity-60' }}"><div class="flex items-start justify-between gap-2"><div class="min-w-0"><h3 class="font-semibold text-azul-950">{{ $c->nombre }}</h3><p class="text-xs text-gray-500">{{ $c->edades() }}{{ $c->horario ? ' · '.$c->horario : '' }}{{ $c->campo ? ' · '.$c->campo->nombre : '' }}</p></div><b class="text-2xl text-azul-800">{{ $c->ninos_count }}</b></div>
-            <p class="mt-2 text-sm">Maestro: <b>{{ $c->maestro?->nombreCompleto() ?? $c->maestroUsuario?->name ?? 'sin asignar' }}</b></p>
-            <div class="mt-3 flex flex-wrap gap-2"><x-ui.button :href="route('iglesia.clases.asistencia', $c)" icon="clipboard-check">Pasar lista</x-ui.button><x-ui.button :href="route('iglesia.ninos.index', ['clase' => $c->id])" variant="secondary">Ver niños</x-ui.button></div>
-            @unless($maestro)<details class="mt-3"><summary class="cursor-pointer text-sm font-semibold text-azul-800">Editar clase</summary><form method="POST" action="{{ route('iglesia.clases.update', $c) }}" class="mt-3 grid gap-3">@csrf @method('PUT')@include('iglesia.ninos._clase')<x-interruptor name="activa" :marcado="$c->activa" texto="Clase activa" /><x-ui.button type="submit" icon="save">Guardar clase</x-ui.button></form></details>@endunless</section>
-    @empty<p class="panel col-span-full text-sm text-gray-500">{{ $maestro ? 'Todavía no tiene clases asignadas. Pídale al encargado que se las asigne.' : 'Cree las clases por edades y asigne a cada maestro.' }}</p>@endforelse</div>
-    <form method="GET" class="panel grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-5"><x-iglesia.f n="q" t="Buscar" tipo="search" :v="request('q')" placeholder="Niño o papás" /><x-iglesia.f n="clase" t="Clase" :v="request('clase')" vacio="Todas" :op="$clases->pluck('nombre', 'id')->all()" /><x-iglesia.campo-select filtro /><x-iglesia.f n="ver" t="Mostrar" :v="request('ver')" :op="['activos' => 'Activos', 'inactivos' => 'Ya no asisten']" /><x-ui.button type="submit" icon="search">Buscar</x-ui.button></form>
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">@forelse($ninos as $n)<a href="{{ route('iglesia.ninos.show', $n) }}" class="panel flex items-center gap-4 !p-4 hover:shadow-md"><x-iglesia.avatar :m="$n" nino class="size-14 text-lg" /><span class="min-w-0"><b class="block truncate">{{ $n->nombreCompleto() }}</b><span class="block text-xs text-gray-500">{{ $n->edad() }} años · {{ $n->clase?->nombre ?? 'Sin clase' }}</span><span class="block truncate text-xs text-gray-500">{{ $n->responsable }}</span></span></a>@empty<p class="panel col-span-full py-10 text-center text-sm text-gray-500">No hay niños para mostrar.</p>@endforelse</div>
-    {{ $ninos->links() }}
-    @unless($maestro)<dialog id="dlg-clase" class="nota-dialogo"><h3 class="mb-4 text-lg font-bold">Nueva clase</h3><form method="POST" action="{{ route('iglesia.clases.store') }}" class="grid gap-4">@csrf @include('iglesia.ninos._clase', ['c' => new \App\Models\Iglesia\Clase])<div class="flex justify-end gap-3"><x-ui.button variant="secondary" data-cerrar>Cancelar</x-ui.button><x-ui.button type="submit" icon="save">Crear clase</x-ui.button></div></form></dialog>@endunless
+@php($q = request()->query())
+<x-iglesia.pagina titulo="Niños" activo="igl-ninos">
+    <x-slot name="acciones">
+        <x-ui.button :href="route('iglesia.ninos.exportar', $q)" variant="secondary" icon="file-down" target="_blank">Lista PDF</x-ui.button>
+        <x-ui.button :href="route('iglesia.ninos.exportar', ['formato' => 'excel'] + $q)" variant="secondary" icon="file-spreadsheet">Excel</x-ui.button>
+        <x-ui.button :href="route('iglesia.ninos.create', array_filter(['clase' => request('clase')]))" icon="plus">Registrar niño</x-ui.button>
+    </x-slot>
+    <nav class="igl-tabs" aria-label="Clase">
+        <a href="{{ route('iglesia.ninos.index', request()->except(['clase', 'page'])) }}" @if(!request()->filled('clase')) aria-current="page" @endif>Todos <b>{{ $total }}</b></a>
+        @foreach($clases as $c)<a href="{{ route('iglesia.ninos.index', ['clase' => $c->id] + request()->except(['clase', 'page'])) }}" @if((string) request('clase') === (string) $c->id) aria-current="page" @endif>{{ $c->nombre }} <b>{{ $c->ninos_count }}</b></a>@endforeach
+        @if(!\App\Support\Iglesia::soloSusClases() && $total > $clases->sum('ninos_count'))<a href="{{ route('iglesia.ninos.index', ['clase' => 0] + request()->except(['clase', 'page'])) }}" @if(request('clase') === '0') aria-current="page" @endif>Sin clase <b>{{ $total - $clases->sum('ninos_count') }}</b></a>@endif
+    </nav>
+    <x-iglesia.filtros ej="Buscar por nombre del niño, de la mamá o código" :oculto="['clase']">
+        <x-iglesia.f n="edad" t="Edad" :v="request('edad')" vacio="Todas" :op="['0-3' => '0 a 3 años', '4-6' => '4 a 6 años', '7-9' => '7 a 9 años', '10-12' => '10 a 12 años', '13-17' => '13 a 17 años']" />
+        <x-iglesia.f n="sexo" t="Niños o niñas" :v="request('sexo')" vacio="Todos" :op="['M' => 'Niños', 'F' => 'Niñas']" />
+        <x-iglesia.f n="presentado" t="Presentado al Señor" :v="request('presentado')" vacio="Todos" :op="['si' => 'Sí', 'no' => 'Todavía no']" />
+        <x-iglesia.campo-select filtro />
+        <x-iglesia.f n="ver" t="Mostrar" :v="request('ver')" vacio="Los que asisten" :op="['inactivos' => 'Ya no asisten']" />
+    </x-iglesia.filtros>
+    @if($ninos->isEmpty())
+        <section class="ig-caja"><x-iglesia.vacio icono="baby" :t="count(array_filter($q)) ? 'Ningún niño cumple con esos filtros' : 'Todavía no hay niños'" :nota="count(array_filter($q)) ? null : 'Registre al primero con los datos de sus papás.'" /></section>
+    @else
+        <div class="ig-gente">@foreach($ninos as $n)
+            <a href="{{ route('iglesia.ninos.show', $n) }}" class="ig-persona"><x-iglesia.avatar :m="$n" nino /><span class="min-w-0 flex-1"><b>{{ $n->nombreCompleto() }}</b><small>{{ $n->edad() !== null ? $n->edad().' años · ' : '' }}{{ $n->clase?->nombre ?? 'Sin clase' }}</small><small>{{ \App\Support\Iglesia::nombreDe($n) }} · {{ $n->codigo }}</small>@if($n->responsable)<small>{{ $n->responsable }}{{ $n->telefono ? ' · '.$n->telefono : '' }}</small>@endif @if($n->salud)<span class="ig-chips"><span class="igl-estado !bg-red-100 !text-red-800">Cuidado de salud</span></span>@endif</span></a>
+        @endforeach</div>
+        {{ $ninos->links() }}
+    @endif
 </x-iglesia.pagina>

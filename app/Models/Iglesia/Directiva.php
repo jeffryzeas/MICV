@@ -21,9 +21,14 @@ class Directiva extends Model
         return $this->belongsToMany(Miembro::class, 'igl_directiva_miembros')->withPivot('id', 'cargo', 'orden')->orderByPivot('orden')->orderByPivot('id');
     }
 
-    public function tipoLegible(): string
+    public function usuarios()
     {
-        return \App\Support\Iglesia::DIRECTIVAS[$this->tipo] ?? 'Directiva';
+        return $this->hasMany(\App\Models\User::class, 'iglesia_directiva_id');
+    }
+
+    public function presidente(): ?Miembro
+    {
+        return $this->integrantes->first(fn ($m) => str_starts_with(mb_strtolower($m->pivot->cargo), 'president'));
     }
 
     public function periodo(): string

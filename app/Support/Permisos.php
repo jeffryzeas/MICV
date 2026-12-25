@@ -50,10 +50,12 @@ class Permisos
     public const PRESETS = [
         'contador'=>['contabilidad.ver','contabilidad.registrar','contabilidad.exportar'],
         "cajero" => ["pos.vender", "pos.caja", "pos.ventas", "documentos", "notas"],
-        'obrero'=>['igl_miembros','igl_directivas','igl_finanzas','igl_ceremonias','igl_ninos','igl_documentos','igl_actas','igl_afiches','igl_cumpleanos','igl_reportes','notas'],
+        'obrero'=>['igl_miembros','igl_directivas','igl_finanzas','igl_ceremonias','igl_ninos','igl_documentos','igl_actas','igl_afiches','igl_cumpleanos','igl_reportes','igl_asistencia','igl_roles','igl_recaudos','igl_inventario','notas'],
         'maestro'=>['igl_ninos','notas'],
-        'tesorero'=>['igl_finanzas','igl_reportes','notas'],
-        'secretario'=>['igl_miembros','igl_directivas','igl_ceremonias','igl_documentos','igl_actas','igl_cumpleanos','igl_reportes','notas'],
+        'director'=>['igl_asistencia','igl_ninos','notas'], // director de escuela dominical
+        'presidente'=>['igl_directivas','igl_finanzas','igl_recaudos','igl_actas','notas'],
+        'tesorero'=>['igl_finanzas','igl_recaudos','igl_reportes','notas'],
+        'secretario'=>['igl_miembros','igl_asistencia','igl_roles','igl_inventario','igl_directivas','igl_ceremonias','igl_documentos','igl_actas','igl_cumpleanos','igl_reportes','notas'],
         "operador" => [
             "chat",
             "clientes.ver",

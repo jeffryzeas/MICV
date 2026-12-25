@@ -53,6 +53,17 @@ class Perfil extends Model
         return $this->belongsTo(Cyber::class);
     }
 
+    /** El miembro registrado como pastor: su nombre sale en todos los documentos. */
+    public function pastor()
+    {
+        return $this->belongsTo(Miembro::class, 'pastor_id')->withoutGlobalScopes();
+    }
+
+    public function cargoPastor(): string
+    {
+        return $this->pastor?->sexo === 'F' ? 'Pastora' : 'Pastor';
+    }
+
     public function nombreIglesia(): string
     {
         return (string) ($this->nombre ?: $this->cyber?->nombre);
@@ -72,7 +83,7 @@ class Perfil extends Model
     /** Lo que se copia en cada documento emitido: aunque después cambien los datos, el documento no cambia. */
     public function copia(): array
     {
-        return ['nombre' => $this->nombreIglesia()] + $this->only(['denominacion', 'lema', 'personeria', 'direccion', 'municipio', 'departamento', 'telefono', 'correo', 'pastor_nombre', 'secretario_nombre'])
+        return ['nombre' => $this->nombreIglesia()] + $this->only(['denominacion', 'lema', 'personeria', 'direccion', 'municipio', 'departamento', 'telefono', 'correo', 'presbiterio', 'pastor_nombre', 'secretario_nombre'])
             + ['color' => $this->cyber?->color_primario ?: '#0B3C74', 'color2' => $this->cyber?->color_secundario ?: '#C9971F'];
     }
 }

@@ -19,38 +19,61 @@ class Iglesia
     /** Módulos que se pueden activar (clave = permiso). */
     public const MODULOS = [
         'igl_miembros' => 'Membresía: fichas e historial',
-        'igl_directivas' => 'Directivas y cargos (pastor, diáconos…)',
+        'igl_ninos' => 'Niños, clases y maestros',
+        'igl_asistencia' => 'Asistencia dominical',
+        'igl_roles' => 'Privilegios y rol de aseo',
+        'igl_directivas' => 'Directivas y cargos (diáconos, líderes…)',
         'igl_campos' => 'Campos (iglesias bajo la iglesia madre)',
-        'igl_finanzas' => 'Diezmos, ofrendas y donaciones',
+        'igl_finanzas' => 'Diezmos, ofrendas, donaciones y gastos',
+        'igl_recaudos' => 'Recaudos con meta y cuotas',
+        'igl_inventario' => 'Inventario de bienes',
         'igl_ceremonias' => 'Bautismos, presentaciones y matrimonios',
-        'igl_ninos' => 'Niños y maestros',
         'igl_documentos' => 'Cartas y certificados',
         'igl_actas' => 'Actas de reuniones',
         'igl_afiches' => 'Afiches y publicaciones',
         'igl_cumpleanos' => 'Cumpleaños de miembros',
         'igl_reportes' => 'Reportes y exportaciones',
-        'igl_perfil' => 'Datos, logo y firmas de la iglesia',
+        'igl_perfil' => 'Datos de la iglesia y pastor',
     ];
 
-    /** Menú: [módulo, id de la página, ruta, ícono, etiqueta]. */
+    /** Menú: [módulo, id de la página, ruta, ícono, etiqueta, sección]. */
     public const MENU = [
-        ['igl_miembros', 'igl-miembros', 'iglesia.miembros.index', 'users-round', 'Miembros'],
-        ['igl_directivas', 'igl-directivas', 'iglesia.directivas.index', 'network', 'Directivas y cargos'],
-        ['igl_campos', 'igl-campos', 'iglesia.campos.index', 'map-pinned', 'Campos'],
-        ['igl_finanzas', 'igl-finanzas', 'iglesia.finanzas.index', 'hand-coins', 'Diezmos y ofrendas'],
-        ['igl_ceremonias', 'igl-ceremonias', 'iglesia.ceremonias.index', 'droplets', 'Bautismos y ceremonias'],
-        ['igl_ninos', 'igl-ninos', 'iglesia.ninos.index', 'baby', 'Niños y maestros'],
-        ['igl_documentos', 'igl-documentos', 'iglesia.documentos.index', 'award', 'Cartas y certificados'],
-        ['igl_actas', 'igl-actas', 'iglesia.actas.index', 'notebook-pen', 'Actas de reuniones'],
-        ['igl_afiches', 'igl-afiches', 'iglesia.afiches.index', 'megaphone', 'Afiches y publicaciones'],
-        ['igl_cumpleanos', 'igl-cumpleanos', 'iglesia.cumpleanos', 'cake', 'Cumpleaños'],
-        ['igl_reportes', 'igl-reportes', 'iglesia.reportes', 'chart-column', 'Reportes'],
-        ['igl_perfil', 'igl-perfil', 'iglesia.perfil', 'church', 'Datos de la iglesia'],
+        ['igl_miembros', 'igl-miembros', 'iglesia.miembros.index', 'users-round', 'Miembros', 'Personas'],
+        ['igl_ninos', 'igl-ninos', 'iglesia.ninos.index', 'baby', 'Niños', 'Personas'],
+        ['igl_ninos', 'igl-clases', 'iglesia.clases.index', 'school', 'Clases y maestros', 'Personas'],
+        ['igl_cumpleanos', 'igl-cumpleanos', 'iglesia.cumpleanos', 'cake', 'Cumpleaños', 'Personas'],
+        ['igl_asistencia', 'igl-asistencia', 'iglesia.asistencia.index', 'clipboard-check', 'Asistencia dominical', 'Cada domingo'],
+        ['igl_roles', 'igl-privilegios', 'iglesia.privilegios.index', 'mic-vocal', 'Privilegios', 'Cada domingo'],
+        ['igl_roles', 'igl-aseo', 'iglesia.aseo.index', 'spray-can', 'Rol de aseo', 'Cada domingo'],
+        ['igl_directivas', 'igl-directivas', 'iglesia.directivas.index', 'network', 'Directivas y cargos', 'Organización'],
+        ['igl_campos', 'igl-campos', 'iglesia.campos.index', 'map-pinned', 'Campos', 'Organización'],
+        ['igl_actas', 'igl-actas', 'iglesia.actas.index', 'notebook-pen', 'Actas de reuniones', 'Organización'],
+        ['igl_finanzas', 'igl-finanzas', 'iglesia.finanzas.index', 'hand-coins', 'Diezmos, ofrendas y gastos', 'Dinero y bienes'],
+        ['igl_recaudos', 'igl-recaudos', 'iglesia.recaudos.index', 'piggy-bank', 'Recaudos', 'Dinero y bienes'],
+        ['igl_inventario', 'igl-inventario', 'iglesia.inventario.index', 'armchair', 'Inventario', 'Dinero y bienes'],
+        ['igl_ceremonias', 'igl-ceremonias', 'iglesia.ceremonias.index', 'droplets', 'Bautismos y ceremonias', 'Documentos'],
+        ['igl_documentos', 'igl-documentos', 'iglesia.documentos.index', 'award', 'Cartas y certificados', 'Documentos'],
+        ['igl_afiches', 'igl-afiches', 'iglesia.afiches.index', 'megaphone', 'Afiches y publicaciones', 'Documentos'],
+        ['igl_reportes', 'igl-reportes', 'iglesia.reportes', 'chart-column', 'Reportes', 'Administración'],
+        ['igl_perfil', 'igl-perfil', 'iglesia.perfil', 'church', 'Datos de la iglesia', 'Administración'],
     ];
+
+    /** Lo que puede usar el presidente de una directiva: solo lo de la suya. */
+    public const DE_DIRECTIVA = ['igl_directivas', 'igl_finanzas', 'igl_recaudos', 'igl_actas'];
 
     public const ESTADOS = [
-        'catecumeno' => 'Catecúmeno', 'activo' => 'Activo', 'pasivo' => 'Pasivo', 'trasladado' => 'Trasladado', 'fallecido' => 'Fallecido',
+        'activo' => 'Activo', 'catecumeno' => 'Catecúmeno', 'pasivo' => 'Pasivo', 'amigo' => 'Amigo', 'trasladado' => 'Trasladado', 'fallecido' => 'Fallecido',
     ];
+
+    /** Qué significa cada estado, para quien registra. */
+    public const ESTADOS_AYUDA = [
+        'activo' => 'Bautizado en agua y en comunión.',
+        'catecumeno' => 'Aceptó a Cristo y se prepara para el bautismo.',
+        'pasivo' => 'Es evangélico, pero no está casado o no está bautizado.',
+        'amigo' => 'Todavía no se ha reconciliado con el Señor. Ej: la esposa de un miembro.',
+    ];
+
+    public const ESTADO_CIVIL = ['Soltero(a)', 'Casado(a)', 'Unión libre', 'Divorciado(a)', 'Viudo(a)'];
 
     /** Hechos de la vida del miembro: [etiqueta, ícono, estado en que queda (null = no cambia)]. */
     public const HECHOS = [
@@ -69,6 +92,7 @@ class Iglesia
         'campo' => ['Cambio de campo', 'map-pinned', null],
         'cargo' => ['Cargo o directiva', 'network', null],
         'matrimonio' => ['Matrimonio', 'gem', null],
+        'amigo' => ['Se registró como amigo', 'hand-heart', 'amigo'],
         'fallecimiento' => ['Partió con el Señor', 'flower-2', 'fallecido'],
         'nota' => ['Nota pastoral', 'sticky-note', null],
     ];
@@ -77,11 +101,14 @@ class Iglesia
 
     public const CARGOS_DIRECTIVA = ['Presidente', 'Vicepresidente', 'Secretario', 'Prosecretario', 'Tesorero', 'Protesorero', 'Fiscal', 'Primer vocal', 'Segundo vocal', 'Tercer vocal', 'Consejero', 'Coordinador'];
 
-    public const DIRECTIVAS = [
-        'general' => 'Junta directiva', 'damas' => 'Damas', 'caballeros' => 'Caballeros', 'jovenes' => 'Jóvenes', 'adolescentes' => 'Adolescentes',
-        'escuela' => 'Escuela dominical', 'evangelismo' => 'Evangelismo', 'misiones' => 'Misiones', 'diaconos' => 'Diáconos',
-        'alabanza' => 'Alabanza', 'oracion' => 'Oración e intercesión', 'construccion' => 'Construcción', 'social' => 'Obra social', 'otra' => 'Otra',
-    ];
+    /** Nombres que se sugieren al escribir. */
+    public const DIRECTIVAS = ['Junta directiva', 'Damas', 'Caballeros', 'Jóvenes', 'Adolescentes', 'Escuela dominical', 'Evangelismo', 'Misiones', 'Diáconos', 'Alabanza', 'Intercesión', 'Construcción', 'Obra social'];
+
+    public const MISIONES = ['Iglesia de las Asambleas de Dios', 'Iglesia de Dios', 'Iglesia Apostólica de la Fe en Cristo Jesús', 'Iglesia del Nazareno', 'Iglesia Pentecostal Unida', 'Misión Cristiana', 'Convención Bautista', 'Iglesia Cuadrangular', 'Ministerio independiente'];
+
+    public const PRIVILEGIOS = ['Bienvenida', 'Oración inicial', 'Dirección del culto', 'Lectura bíblica', 'Alabanza', 'Canto especial', 'Escuela dominical', 'Ofrendas', 'Mensaje', 'Oración final', 'Sonido', 'Ujier'];
+
+    public const ASEO = ['Templo', 'Baños', 'Patio y entrada', 'Aula de niños', 'Altar y flores', 'Sillas'];
 
     /** Negocio fijado a mano (comandos y pruebas). */
     private static ?Cyber $fijo = null;
@@ -143,6 +170,14 @@ class Iglesia
         return $u && $u->esCyber() && $u->iglesia_campo_id ? (int) $u->iglesia_campo_id : null;
     }
 
+    /** Directiva a la que está limitado el usuario (su presidente). */
+    public static function directivaFija(): ?int
+    {
+        $u = auth()->user();
+
+        return $u && $u->esCyber() && $u->iglesia_directiva_id ? (int) $u->iglesia_directiva_id : null;
+    }
+
     public static function puede(string $modulo): bool
     {
         $c = self::negocio();
@@ -155,6 +190,10 @@ class Iglesia
             return false;
         }
 
+        if (self::directivaFija() && !in_array($modulo, self::DE_DIRECTIVA, true)) {
+            return false;
+        }
+
         return $u->esAdmin() || ($u->esCyber() && (int) $u->cyber_id === (int) $c->id && $u->tienePermiso($modulo));
     }
 
@@ -163,13 +202,13 @@ class Iglesia
     {
         $u = auth()->user();
 
-        return (bool) ($u?->esAdmin() || ($u?->esEncargado() && (int) $u->cyber_id === self::negocioId() && !self::campoFijo()));
+        return (bool) ($u?->esAdmin() || ($u?->esEncargado() && (int) $u->cyber_id === self::negocioId() && !self::campoFijo() && !self::directivaFija()));
     }
 
     /** Maestro: su único módulo de personas es «Niños», así que ve solo las clases que tiene asignadas. */
     public static function soloSusClases(): bool
     {
-        return !self::esJefe() && !self::puede('igl_miembros');
+        return !self::esJefe() && !self::puede('igl_miembros') && !self::puede('igl_asistencia');
     }
 
     public static function perfil(): Perfil
@@ -188,7 +227,21 @@ class Iglesia
     /** Campos que el usuario puede elegir (vacío si es usuario de un campo). */
     public static function campos()
     {
-        return self::campoFijo() ? collect() : Campo::orderBy('nombre')->get();
+        return self::campoFijo() || self::directivaFija() ? collect() : Campo::orderBy('nombre')->get();
+    }
+
+    /** Nombre de la iglesia a la que pertenece un registro (la madre si no es de un campo). */
+    public static function nombreDe($m): string
+    {
+        return $m?->campo?->nombre ?? self::perfil()->nombreIglesia();
+    }
+
+    /** Próximo domingo (hoy, si hoy es domingo). */
+    public static function domingo(): \Illuminate\Support\Carbon
+    {
+        $h = \App\Services\Cumpleanos::ahora()->startOfDay();
+
+        return \Illuminate\Support\Carbon::parse(($h->isSunday() ? $h : $h->copy()->next('Sunday'))->toDateString());
     }
 
     /** Menú de la iglesia (vacío si el usuario no tiene ningún módulo). */
@@ -198,9 +251,11 @@ class Iglesia
             return null;
         }
         $hijos = [];
-        foreach (self::MENU as [$mod, $id, $ruta, $icono, $etiqueta]) {
+        $ultima = null;
+        foreach (self::MENU as [$mod, $id, $ruta, $icono, $etiqueta, $seccion]) {
             if (self::puede($mod)) {
-                $hijos[] = ['id' => $id, 'url' => route($ruta), 'icon' => $icono, 'label' => $etiqueta];
+                $hijos[] = ['id' => $id, 'url' => route($ruta), 'icon' => $icono, 'label' => $etiqueta] + ($seccion !== $ultima ? ['seccion' => $seccion] : []);
+                $ultima = $seccion;
             }
         }
         if (!$hijos) {

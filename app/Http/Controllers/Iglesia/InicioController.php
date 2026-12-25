@@ -13,8 +13,12 @@ use App\Models\Iglesia\Miembro;
 use App\Models\Iglesia\Movimiento;
 use App\Models\Iglesia\Nino;
 use App\Models\Iglesia\Perfil;
+use App\Models\Iglesia\Recaudo;
+use App\Models\Iglesia\Rol;
 use App\Services\Cumpleanos;
+use App\Services\Iglesia\Domingo;
 use App\Services\Iglesia\Emisor;
+use App\Services\Iglesia\Fondos;
 use App\Services\Iglesia\Hoja;
 use App\Support\Archivos;
 use App\Support\Iglesia;
@@ -26,17 +30,26 @@ class InicioController extends Controller
 {
     public function index()
     {
+        if ($d = Iglesia::directivaFija()) { // el presidente empieza en su directiva
+            return redirect()->route('iglesia.directivas.show', $d);
+        }
         $ver = fn ($m) => Iglesia::puede($m);
         $estados = $ver('igl_miembros') ? Miembro::selectRaw('estado, COUNT(*) n')->groupBy('estado')->pluck('n', 'estado') : collect();
         $mes = [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()];
+        $dom = Iglesia::domingo();
+        $roles = $ver('igl_roles') ? Rol::with('tareas.miembro')->delCampo((string) (int) Iglesia::campoFijo())->whereDate('fecha', $dom->toDateString())->get()->keyBy('clase') : null;
 
         return view('iglesia.inicio', [
-            'p' => Iglesia::perfil(), 'estados' => $estados,
+            'p' => Iglesia::perfil(), 'estados' => $estados, 'domingo' => $dom, 'roles' => $roles,
             'ninos' => $ver('igl_ninos') ? Nino::where('activo', true)->count() : null,
             'campos' => $ver('igl_campos') ? Campo::where('activo', true)->count() : null,
-            'ingresos' => $ver('igl_finanzas') ? Movimiento::vigentes()->where('salida', false)->entre(...$mes)->selectRaw('moneda, SUM(monto) t')->groupBy('moneda')->pluck('t', 'moneda') : collect(),
+            'fondos' => $ver('igl_finanzas') ? Fondos::resumen() : null,
+            'ingresos' => $ver('igl_finanzas') ? Movimiento::vigentes()->where('salida', false)->whereNotIn('tipo', Movimiento::SIN_TOTAL)->entre(...$mes)->selectRaw('moneda, SUM(monto) t')->groupBy('moneda')->pluck('t', 'moneda') : collect(),
+            'cultos' => $ver('igl_asistencia') ? Domingo::cultos()->where('tipo', 'dominical')->when(!Iglesia::campoFijo(), fn ($q) => $q->whereNull('campo_id'))->limit(8)->get()->reverse()->values() : null,
+            'ausentes' => $ver('igl_asistencia') ? Domingo::ausentes() : collect(),
+            'recaudos' => $ver('igl_recaudos') ? Recaudo::whereNull('cerrado_en')->withSum('aportes as dado', 'monto')->orderByDesc('id')->limit(3)->get() : collect(),
             'cumple' => $ver('igl_cumpleanos') ? $this->personas()->filter(fn ($x) => $x->dias <= 7)->take(6) : collect(),
-            'historial' => $ver('igl_miembros') ? Historial::with('miembro.campo')->whereHas('miembro')->orderByDesc('id')->limit(7)->get() : collect(),
+            'historial' => $ver('igl_miembros') ? Historial::with('miembro.campo')->whereHas('miembro')->orderByDesc('id')->limit(6)->get() : collect(),
             'ceremonias' => $ver('igl_ceremonias') ? Ceremonia::whereDate('fecha', '>=', now()->toDateString())->orderBy('fecha')->limit(5)->get() : collect(),
         ]);
     }
@@ -54,7 +67,7 @@ class InicioController extends Controller
     {
         $hoy = Cumpleanos::ahora()->startOfDay();
 
-        return Miembro::with('campo')->whereNotNull('fecha_nacimiento')->whereNotIn('estado', ['fallecido', 'trasladado'])->get()->map(function ($m) use ($hoy) {
+        return Miembro::with('campo')->whereNotNull('fecha_nacimiento')->whereNotIn('estado', ['fallecido', 'trasladado', 'amigo'])->get()->map(function ($m) use ($hoy) {
             $prox = Cumpleanos::proximo($m->fecha_nacimiento, $hoy);
 
             return (object) ['m' => $m, 'fecha' => $prox, 'dias' => (int) $hoy->diffInDays($prox, true), 'cumple' => $prox->year - $m->fecha_nacimiento->year,
@@ -79,19 +92,18 @@ class InicioController extends Controller
 
     public function perfil()
     {
-        return view('iglesia.perfil', ['p' => Iglesia::perfil()]);
+        return view('iglesia.perfil', ['p' => Iglesia::perfil()->load('pastor')]);
     }
 
     public function guardarPerfil(Request $r)
     {
         $p = Iglesia::perfil();
-        $img = ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:51200'];
-        $d = $r->validate(['nombre' => 'required|string|max:150', 'denominacion' => 'nullable|string|max:150', 'lema' => 'nullable|string|max:200', 'personeria' => 'nullable|string|max:80', 'direccion' => 'nullable|string|max:255',
+        $d = $r->validate(['nombre' => 'required|string|max:150', 'denominacion' => 'nullable|string|max:150', 'lema' => 'nullable|string|max:200', 'personeria' => 'nullable|string|max:80', 'presbiterio' => 'nullable|string|max:150', 'direccion' => 'nullable|string|max:255',
             'municipio' => 'nullable|string|max:100', 'departamento' => 'nullable|string|max:100', 'telefono' => 'nullable|string|max:40', 'correo' => 'nullable|email|max:150', 'redes' => 'nullable|string|max:200', 'horarios' => 'nullable|string|max:255',
-            'pastor_nombre' => 'nullable|string|max:150', 'secretario_nombre' => 'nullable|string|max:150', 'moneda' => ['required', \Illuminate\Validation\Rule::in(array_unique(array_column(\App\Support\PosPaises::PAISES, 0)))],
-            'logo' => $img, 'firma_pastor' => $img, 'firma_secretario' => $img, 'sello' => $img]);
+            'secretario_nombre' => 'nullable|string|max:150', 'moneda' => ['required', \Illuminate\Validation\Rule::in(array_unique(array_column(\App\Support\PosPaises::PAISES, 0)))],
+            'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:51200']]);
         $viejas = [];
-        foreach (['logo', 'firma_pastor', 'firma_secretario', 'sello'] as $c) {
+        foreach (['logo'] as $c) {
             unset($d[$c]);
             if ($r->hasFile($c)) {
                 $d[$c] = Archivos::guardarImagen($r->file($c), 'iglesia/perfil', 900, true);
@@ -116,17 +128,17 @@ class InicioController extends Controller
         $mon = Iglesia::perfil()->moneda;
         $estados = Miembro::selectRaw('COALESCE(campo_id,0) c, estado, COUNT(*) n')->groupBy('c', 'estado')->get();
         $ninos = Nino::where('activo', true)->selectRaw('COALESCE(campo_id,0) c, COUNT(*) n')->groupBy('c')->pluck('n', 'c');
-        $plata = $fin ? Movimiento::vigentes()->where('salida', false)->where('moneda', $mon)->entre(...$rango)->selectRaw('COALESCE(campo_id,0) c, SUM(monto) t')->groupBy('c')->pluck('t', 'c') : collect();
+        $plata = $fin ? Movimiento::vigentes()->where('salida', false)->whereNotIn('tipo', Movimiento::SIN_TOTAL)->where('moneda', $mon)->entre(...$rango)->selectRaw('COALESCE(campo_id,0) c, SUM(monto) t')->groupBy('c')->pluck('t', 'c') : collect();
         $fila = fn ($id, $nombre, $obrero) => ['nombre' => $nombre, 'obrero' => $obrero, 'ninos' => $ninos[$id] ?? 0, 'ingresos' => $fin ? Hoja::dinero($plata[$id] ?? 0, $mon) : '—']
-            + collect(['activo', 'pasivo', 'catecumeno'])->mapWithKeys(fn ($e) => [$e => (int) $estados->where('c', $id)->where('estado', $e)->sum('n')])->all();
+            + collect(['activo', 'pasivo', 'catecumeno', 'amigo'])->mapWithKeys(fn ($e) => [$e => (int) $estados->where('c', $id)->where('estado', $e)->sum('n')])->all();
         $filas = Campo::with('obrero')->orderBy('nombre')->get()->map(fn ($c) => $fila($c->id, $c->nombre, $c->obrero?->nombreCompleto()));
         if (!Iglesia::campoFijo()) {
-            $filas->prepend($fila(0, 'Iglesia madre', Iglesia::perfil()->pastor_nombre));
+            $filas->prepend($fila(0, Iglesia::perfil()->nombreIglesia(), Iglesia::perfil()->pastor_nombre));
         }
         $hechos = Historial::whereHas('miembro')->entre(...$rango)->whereNotIn('tipo', ['nota', 'cargo', 'campo'])->selectRaw('tipo, COUNT(*) n')->groupBy('tipo')->orderByDesc('n')->pluck('n', 'tipo');
         $cer = Ceremonia::entre(...$rango)->selectRaw('tipo, COUNT(*) n')->groupBy('tipo')->pluck('n', 'tipo');
         $tarjetas = [['Miembros activos', (int) $estados->where('estado', 'activo')->sum('n')], ['Pasivos', (int) $estados->where('estado', 'pasivo')->sum('n')], ['Catecúmenos', (int) $estados->where('estado', 'catecumeno')->sum('n')],
-            ['Bautizados del Espíritu Santo', Miembro::where('espiritu_santo', true)->whereNotIn('estado', ['fallecido', 'trasladado'])->count()], ['Bautismos', $cer['bautismo'] ?? 0], ['Presentaciones', $cer['presentacion'] ?? 0], ['Matrimonios', $cer['matrimonio'] ?? 0], ['Niños', (int) $ninos->sum()]];
+            ['Amigos', (int) $estados->where('estado', 'amigo')->sum('n')], ['Reconciliados', (int) ($hechos['reconciliacion'] ?? 0)], ['Descarriados', (int) ($hechos['descarrio'] ?? 0)], ['Con el Espíritu Santo', Miembro::where('espiritu_santo', true)->whereNotIn('estado', ['fallecido', 'trasladado'])->count()], ['Bautismos', $cer['bautismo'] ?? 0], ['Presentaciones', $cer['presentacion'] ?? 0], ['Matrimonios', $cer['matrimonio'] ?? 0], ['Niños', (int) $ninos->sum()]];
         $datos = ['tarjetas' => $tarjetas, 'campos' => $filas, 'hechos' => $hechos, 'periodo' => 'Del '.$desde->format('d/m/Y').' al '.$hasta->format('d/m/Y')];
         if ($r->query('formato') === 'pdf') {
             return Hoja::informe('iglesia.pdf.resumen', $datos, 'informe-iglesia.pdf', 'Informe general');
@@ -135,8 +147,8 @@ class InicioController extends Controller
             $c = fn ($n, $a, $t = 'texto', $x = []) => ['nombre' => $n, 'ancho' => $a, 'tipo' => $t] + $x;
 
             return Hoja::excel('Informe de la iglesia', $datos['periodo'], [
-                ['nombre' => 'Por campo', 'totales' => true, 'columnas' => [$c('Campo', 30), $c('Obrero', 30), $c('Activos', 11, 'entero', ['total' => true]), $c('Pasivos', 11, 'entero', ['total' => true]), $c('Catecúmenos', 13, 'entero', ['total' => true]), $c('Niños', 10, 'entero', ['total' => true]), $c('Ingresos', 18)],
-                    'filas' => $filas->map(fn ($f) => [$f['nombre'], $f['obrero'], $f['activo'], $f['pasivo'], $f['catecumeno'], $f['ninos'], $f['ingresos']])->values()->all()],
+                ['nombre' => 'Por iglesia', 'totales' => true, 'columnas' => [$c('Iglesia', 30), $c('Pastor u obrero', 30), $c('Activos', 11, 'entero', ['total' => true]), $c('Pasivos', 11, 'entero', ['total' => true]), $c('Catecúmenos', 13, 'entero', ['total' => true]), $c('Amigos', 10, 'entero', ['total' => true]), $c('Niños', 10, 'entero', ['total' => true]), $c('Ingresos', 18)],
+                    'filas' => $filas->map(fn ($f) => [$f['nombre'], $f['obrero'], $f['activo'], $f['pasivo'], $f['catecumeno'], $f['amigo'], $f['ninos'], $f['ingresos']])->values()->all()],
                 ['nombre' => 'Movimiento', 'totales' => true, 'columnas' => [$c('Hecho', 36), $c('Cantidad', 12, 'entero', ['total' => true])], 'filas' => $hechos->map(fn ($n, $t) => [Iglesia::HECHOS[$t][0] ?? $t, $n])->values()->all()],
             ], 'informe-iglesia.xlsx');
         }
