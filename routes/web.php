@@ -210,6 +210,8 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
 
         Route::get('admin/monitoreo',[\App\Http\Controllers\Admin\MonitoreoController::class,'index'])->name('admin.monitoreo.index')->middleware('rol:admin');
         Route::get('admin/monitoreo/estado',[\App\Http\Controllers\Admin\MonitoreoController::class,'estado'])->name('admin.monitoreo.estado')->middleware(['rol:admin','throttle:30,1,micv-monitoreo-']);
+        Route::get('admin/errores-vps', [\App\Http\Controllers\Admin\ErrorVpsController::class, 'index'])->name('admin.errores-vps.index')->middleware('rol:admin');
+        Route::post('admin/errores-vps/visto', [\App\Http\Controllers\Admin\ErrorVpsController::class, 'visto'])->name('admin.errores-vps.visto')->middleware('rol:admin');
         require __DIR__.'/postulaciones.php';
         require __DIR__.'/tiktok.php';
         require __DIR__.'/telegram-cv.php';

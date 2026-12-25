@@ -336,6 +336,7 @@ class Menu
                             "icon" => "bug",
                             "label" => "Errores del sistema",
                         ],
+                        ['id'=>'errores-vps','url'=>route('admin.errores-vps.index'),'icon'=>'server-crash','label'=>'Errores del VPS','badge'=>app(\App\Services\RegistroVps::class)->pendientes() ?: null],
                     ],
                 ],
             ]);
