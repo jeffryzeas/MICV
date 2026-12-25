@@ -1382,3 +1382,4 @@ table[data-tarjetas] td>*{margin-left:auto;text-align:right}
 .jz-tarjeta-mensajes{background:linear-gradient(120deg,#059669,#047857);@apply flex items-center gap-4 rounded-2xl p-4 text-white shadow transition hover:brightness-110}
 .jz-tarjeta-mensajes.con-nuevos{box-shadow:0 0 0 4px rgba(16,185,129,.35),0 10px 25px rgba(5,150,105,.35)}
 [data-chat-total][hidden]{display:none!important}
+.wab-espera{@apply mt-1 block rounded-md bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800}

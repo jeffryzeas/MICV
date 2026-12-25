@@ -59,6 +59,10 @@ class Plantillas
         if ($p->nombre === Plantilla::SISTEMA['aviso'] && !$p->variables) {
             $p->variables = [1 => 'primer_nombre', 2 => 'negocio', 3 => 'libre'];
         }
+        if (!$p->variables) {
+            $p->variables = $p->nombre === Plantilla::SISTEMA['saludo'] ? [1 => 'primer_nombre', 2 => 'saludo', 3 => 'negocio']
+                : (collect(PlantillasSugeridas::todas())->firstWhere('datos.nombre', $p->nombre)['datos']['variables'] ?? $p->variables);
+        }
         $p->save();
 
         return $p;
@@ -158,6 +162,19 @@ class Plantillas
             $datos = ['categoria' => 'UTILITY', 'cuerpo' => $cuerpo, 'pie' => 'Mensaje automático de MiCV', 'botones' => $botones,
                 'variables' => [1 => 'libre', 2 => 'libre', 3 => 'libre']];
             $extra = [];
+        } elseif ($cual === 'saludo') {
+            // Usted escribe el mensaje que quiera; al cliente le llega primero este aviso y, al tocar «Ver mensaje», el suyo.
+            // El saludo ({{2}}) cambia solo según la hora: buenos días, buenas tardes o buenas noches.
+            $cuerpo = 'Hola {{1}}, {{2}}. {{3}} tiene un mensaje para usted sobre el servicio que le brindamos. Toque «Ver mensaje» para leerlo por este chat.';
+            $botones = [['type' => 'QUICK_REPLY', 'text' => 'Ver mensaje']];
+            $componentes = [
+                ['type' => 'BODY', 'text' => $cuerpo, 'example' => ['body_text' => [['Ana', 'buenas tardes', 'Mi CV']]]],
+                ['type' => 'FOOTER', 'text' => 'Responda BAJA para no recibir más mensajes'],
+                ['type' => 'BUTTONS', 'buttons' => $botones],
+            ];
+            $datos = ['categoria' => 'UTILITY', 'cuerpo' => $cuerpo, 'pie' => 'Responda BAJA para no recibir más mensajes', 'botones' => $botones,
+                'variables' => [1 => 'primer_nombre', 2 => 'saludo', 3 => 'negocio']];
+            $extra = [];
         } elseif ($cual === 'cumple') {
             // Felicitación de cumpleaños a las personas de los CV (módulo Cumpleaños de MiCV).
             // Sin emojis en el pie (Meta los rechaza ahí); categoría Marketing porque Meta clasifica así las felicitaciones.
@@ -201,6 +218,25 @@ class Plantillas
         Actividad::registrar('whatsapp_plantilla', $p->nombre);
 
         return $p;
+    }
+
+    /** Manda a revisión una plantilla sugerida (o la trae si ya existía en Meta). */
+    public function crearSugerida(string $clave): Plantilla
+    {
+        $s = PlantillasSugeridas::todas()[$clave] ?? throw new RuntimeException('Plantilla desconocida.');
+        try {
+            return $this->crear($s['datos']);
+        } catch (RuntimeException $e) {
+            if (preg_match('/already exist|ya existe|2388024|2388023/i', $e->getMessage())) {
+                $this->sincronizar();
+                if ($p = Plantilla::where('nombre', $s['datos']['nombre'])->first()) {
+                    $p->update(['variables' => $s['datos']['variables']]);
+
+                    return $p;
+                }
+            }
+            throw new RuntimeException('«'.$s['titulo'].'»: '.$e->getMessage(), 0, $e);
+        }
     }
 
     public function borrar(Plantilla $p): void

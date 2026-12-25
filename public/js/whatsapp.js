@@ -142,7 +142,7 @@
     function marca(estado, chica) {
         const cls = chica ? 'size-3.5' : 'size-4';
         const m = {
-            programado: [IC.reloj, 'Programado'], pendiente: [IC.reloj, 'Enviando'], enviado: [IC.check, 'Enviado'],
+            programado: [IC.reloj, 'Programado'], esperando: [IC.reloj, 'Esperando que toque «Ver mensaje»'], pendiente: [IC.reloj, 'Enviando'], enviado: [IC.check, 'Enviado'],
             entregado: [IC.checks, 'Entregado'], leido: [IC.checks, 'Leído'], fallido: [IC.alerta, 'No se envió'], cancelado: [IC.alerta, 'Cancelado'],
         }[estado];
         if (!m) return null;
@@ -184,6 +184,8 @@
             b.append(h('span', { class: 'wab-msg-error' }, m.error || 'No se pudo enviar.'),
                 h('button', { type: 'button', class: 'wab-msg-accion', onclick: () => accionMensaje(m, 'reintentar') }, 'Reintentar'));
         }
+        if (m.yo && m.estado === 'esperando') b.append(h('span', { class: 'wab-espera' }, 'Se envía cuando el cliente toque «Ver mensaje».'),
+            h('button', { type: 'button', class: 'wab-msg-accion wab-espera-quitar', onclick: () => accionMensaje(m, 'cancelar') }, 'Cancelar envío'));
         if (m.yo && m.estado === 'programado') b.append(h('button', { type: 'button', class: 'wab-msg-accion', onclick: () => accionMensaje(m, 'cancelar') }, 'Cancelar envío'));
         if (!m.yo && m.wamid) {
             b.dataset.wamid = m.wamid;
@@ -223,11 +225,19 @@
             v.className = 'wab-ventana ok'; v.textContent = 'Puede escribir libre · ' + (horas >= 1 ? horas + ' h' : 'menos de 1 h');
             v.title = 'El cliente escribió en las últimas 24 h. Cierra: ' + new Date(c.ventana_cierra).toLocaleString('es-CR');
         } else { v.className = 'wab-ventana aviso'; v.textContent = 'Solo plantillas'; v.title = 'Pasaron más de 24 h desde el último mensaje del cliente.'; }
-        const cerrada = !c.ventana || c.no_contactar;
+        // Con la plantilla «Inicio de conversación» aprobada se puede escribir siempre: primero llega el saludo con «Ver mensaje».
+        const saluda = !c.ventana && !c.no_contactar && !!W.saludo;
+        if (saluda) { v.className = 'wab-ventana aviso'; v.textContent = 'Inicio de conversación'; }
+        const cerrada = (!c.ventana && !saluda) || c.no_contactar;
         texto.disabled = cerrada;
         $('wabAdjuntar').disabled = cerrada;
         const av2 = $('wabAviso');
-        av2.hidden = !cerrada;
+        av2.hidden = !cerrada && !saluda;
+        if (saluda) {
+            const g = new Date().getHours(), s = g >= 4 && g < 12 ? 'buenos días' : g >= 12 && g < 18 ? 'buenas tardes' : 'buenas noches';
+            av2.replaceChildren(h('span', {}, 'Escriba su mensaje normal. Primero le llega «Hola ' + (c.nombre || '').split(' ')[0].replace(/^\+\d+$/, '') + ', ' + s + '…» con el botón «Ver mensaje»; al tocarlo recibe el suyo.'),
+                W.plantillas.length ? h('button', { type: 'button', class: 'btn btn-sec !py-1.5', onclick: abrirPlantilla }, 'Usar otra plantilla') : '');
+        }
         if (cerrada) {
             av2.replaceChildren(h('span', {}, c.no_contactar ? 'Este contacto escribió BAJA: no se le pueden enviar mensajes.' : 'Para escribirle, use una plantilla aprobada. Cuando el cliente responda, podrá escribir libremente por 24 h.'),
                 c.no_contactar ? '' : h('button', { type: 'button', class: 'btn btn-pri !py-1.5', onclick: abrirPlantilla }, 'Usar plantilla'));
@@ -265,7 +275,7 @@
             for (const [id, estado] of Object.entries(j.estados || {})) {
                 const n = vistos.get(+id);
                 const t = n?.querySelector('.wab-tick');
-                if (t && !t.classList.contains(estado)) { const m2 = marca(estado); if (m2) t.replaceWith(m2); }
+                if (t && !t.classList.contains(estado)) { const m2 = marca(estado); if (m2) t.replaceWith(m2); if (estado !== 'esperando') n.querySelectorAll('.wab-espera,.wab-espera-quitar').forEach(x => x.remove()); }
             }
             if (abajo && j.mensajes.length) caja.scrollTop = caja.scrollHeight;
         } catch { /* sin conexión: se reintenta */ }

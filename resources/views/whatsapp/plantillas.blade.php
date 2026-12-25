@@ -14,6 +14,7 @@
     @if($cuenta->conectada())
     @php
         $sistema = [
+            'saludo' => ['Inicio de conversación', 'message-circle-heart', 'Usted escribe lo que quiera en el chat. Al cliente le llega primero «Hola Ana, buenas tardes. Mi CV tiene un mensaje para usted» con el botón «Ver mensaje»; al tocarlo recibe el suyo. El saludo cambia solo según la hora.'],
             'aviso' => ['Documento listo (CV y tarjeta)', 'file-check-2', 'Le pregunta al cliente «¿Desea recibirlo ahora?» con los botones Sí / No. Al tocar Sí, el sistema le envía el CV o la tarjeta solo.'],
             'codigo' => ['Código de acceso', 'key-round', 'Manda el código de 6 dígitos con el botón «Copiar código» para verificar el número de WhatsApp al crear la cuenta.'],
             'rec_resumen' => ['Reciclaje: mensajes del día (REI)', 'recycle', 'Aviso con el botón «Ver mensajes». Al tocarlo, el jefe recibe los mensajes de «Mensajes / SMS» (reporte diario y «Enviar por API»).'],
@@ -40,6 +41,34 @@
                         @endif
                     </div>
                 </article>
+            @endforeach
+        </div>
+    </section>
+
+    @php $faltan = collect($sugeridas)->reject(fn ($s) => $plantillas->contains(fn ($p) => $p->nombre === $s['datos']['nombre'] && !in_array($p->estado, ['REJECTED', 'DISABLED'], true))); @endphp
+    <section class="mb-6 rounded-xl border border-gray-200 bg-white p-4" id="sugeridas">
+        <div class="mb-3 flex flex-wrap items-center gap-3">
+            <div class="min-w-0 flex-1"><h2 class="flex items-center gap-2 font-semibold text-azul-950"><x-icono name="wand-sparkles" class="size-5 text-oro-500"/>Plantillas listas para revisión</h2>
+                <p class="text-sm text-gray-600">Ya están redactadas. Mándelas a Meta y úselas cuando las apruebe.</p></div>
+            @if($faltan->count() > 1)<form method="POST" action="{{ route('whatsapp.plantillas.sugerida', 'todas') }}">@csrf<button class="btn btn-pri"><x-icono name="send" class="size-4"/>Enviar las {{ $faltan->count() }} a revisión</button></form>@endif
+        </div>
+        <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            @foreach($sugeridas as $clave => $s)
+                @php $sp = $plantillas->firstWhere('nombre', $s['datos']['nombre']); @endphp
+                <details class="rounded-lg border border-gray-200 p-3">
+                    <summary class="flex cursor-pointer list-none items-start gap-3">
+                        <x-icono :name="$s['icono']" class="mt-0.5 size-5 shrink-0 text-azul-800"/>
+                        <span class="min-w-0 flex-1"><b class="flex flex-wrap items-center gap-2 text-sm text-azul-950">{{ $s['titulo'] }}
+                            @if($sp)<span class="wab-badge {{ ['APPROVED' => 'ok', 'PENDING' => 'aviso', 'REJECTED' => 'error'][$sp->estado] ?? '' }}">{{ \App\Models\WhatsApp\Plantilla::ESTADOS[$sp->estado] ?? $sp->estado }}</span>@elseif($s['datos']['categoria'] === 'MARKETING')<span class="wab-badge">Promoción</span>@endif</b>
+                            <span class="block text-xs text-gray-500">{{ $s['para'] }}</span></span>
+                        <x-icono name="chevron-down" class="size-4 shrink-0 text-gray-400"/>
+                    </summary>
+                    <div class="wab-burbuja-ejemplo mt-3 text-sm">{{ preg_replace_callback('/\{\{(\d+)\}\}/', fn ($m) => $s['datos']['ejemplos'][(int) $m[1]] ?? '…', $s['datos']['cuerpo']) }}
+                        @if($s['datos']['pie'])<small class="mt-1 block text-gray-500">{{ $s['datos']['pie'] }}</small>@endif
+                        @if($s['datos']['respuestas'])<div class="mt-2 grid gap-1">@foreach($s['datos']['respuestas'] as $b)<span class="wab-boton-ejemplo">{{ $b }}</span>@endforeach</div>@endif
+                    </div>
+                    @if($faltan->has($clave))<form method="POST" action="{{ route('whatsapp.plantillas.sugerida', $clave) }}" class="mt-3">@csrf<button class="btn btn-sec !py-1.5 text-sm"><x-icono name="send" class="size-4"/>Enviar a revisión</button></form>@endif
+                </details>
             @endforeach
         </div>
     </section>

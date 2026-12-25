@@ -12,6 +12,7 @@
             'variables' => $variables,
             'disenos' => collect($disenos)->map(fn ($d, $k) => is_array($d) ? ($d['nombre'] ?? $d[0] ?? $k) : $d),
             'aviso' => $aviso,
+            'saludo' => $saludo,
             'etapas' => $etapas,
             'etiquetas' => $etiquetas,
             'respuestas' => $respuestas,

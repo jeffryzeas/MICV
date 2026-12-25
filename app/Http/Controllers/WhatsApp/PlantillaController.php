@@ -38,6 +38,7 @@ class PlantillaController extends Controller
             'cuenta' => Cuenta::actual(),
             'plantillas' => Plantilla::orderByRaw("CASE estado WHEN 'APPROVED' THEN 0 WHEN 'PENDING' THEN 1 ELSE 2 END")->orderBy('nombre')->get(),
             'variables' => Mensajeria::VARIABLES,
+            'sugeridas' => \App\Services\WhatsApp\PlantillasSugeridas::todas(),
             'idiomas' => Plantillas::IDIOMAS,
         ]);
     }
@@ -96,6 +97,32 @@ class PlantillaController extends Controller
         }
 
         return back()->with('mensaje', 'Plantilla enviada a Meta para revisión. Normalmente se aprueba en minutos; toque «Actualizar desde Meta» para ver el estado.');
+    }
+
+    /** Manda a revisión una plantilla sugerida, o todas las que falten. */
+    public function sugerida(string $clave, Plantillas $p)
+    {
+        $todas = \App\Services\WhatsApp\PlantillasSugeridas::todas();
+        abort_unless($clave === 'todas' || isset($todas[$clave]), 404);
+        $hechas = 0;
+        $errores = [];
+        foreach ($clave === 'todas' ? array_keys($todas) : [$clave] as $k) {
+            if (Plantilla::where('nombre', $todas[$k]['datos']['nombre'])->whereNotIn('estado', ['REJECTED', 'DISABLED'])->exists()) {
+                continue;
+            }
+            try {
+                $p->crearSugerida($k);
+                $hechas++;
+            } catch (RuntimeException $e) {
+                $errores[] = $e->getMessage();
+            }
+        }
+        $r = back()->withFragment('sugeridas');
+        if ($errores) {
+            return $r->with('error', ($hechas ? "Se enviaron {$hechas}. " : '').'Meta no aceptó: '.mb_substr(implode(' · ', $errores), 0, 600));
+        }
+
+        return $r->with('mensaje', $hechas ? "Enviadas a Meta para revisión: {$hechas}. Normalmente responde en minutos." : 'Esas plantillas ya estaban enviadas.');
     }
 
     public function variables(Request $r, Plantilla $plantilla)
