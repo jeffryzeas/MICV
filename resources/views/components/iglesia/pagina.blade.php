@@ -7,7 +7,7 @@
                 <select class="campo !w-auto min-w-0 flex-1 sm:flex-none" onchange="location.href=this.value">@foreach($iglesias as $n)<option value="{{ route('iglesia.negocio', $n) }}" @selected(\App\Support\Iglesia::negocioId() === $n->id)>{{ $n->nombre }}</option>@endforeach</select></label>
         @endif
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="min-w-0"><h2 class="page-title break-words">{{ $titulo }}</h2>@if($nota)<p class="mt-1 text-sm text-gray-500">{{ $nota }}</p>@endif</div>
+            <div class="min-w-0">@if($nota)<p class="text-sm text-gray-500">{{ $nota }}</p>@endif</div>
             @isset($acciones)<div class="flex flex-wrap gap-2">{{ $acciones }}</div>@endisset
         </div>
         {{ $slot }}

@@ -1485,3 +1485,4 @@ table[data-tarjetas] td>*{margin-left:auto;text-align:right}
 .igl-tira{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.4rem,1fr));gap:.6rem}.igl-tira label{cursor:pointer;text-align:center;font-size:.74rem;position:relative}.igl-tira input{position:absolute;opacity:0}.igl-tira img{width:100%;height:auto;border-radius:.45rem;margin-bottom:.25rem}.igl-tira input:checked+img{outline:3px solid rgb(var(--jz-azul-800));outline-offset:2px}.igl-tira input:focus-visible+img{outline:3px dashed rgb(var(--jz-azul-800));outline-offset:2px}
 .igl-marco{overflow:hidden;margin:0 auto;border-radius:.4rem;background:#e5e7eb}.igl-marco iframe{border:0;transform-origin:0 0;display:block;max-width:none}
 .dark .igl-af{background:#1b2636;color:#e5e7eb}
+[data-persona] [data-quitar][hidden]{display:none}
