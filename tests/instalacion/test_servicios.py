@@ -40,7 +40,7 @@ class InstalacionTest(unittest.TestCase):
         with self.assertRaises(ValueError):s.nginx('/var/www/micv','micv.test; return 200','/run/php/php8.3-fpm.sock')
     def test_nginx_solo_public_y_rutas_laravel_con_consulta(self):
         text=s.nginx('/var/www/micv','micv.example.test','/run/php/php8.3-fpm.sock')
-        self.assertIn('root /var/www/micv/public;',text);self.assertIn('try_files $uri $uri/ /index.php?$query_string;',text);self.assertIn('fastcgi_pass unix:/run/php/php8.3-fpm.sock;',text);self.assertIn('deny all',text)
+        self.assertIn('root /var/www/micv/public;',text);self.assertIn('try_files $uri $uri/ /index.php?$query_string;',text);self.assertIn('fastcgi_pass unix:/run/php/php8.3-fpm.sock;',text);self.assertIn('deny all',text);self.assertIn('server_tokens off;',text);self.assertIn(r'location ~ ^/(?!index\.php$).+\.php$ { return 404; }',text)
     def test_plan_no_ejecuta_gestores_de_paquetes_ni_servicios(self):
         with tempfile.TemporaryDirectory() as d:
             for name in ['systemctl','apt-get','composer','curl']:

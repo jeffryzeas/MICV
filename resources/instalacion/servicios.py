@@ -80,7 +80,9 @@ server {
     root RAIZ/public;
     index index.php;
     charset utf-8;
+    server_tokens off;
     client_max_body_size 25m;
+    location ~ ^/(?!index\.php$).+\.php$ { return 404; }
     location / { try_files $uri $uri/ /index.php?$query_string; }
     location ~ \.php$ {
         include fastcgi_params;

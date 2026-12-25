@@ -97,7 +97,7 @@ Route::post("activar-acceso/{token}", [
 
 // Solicitudes privadas por enlace temporal. Nunca crean una ficha sin revisión.
 // Driver: enlaces públicos (sin cuenta).
-Route::prefix('d/{token}')->name('driver.publico')->where(['token' => '[A-Za-z0-9]{32}'])->middleware('throttle:240,1,micv-driver-publico-')->group(function () {
+Route::prefix('d/{token}')->name('driver.publico')->where(['token' => '[A-Za-z0-9]{32}'])->middleware('throttle:1200,1,micv-driver-publico-')->group(function () {
     Route::get('/', [\App\Http\Controllers\DriverPublicoController::class, 'mostrar']);
     Route::post('/', [\App\Http\Controllers\DriverPublicoController::class, 'clave'])->name('.clave')->middleware('throttle:20,1,micv-driver-clave-');
     Route::get('lista', [\App\Http\Controllers\DriverPublicoController::class, 'listar'])->name('.lista');
