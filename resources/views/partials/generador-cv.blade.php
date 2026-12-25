@@ -35,9 +35,6 @@
             </div>
             <div>
                 <p class="text-xs font-semibold uppercase text-azul-800 mb-2">Idioma del CV</p>
-                    <button type="button" onclick="jzCv('ver')" class="inline-flex items-center justify-center gap-1.5 bg-gray-100 hover:bg-gray-200 text-azul-800 text-sm font-semibold px-3 py-2.5 rounded-lg">
-                        <x-icono name="eye" class="size-4" /> Ver PDF
-                    </button>
                 <div class="grid grid-cols-2 gap-2">
                     <label class="cursor-pointer"><input type="radio" name="idioma" value="es" class="peer hidden" @checked(($opSolicitud['idioma']??'es')==='es')>
                         <span class="flex items-center justify-center gap-2 border-2 border-gray-200 rounded-lg py-2 text-sm font-semibold text-gray-600 peer-checked:border-azul-800 peer-checked:bg-blue-50 peer-checked:text-azul-800">Español</span></label>
@@ -50,9 +47,14 @@
                 <button type="button" onclick="jzCv('descargar')" class="inline-flex items-center justify-center gap-1.5 bg-azul-800 hover:bg-oro-500 text-white text-sm font-semibold px-4 py-3 rounded-lg transition-colors">
                     <x-icono name="download" class="size-4" /> Descargar PDF
                 </button>
-                <button type="button" onclick="jzCv('word')" class="inline-flex items-center justify-center gap-1.5 bg-[#2B579A] hover:bg-[#1e3f73] text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition-colors">
-                    <x-icono name="file-type" class="size-4" /> Descargar en Word (.docx)
-                </button>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="jzCv('ver')" class="inline-flex items-center justify-center gap-1.5 bg-gray-100 hover:bg-gray-200 text-azul-800 text-sm font-semibold px-3 py-2.5 rounded-lg transition-colors">
+                        <x-icono name="eye" class="size-4" /> Ver PDF
+                    </button>
+                    <button type="button" onclick="jzCv('word')" class="inline-flex items-center justify-center gap-1.5 bg-[#2B579A] hover:bg-[#1e3f73] text-white text-sm font-semibold px-3 py-2.5 rounded-lg transition-colors" title="Documento de Word que puede editar">
+                        <x-icono name="file-type" class="size-4" /> En Word
+                    </button>
+                </div>
                 <p class="text-[11px] font-semibold uppercase text-gray-500 pt-1">{{ $esUsuario ? 'Enviármelo a' : 'Enviarlo a' }}</p>
                 <div class="grid {{ $puedeTelefono ? ($waListo ? 'grid-cols-3' : 'grid-cols-2') : 'grid-cols-1' }} gap-2">
                     <button type="button" onclick="jzCv('correo')" @disabled(!$correoDestino) title="{{ $correoDestino ? 'Se envía a ' . $correoDestino : 'No hay correo registrado' }}" class="inline-flex flex-col items-center justify-center gap-1 bg-gray-100 hover:bg-gray-200 text-azul-800 text-xs font-semibold px-2 py-2.5 rounded-lg disabled:opacity-40">

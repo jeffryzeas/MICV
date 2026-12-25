@@ -89,55 +89,7 @@ class Menu
         }
 
         if ($u->esCliente()) {
-            return [
-                self::postulaciones(),
-                ['id'=>'telegram-cv','url'=>route('admin.telegram-cv.index'),'icon'=>'send','label'=>'Mi CV por Telegram'],
-                [
-                    "id" => "chat",
-                    "url" => route("chat.index"),
-                    "icon" => "messages-square",
-                    "label" => "Mensajes y mis trabajos",
-                ],
-                [
-                    "id" => "mi-panel",
-                    "url" => route("mi-cv.panel"),
-                    "icon" => "layout-dashboard",
-                    "label" => "Mi panel y mi CV",
-                ],
-                [
-                    "id" => "mi-datos",
-                    "url" => route("mi-cv.editar"),
-                    "icon" => "user-round-pen",
-                    "label" => "Mis datos",
-                ],
-                [
-                    "id" => "cartas",
-                    "url" => route("cartas.index"),
-                    "icon" => "mail",
-                    "label" => "Mis cartas",
-                ],
-                [
-                    "id" => "tarjeta",
-                    "url" => route("tarjetas.mia"),
-                    "icon" => "contact",
-                    "label" => "Mi tarjeta de presentación",
-                ],
-                ...(\App\Support\HerramientasPdf::puedeUsar($u) ? [['id'=>'pdf','url'=>route('pdf.index'),'icon'=>'file-cog','label'=>'Herramientas PDF']] : []),
-                ...(\App\Support\ModuloNasa::puedeUsar($u) ? [['id'=>'nasa','url'=>route('nasa.index'),'icon'=>'rocket','label'=>'NASA']] : []),
-                ...(\App\Services\Driver\Acceso::puedeEntrar($u) ? [['id'=>'driver','url'=>route('driver.index'),'icon'=>'hard-drive','label'=>'Driver']] : []),
-                [
-                    "id" => "perfil",
-                    "url" => route("perfil.edit"),
-                    "icon" => "lock",
-                    "label" => "Correo y contraseña",
-                ],
-                [
-                    "id" => "cuenta",
-                    "url" => route("mi-cuenta.mostrar"),
-                    "icon" => "shield",
-                    "label" => "Privacidad y cuenta",
-                ],
-            ];
+            return self::cliente($u);
         }
 
         // Negocios «solo punto de venta»: menú propio, sin nada de CV.
@@ -384,6 +336,7 @@ class Menu
                             "icon" => "bug",
                             "label" => "Errores del sistema",
                         ],
+                        ['id'=>'errores-vps','url'=>route('admin.errores-vps.index'),'icon'=>'server-crash','label'=>'Errores del VPS','badge'=>app(\App\Services\RegistroVps::class)->pendientes() ?: null],
                     ],
                 ],
             ]);
@@ -468,6 +421,43 @@ class Menu
             // Sus módulos van primero, justo después del panel general.
             $pos = array_search('dashboard', array_column($lista, 'id'), true);
             array_splice($lista, $pos === false ? 0 : $pos + 1, 0, $recSueltos);
+        }
+
+        return $lista;
+    }
+
+    /** Menú del cliente: su panel y sus mensajes primero; después, por secciones, lo del CV, enviarlo, herramientas y cuenta. */
+    private static function cliente(User $u): array
+    {
+        $secciones = [
+            [null, [
+                ['id' => 'mi-panel', 'url' => route('mi-cv.panel'), 'icon' => 'layout-dashboard', 'label' => 'Mi panel y mi CV'],
+                \App\Services\ChatAcceso::habilitado($u) ? ['id' => 'chat', 'url' => route('chat.index'), 'icon' => 'messages-square', 'label' => 'Mensajes y mis trabajos', 'destacado' => true] : null,
+            ]],
+            ['Mi currículum', [
+                ['id' => 'mi-datos', 'url' => route('mi-cv.editar'), 'icon' => 'user-round-pen', 'label' => 'Mis datos'],
+                ['id' => 'cartas', 'url' => route('cartas.index'), 'icon' => 'mail', 'label' => 'Mis cartas'],
+                ['id' => 'tarjeta', 'url' => route('tarjetas.mia'), 'icon' => 'contact', 'label' => 'Mi tarjeta de presentación'],
+            ]],
+            ['Buscar trabajo', [
+                ['icon' => 'briefcase'] + self::postulaciones(),
+                ['id' => 'telegram-cv', 'url' => route('admin.telegram-cv.index'), 'icon' => 'send', 'label' => 'Mi CV por Telegram'],
+            ]],
+            ['Herramientas', [
+                \App\Services\Driver\Acceso::puedeEntrar($u) ? ['id' => 'driver', 'url' => route('driver.index'), 'icon' => 'hard-drive', 'label' => 'Driver'] : null,
+                HerramientasPdf::puedeUsar($u) ? ['id' => 'pdf', 'url' => route('pdf.index'), 'icon' => 'file-cog', 'label' => 'Herramientas PDF'] : null,
+                ModuloNasa::puedeUsar($u) ? ['id' => 'nasa', 'url' => route('nasa.index'), 'icon' => 'rocket', 'label' => 'NASA'] : null,
+            ]],
+            ['Mi cuenta', [
+                ['id' => 'perfil', 'url' => route('perfil.edit'), 'icon' => 'lock', 'label' => 'Correo y contraseña'],
+                ['id' => 'cuenta', 'url' => route('mi-cuenta.mostrar'), 'icon' => 'shield', 'label' => 'Privacidad y cuenta'],
+            ]],
+        ];
+        $lista = [];
+        foreach ($secciones as [$titulo, $items]) {
+            foreach (array_values(array_filter($items)) as $k => $i) {
+                $lista[] = $k === 0 && $titulo ? $i + ['seccion' => $titulo] : $i;
+            }
         }
 
         return $lista;

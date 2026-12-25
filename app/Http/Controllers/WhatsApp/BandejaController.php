@@ -42,6 +42,7 @@ class BandejaController extends Controller
             'abrir' => $abrir,
             'accion' => in_array($r->query('accion'), ['cv', 'tarjeta'], true) ? $r->query('accion') : null,
             'aviso' => (bool) Plantilla::delSistema('aviso'),
+            'saludo' => Plantilla::delSistema('saludo')?->only('cuerpo'),
             'etapas' => Contacto::ETAPAS,
             'etiquetas' => self::etiquetasUsadas(),
             'respuestas' => Respuesta::orderBy('atajo')->get(['id', 'atajo', 'texto']),
@@ -132,10 +133,10 @@ class BandejaController extends Controller
         $p = !empty($d['plantilla_id']) ? Plantilla::find($d['plantilla_id']) : null;
         try {
             $m = match ($d['modo']) {
-                'texto' => $wa->enviarTexto($contacto, (string) ($d['texto'] ?? ''), $u, $cuando, $d['responde_a'] ?? null),
+                'texto' => $wa->enviarTexto($contacto, (string) ($d['texto'] ?? ''), $u, $cuando, $d['responde_a'] ?? null, true),
                 'plantilla' => $wa->enviarPlantilla($contacto, $p ?? throw new RuntimeException('Elija una plantilla.'), $d['valores'] ?? [], $u, $cuando,
                     $r->hasFile('archivo') ? $wa->guardarArchivo($r->file('archivo')) : null),
-                'archivo' => $wa->enviarArchivo($contacto, $r->hasFile('archivo') ? $wa->guardarArchivo($r->file('archivo')) : throw new RuntimeException('Elija un archivo.'), $d['texto'] ?? null, $u, $cuando),
+                'archivo' => $wa->enviarArchivo($contacto, $r->hasFile('archivo') ? $wa->guardarArchivo($r->file('archivo')) : throw new RuntimeException('Elija un archivo.'), $d['texto'] ?? null, $u, $cuando, true),
                 'cv' => $wa->enviarCv($contacto, $contacto->cliente ?? throw new RuntimeException('Este contacto no está vinculado a un cliente.'), $u,
                     ['diseno' => $d['diseno'] ?? 'pro', 'idioma' => $d['idioma'] ?? 'es'], $d['texto'] ?? null, $p, $d['valores'] ?? [], $cuando),
             };
@@ -156,7 +157,7 @@ class BandejaController extends Controller
 
     public function cancelar(Mensaje $mensaje)
     {
-        abort_unless($mensaje->estado === 'programado', 409, 'Ese mensaje ya no está programado.');
+        abort_unless(in_array($mensaje->estado, ['programado', 'esperando'], true), 409, 'Ese mensaje ya salió.');
         $mensaje->update(['estado' => 'cancelado']);
 
         return $this->responder($mensaje);

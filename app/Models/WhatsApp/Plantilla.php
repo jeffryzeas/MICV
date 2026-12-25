@@ -22,7 +22,9 @@ class Plantilla extends Model
     /** Plantillas que el sistema crea y usa solo. */
     public const SISTEMA = ['codigo' => 'micv_codigo_acceso', 'aviso' => 'micv_documento_listo',
         // Reciclaje: resumen del día al jefe (con PDF) y felicitación de cumpleaños
-        'rec_resumen' => 'micv_resumen_reciclaje', 'cumple' => 'micv_cumpleanos'];
+        'rec_resumen' => 'micv_resumen_reciclaje', 'cumple' => 'micv_cumpleanos',
+        // Entrar en conversación: «buenos días… tiene un mensaje» + botón «Ver mensaje»; al tocarlo sale lo que usted escribió
+        'saludo' => 'micv_inicio_conversacion'];
 
     /** La plantilla del sistema aprobada, si ya está lista. */
     public static function delSistema(string $cual): ?self

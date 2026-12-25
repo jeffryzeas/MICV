@@ -1,0 +1,17 @@
+{{-- Un bloque del CV (contenido igual en todos los diseños premium; el aspecto lo pone cada estilo). --}}
+@php $I = fn ($k) => \App\Support\Iconos::svg($k); @endphp
+@switch($b)
+@case('foto')<div class="foto">@if($foto)<img src="{{ $foto }}" alt="">@else<span>{{ $c->iniciales() }}</span>@endif</div>@break
+@case('nombre')<div class="titular"><h1><span class="n1">{{ trim($c->primer_nombre.' '.$c->segundo_nombre) }}</span> <span class="n2">{{ trim($c->primer_apellido.' '.$c->segundo_apellido) }}</span></h1>@if($vt['profesion'])<p class="puesto">{{ $vt['profesion'] }}</p>@endif</div>@break
+@case('contacto')<section class="sec b-contacto"><h2><span>{{ $t('Contacto') }}</span></h2><ul class="contacto">@foreach(array_merge($contactos, $enlaces) as [$ico, $texto])<li><i>{!! $I($ico) !!}</i><span>{{ $texto }}</span></li>@endforeach</ul></section>@break
+@case('perfil')@if($vt['perfil'])<section class="sec b-perfil"><h2><span>{{ $t('Perfil profesional') }}</span></h2><p class="texto">{{ $vt['perfil'] }}</p></section>@endif @break
+@case('experiencia')@if($experiencias->isNotEmpty())<section class="sec b-exp"><h2><span>{{ $t('Experiencia laboral') }}</span></h2>
+@foreach($experiencias as $e)<div class="item"><div class="fecha">{{ $e->periodoTexto($lang) }}</div><div class="cu"><div class="ti">{{ $e->cargo ?: $t('Experiencia') }}</div>@if($e->empresa)<div class="su">{{ $e->empresa }}</div>@endif @if($e->descripcion)<div class="de">{{ $e->descripcion }}</div>@endif</div></div>@endforeach</section>@endif @break
+@case('estudios')@if($estudios->isNotEmpty())<section class="sec b-est"><h2><span>{{ $t('Formación académica') }}</span></h2>
+@foreach($estudios as $e)<div class="item"><div class="fecha">{{ $e->periodo ?: $e->anio }}</div><div class="cu"><div class="ti">{{ $e->titulo ?: $t($e->nivelLegible()) }}</div>@if($e->institucion)<div class="su">{{ $e->institucion }}</div>@endif @if($e->detalle)<div class="de">{{ $e->detalle }}</div>@endif</div></div>@endforeach</section>@endif @break
+@case('habilidades')@if($habilidades->isNotEmpty())<section class="sec b-hab"><h2><span>{{ $t('Habilidades') }}</span></h2><ul class="chips">@foreach($habilidades as $h)<li>{{ $h->habilidad }}</li>@endforeach</ul></section>@endif @break
+@case('idiomas')@if($idiomas->isNotEmpty())<section class="sec b-idi"><h2><span>{{ $t('Idiomas') }}</span></h2><ul class="idiomas">@foreach($idiomas as $x)<li><span><b>{{ $x->nombre($lang) }}</b><em>{{ $x->nivelTexto($lang) }}</em></span><span class="pts">@for($i = 1; $i <= 5; $i++)<i class="{{ $i <= $x->puntos() ? 'si' : '' }}"></i>@endfor</span></li>@endforeach</ul></section>@endif @break
+@case('datos')@if(count($datosPro))<section class="sec b-dat"><h2><span>{{ $t('Datos personales') }}</span></h2><dl>@foreach($datosPro as [$k, $v])<div><dt>{{ $k }}</dt><dd>{{ $v }}</dd></div>@endforeach</dl></section>@endif @break
+@case('familia')@if(count($familia))<section class="sec b-fam"><h2><span>{{ $t('Familia') }}</span></h2><dl>@foreach($familia as [$k, $v])<div><dt>{{ $k }}</dt><dd>{{ $v }}</dd></div>@endforeach</dl></section>@endif @break
+@case('referencias')@if($referencias->isNotEmpty())<section class="sec b-ref"><h2><span>{{ $t('Referencias') }}</span></h2><div class="refs">@foreach($referencias as $ref)<div class="ref"><b>{{ $ref->nombreConTratamiento() }}</b>@if($ref->detalle)<span>{{ $ref->detalle }}</span>@endif @if($ref->telefono)<span>{{ $ref->telefono }}</span>@endif @if($ref->correo)<span>{{ $ref->correo }}</span>@endif</div>@endforeach</div></section>@endif @break
+@endswitch

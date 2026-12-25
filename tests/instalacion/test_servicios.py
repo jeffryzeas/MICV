@@ -18,6 +18,12 @@ class InstalacionTest(unittest.TestCase):
         r=subprocess.run(['bash','-n',str(ROOT/'bin/instalar-libros.sh')],capture_output=True)
         self.assertEqual(r.returncode,0,r.stderr)
 
+    def test_registro_del_vps_no_corre_desde_la_carpeta_web(self):
+        t=(ROOT/'bin/instalar-registro-vps.sh').read_text()
+        self.assertIn('/usr/local/lib/micv/registro-vps.py',t);self.assertIn('ProtectSystem=strict',t);self.assertIn('PrivateNetwork=true',t);self.assertNotIn('sudoers',t);self.assertNotIn('usermod',t)
+        self.assertNotIn('ExecStart=/usr/bin/python3 -I $micv_raiz',t);self.assertIn('bin/instalar-registro-vps.sh',(ROOT/'bin/instalar-sistema.sh').read_text())
+        r=subprocess.run(['bash',str(ROOT/'bin/instalar-registro-vps.sh'),'--plan'],capture_output=True,text=True);self.assertEqual(r.returncode,0,r.stderr)
+
     def test_todos_los_trabajadores_tienen_usuario_sin_privilegios_y_arranque_persistente(self):
         result=s.unidades('/var/www/micv','/usr/bin/php8.3','www-data')
         jobs=[body for name,body in result.items() if name.endswith('.service') and 'Type=simple' in body]
@@ -34,7 +40,7 @@ class InstalacionTest(unittest.TestCase):
         with self.assertRaises(ValueError):s.nginx('/var/www/micv','micv.test; return 200','/run/php/php8.3-fpm.sock')
     def test_nginx_solo_public_y_rutas_laravel_con_consulta(self):
         text=s.nginx('/var/www/micv','micv.example.test','/run/php/php8.3-fpm.sock')
-        self.assertIn('root /var/www/micv/public;',text);self.assertIn('try_files $uri $uri/ /index.php?$query_string;',text);self.assertIn('fastcgi_pass unix:/run/php/php8.3-fpm.sock;',text);self.assertIn('deny all',text)
+        self.assertIn('root /var/www/micv/public;',text);self.assertIn('try_files $uri $uri/ /index.php?$query_string;',text);self.assertIn('fastcgi_pass unix:/run/php/php8.3-fpm.sock;',text);self.assertIn('deny all',text);self.assertIn('server_tokens off;',text);self.assertIn(r'location ~ ^/(?!index\.php$).+\.php$ { return 404; }',text)
     def test_plan_no_ejecuta_gestores_de_paquetes_ni_servicios(self):
         with tempfile.TemporaryDirectory() as d:
             for name in ['systemctl','apt-get','composer','curl']:

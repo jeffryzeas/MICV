@@ -31,7 +31,8 @@ Route::prefix('whatsapp')->name('whatsapp.')->middleware('rol:admin')->group(fun
     Route::post('clientes/{cliente}/enviar/{tipo}', [K::class, 'ofrecer'])->whereIn('tipo', ['cv', 'tarjeta'])->name('ofrecer')->middleware('throttle:20,1,micv-wa-ofrecer-');
 
     Route::get('plantillas', [P::class, 'index'])->name('plantillas');
-    Route::post('plantillas/sistema/{cual}', [P::class, 'sistema'])->whereIn('cual', ['codigo', 'aviso', 'rec_resumen', 'cumple'])->name('plantillas.sistema');
+    Route::post('plantillas/sistema/{cual}', [P::class, 'sistema'])->whereIn('cual', ['codigo', 'aviso', 'rec_resumen', 'cumple', 'saludo'])->name('plantillas.sistema');
+    Route::post('plantillas/sugeridas/{clave}', [P::class, 'sugerida'])->name('plantillas.sugerida')->middleware('throttle:10,1,micv-wa-sug-');
     Route::post('plantillas', [P::class, 'store'])->name('plantillas.store');
     Route::post('plantillas/sincronizar', [P::class, 'sincronizar'])->name('plantillas.sincronizar');
     Route::post('plantillas/{plantilla}/variables', [P::class, 'variables'])->name('plantillas.variables');

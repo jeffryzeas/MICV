@@ -12,6 +12,16 @@ use App\Support\CvTexto;
 class CvDatos
 {
     public const DISENOS = [
+        'panorama' => 'Panorama',
+        'retrato' => 'Retrato',
+        'linea' => 'Línea',
+        'gala' => 'Gala',
+        'mosaico' => 'Mosaico',
+        'bitacora' => 'Bitácora',
+        'distincion' => 'Distinción',
+        'brote' => 'Brote',
+        'dueto' => 'Dueto',
+        'capital' => 'Capital',
         'clasico' => 'Clásico formal',
         'elegante' => 'Elegante',
         'esencial' => 'Esencial',
@@ -55,13 +65,43 @@ class CvDatos
         'ats'=>'ATS · Texto limpio',
     ];
 
-    public const NUEVOS = ['aurora','marea','azulejo','coral','oliva','zafiro','amatista','ocre','petalo','bosque','balance','directivo','portafolio','consultor','tecnico','cronologia','sereno','impacto','editorial','trayectoria'];
-    public const PALETAS_NUEVAS = ['aurora'=>'lavanda','marea'=>'oceano','azulejo'=>'indigo','coral'=>'coral','oliva'=>'oliva','zafiro'=>'marino','amatista'=>'lavanda','ocre'=>'terracota','petalo'=>'rosa','bosque'=>'esmeralda'];
+    /** Los diez más recientes (llevan la etiqueta «Nuevo» y van primero). */
+    public const NUEVOS = ['panorama', 'retrato', 'linea', 'gala', 'mosaico', 'bitacora', 'distincion', 'brote', 'dueto', 'capital'];
+
+    /** Los que mejor se ven en general: salen de primero para elegir rápido. */
+    public const RECOMENDADOS = ['panorama', 'retrato', 'linea', 'mosaico', 'esencial', 'gala', 'bitacora', 'ats'];
+
+    /** Diseños donde la foto se luce. */
+    public const CON_FOTO = ['panorama', 'retrato', 'gala', 'mosaico', 'bitacora', 'distincion', 'brote', 'dueto', 'capital', 'pro', 'orbita', 'moderno', 'estudio', 'horizonte', 'prisma', 'balance', 'aurora', 'coral', 'petalo', 'amatista', 'zafiro'];
+
+    /** Color con el que se ve mejor cada diseño (se propone al elegirlo; la persona lo puede cambiar). */
+    public const PALETAS_NUEVAS = ['panorama' => 'cielo', 'retrato' => 'carbon', 'linea' => 'cereza', 'gala' => 'dorado', 'mosaico' => 'indigo', 'bitacora' => 'esmeralda', 'distincion' => 'vino', 'brote' => 'oceano', 'dueto' => 'terracota', 'capital' => 'marino', 'aurora'=>'lavanda','marea'=>'oceano','azulejo'=>'indigo','coral'=>'coral','oliva'=>'oliva','zafiro'=>'marino','amatista'=>'lavanda','ocre'=>'terracota','petalo'=>'rosa','bosque'=>'esmeralda'];
     public const COLORIDOS = ['aurora','marea','azulejo','coral','oliva','zafiro','amatista','ocre','petalo','bosque'];
-    public const SENCILLOS = ['clasico','elegante','esencial','lineal','folio','ejecutivo','directivo','consultor','ats'];
+    public const SENCILLOS = ['linea','distincion','capital','clasico','elegante','esencial','lineal','folio','ejecutivo','directivo','consultor','ats'];
+
+    /** Filtros de la galería a los que pertenece un diseño. */
+    public static function filtros(string $d): array
+    {
+        return array_keys(array_filter([
+            'recomendados' => in_array($d, self::RECOMENDADOS, true), 'nuevos' => in_array($d, self::NUEVOS, true),
+            'sencillos' => in_array($d, self::SENCILLOS, true), 'foto' => in_array($d, self::CON_FOTO, true),
+            'color' => in_array($d, self::COLORIDOS, true) || in_array($d, ['panorama', 'mosaico', 'brote', 'dueto', 'creativo', 'carta', 'portafolio', 'impacto'], true),
+            'ats' => $d === 'ats',
+        ]));
+    }
 
     /** Descripción corta para los selectores. */
     public const DESCRIPCION = [
+        'panorama' => 'Encabezado ancho de color con foto redonda grande',
+        'retrato' => 'Foto a toda la columna, nombre grande y datos a la derecha',
+        'linea' => 'Minimalista: letra grande, mucho blanco y un solo color',
+        'gala' => 'Negro y dorado, letra elegante; para puestos ejecutivos',
+        'mosaico' => 'Tarjetas de colores ordenadas, muy actual',
+        'bitacora' => 'Línea de tiempo numerada con fechas al margen',
+        'distincion' => 'Marco doble, letra clásica y centrado; formal',
+        'brote' => 'Formas orgánicas y suaves; cercano y creativo',
+        'dueto' => 'Dos tonos con nombre grande e inicial de fondo',
+        'capital' => 'Inicial o foto en bloque, secciones en fila y pie de color',
         'estudio' => 'Encabezado compacto y bloques de experiencia',
         'lineal' => 'Una columna sencilla y lectura rápida',
         'academico' => 'Perfil académico con secciones horizontales',

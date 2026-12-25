@@ -97,7 +97,7 @@ Route::post("activar-acceso/{token}", [
 
 // Solicitudes privadas por enlace temporal. Nunca crean una ficha sin revisión.
 // Driver: enlaces públicos (sin cuenta).
-Route::prefix('d/{token}')->name('driver.publico')->where(['token' => '[A-Za-z0-9]{32}'])->middleware('throttle:240,1,micv-driver-publico-')->group(function () {
+Route::prefix('d/{token}')->name('driver.publico')->where(['token' => '[A-Za-z0-9]{32}'])->middleware('throttle:1200,1,micv-driver-publico-')->group(function () {
     Route::get('/', [\App\Http\Controllers\DriverPublicoController::class, 'mostrar']);
     Route::post('/', [\App\Http\Controllers\DriverPublicoController::class, 'clave'])->name('.clave')->middleware('throttle:20,1,micv-driver-clave-');
     Route::get('lista', [\App\Http\Controllers\DriverPublicoController::class, 'listar'])->name('.lista');
@@ -210,6 +210,8 @@ Route::middleware(["auth", "activo", "verificado", "terminos"])->group(
 
         Route::get('admin/monitoreo',[\App\Http\Controllers\Admin\MonitoreoController::class,'index'])->name('admin.monitoreo.index')->middleware('rol:admin');
         Route::get('admin/monitoreo/estado',[\App\Http\Controllers\Admin\MonitoreoController::class,'estado'])->name('admin.monitoreo.estado')->middleware(['rol:admin','throttle:30,1,micv-monitoreo-']);
+        Route::get('admin/errores-vps', [\App\Http\Controllers\Admin\ErrorVpsController::class, 'index'])->name('admin.errores-vps.index')->middleware('rol:admin');
+        Route::post('admin/errores-vps/visto', [\App\Http\Controllers\Admin\ErrorVpsController::class, 'visto'])->name('admin.errores-vps.visto')->middleware('rol:admin');
         require __DIR__.'/postulaciones.php';
         require __DIR__.'/tiktok.php';
         require __DIR__.'/telegram-cv.php';

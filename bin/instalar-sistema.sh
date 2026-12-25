@@ -210,5 +210,6 @@ if [[ ! -f storage/app/modelos/u2net_human_seg.onnx ]]; then
 fi
 systemctl --no-pager --full status "${micv_activar[@]}"
 if (( micv_monitoreo )); then bash bin/instalar-monitoreo.sh; fi
+if ! MICV_USUARIO="$micv_usuario" bash bin/instalar-registro-vps.sh; then echo 'Registro de errores del VPS pendiente. Puede repetir bin/instalar-registro-vps.sh.' >&2; fi
 echo 'Mi CV instalado/actualizado. Los servicios arrancarán también al reiniciar el VPS.'
 echo 'Configure Gmail y vincule Telegram desde el panel; las credenciales existentes se conservan.'

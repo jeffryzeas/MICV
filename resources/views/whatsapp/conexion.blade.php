@@ -7,6 +7,19 @@
         $appLista = $cuenta->puedeVincularConMeta();
     @endphp
 
+    @if($cuenta->conectada() && !$cuenta->app_secret)
+        <section class="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-4">
+            <h3 class="flex items-center gap-2 font-bold text-amber-900"><x-icono name="shield-alert" class="size-5"/> Falta la clave secreta de la app</h3>
+            <p class="mt-1 text-sm text-amber-900">Sin ella no se puede comprobar que los mensajes que entran vienen de verdad de Meta. Cópiela en Meta: <b>Configuración de la app → Básica → Clave secreta</b>.</p>
+            <form method="POST" action="{{ route('whatsapp.conexion.app') }}" class="mt-3 flex flex-wrap items-end gap-3">@csrf
+                <input type="hidden" name="version" value="{{ $cuenta->version ?: 'v26.0' }}"><input type="hidden" name="config_id" value="{{ $cuenta->config_id }}">
+                <label class="grid gap-1 text-sm"><span class="font-semibold text-gray-700">ID de la app</span><input name="app_id" value="{{ old('app_id', $cuenta->app_id) }}" required inputmode="numeric" class="campo font-mono"></label>
+                <label class="grid gap-1 text-sm"><span class="font-semibold text-gray-700">Clave secreta</span><input type="password" name="app_secret" required autocomplete="off" class="campo font-mono"></label>
+                <button class="btn btn-pri">Guardar</button>
+            </form>
+            @if($errors->hasAny(['app_id', 'app_secret']))<p class="mt-2 text-sm text-red-600">{{ $errors->first() }}</p>@endif
+        </section>
+    @endif
     @if($cuenta->conectada())
         <section class="wab-hero ok">
             <div class="wab-hero-ic"><x-icono name="circle-check" class="size-8"/></div>

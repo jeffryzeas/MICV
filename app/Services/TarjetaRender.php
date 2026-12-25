@@ -20,7 +20,7 @@ class TarjetaRender
         [$nombreDis, $categoria, $layout, $col, $iconos] = $t->disenoDatos();
         if ($t->color && preg_match('/^#[0-9a-fA-F]{6}$/', $t->color)) {
             $col['p'] = $t->color;
-            if (in_array($layout, ['elegante'], true)) {
+            if (in_array($layout, ['elegante', 'degradado'], true)) {
                 $col['f'] = $t->color;
             }
         }

@@ -27,6 +27,7 @@ class Mensajeria
         'profesion' => 'Profesión del cliente',
         'correo' => 'Correo del cliente',
         'negocio' => 'Nombre del negocio',
+        'saludo' => 'Buenos días / tardes / noches (según la hora)',
         'fecha' => 'Fecha de hoy',
         'libre' => 'Lo escribo al enviar',
     ];
@@ -101,13 +102,29 @@ class Mensajeria
 
     // ───────────── Plantillas: valores de las variables
 
-    public function valor(string $campo, ?Cliente $c): string
+    /** «buenos días», «buenas tardes» o «buenas noches», según la hora donde está la persona. */
+    public static function saludo(?string $waId = null, ?\DateTimeInterface $cuando = null): string
+    {
+        $zona = config('app.timezone');
+        foreach (['507' => 'America/Panama', '593' => 'America/Guayaquil', '52' => 'America/Mexico_City', '57' => 'America/Bogota', '51' => 'America/Lima', '34' => 'Europe/Madrid'] as $pre => $z) {
+            if ($waId && str_starts_with($waId, (string) $pre)) {
+                $zona = $z;
+                break;
+            }
+        }
+        $h = (int) \Illuminate\Support\Carbon::instance($cuando ?? now())->timezone($zona)->format('G');
+
+        return $h < 4 ? 'buenas noches' : ($h < 12 ? 'buenos días' : ($h < 18 ? 'buenas tardes' : 'buenas noches'));
+    }
+
+    public function valor(string $campo, ?Cliente $c, ?string $waId = null, ?\DateTimeInterface $cuando = null): string
     {
         return match ($campo) {
             'primer_nombre' => (string) ($c?->primer_nombre ?? ''),
             'nombre_completo' => (string) ($c?->nombreCompleto() ?? ''),
             'profesion' => (string) ($c?->profesion ?? ''),
             'correo' => (string) ($c?->correo ?? ''),
+            'saludo' => self::saludo($waId, $cuando),
             'negocio' => (string) (Configuracion::actual()->nombre_negocio ?: config('app.name')),
             'fecha' => now()->locale('es')->isoFormat('D [de] MMMM [de] YYYY'),
             default => '',
@@ -115,14 +132,14 @@ class Mensajeria
     }
 
     /** Valores finales de cada variable: los automáticos salen del cliente; los «libres», de lo escrito. */
-    public function valores(Plantilla $p, ?Cliente $c, array $escritos): array
+    public function valores(Plantilla $p, ?Cliente $c, array $escritos, ?string $waId = null, ?\DateTimeInterface $cuando = null): array
     {
         $out = [];
         for ($i = 1; $i <= $p->cantidadVariables(); $i++) {
             $campo = $p->variables[$i] ?? 'libre';
             $v = trim((string) ($escritos[$i] ?? ''));
             if ($v === '' && $campo !== 'libre') {
-                $v = $this->valor($campo, $c);
+                $v = $this->valor($campo, $c, $waId, $cuando);
             }
             if ($v === '') {
                 throw new RuntimeException("Falta el dato {{{$i}}} de la plantilla.");
@@ -153,13 +170,13 @@ class Mensajeria
         ]);
     }
 
-    public function enviarTexto(Contacto $k, string $texto, User $u, ?\DateTimeInterface $cuando = null, ?string $respondeA = null): Mensaje
+    public function enviarTexto(Contacto $k, string $texto, User $u, ?\DateTimeInterface $cuando = null, ?string $respondeA = null, bool $conSaludo = false): Mensaje
     {
         $texto = trim($texto);
         if ($texto === '' || mb_strlen($texto) > 4096) {
             throw new RuntimeException('El mensaje debe tener entre 1 y 4096 letras.');
         }
-        $m = $this->nuevo($k, $u, ['tipo' => 'text', 'cuerpo' => $texto, 'datos' => $respondeA ? ['responde_a' => $respondeA] : null], $cuando);
+        $m = $this->nuevo($k, $u, ['tipo' => 'text', 'cuerpo' => $texto, 'datos' => array_filter(['responde_a' => $respondeA, 'con_saludo' => $conSaludo]) ?: null], $cuando);
 
         return $m->estado === 'pendiente' ? $this->despachar($m) : $m;
     }
@@ -177,7 +194,7 @@ class Mensajeria
         if (in_array($p->encabezado, ['DOCUMENT', 'IMAGE'], true) && !$archivo) {
             throw new RuntimeException('Esta plantilla lleva un archivo en el encabezado: adjunte uno o envíe el CV.');
         }
-        $valores = $this->valores($p, $k->cliente, $escritos);
+        $valores = $this->valores($p, $k->cliente, $escritos, $k->wa_id, $cuando);
         $datos = ['valores' => $valores] + ($botones ? ['botones' => array_values($botones)] : []);
         $m = $this->nuevo($k, $u, ['tipo' => 'template', 'plantilla_id' => $p->id, 'cuerpo' => self::texto($p, $valores), 'datos' => $datos] + ($archivo ?? []), $cuando);
 
@@ -204,10 +221,10 @@ class Mensajeria
         return ['archivo' => $ruta, 'archivo_nombre' => $nombre, 'archivo_mime' => $mime];
     }
 
-    public function enviarArchivo(Contacto $k, array $archivo, ?string $leyenda, User $u, ?\DateTimeInterface $cuando = null): Mensaje
+    public function enviarArchivo(Contacto $k, array $archivo, ?string $leyenda, User $u, ?\DateTimeInterface $cuando = null, bool $conSaludo = false): Mensaje
     {
         $tipo = self::TIPOS_ARCHIVO[$archivo['archivo_mime']] ?? 'document';
-        $m = $this->nuevo($k, $u, ['tipo' => $tipo, 'cuerpo' => $leyenda ? mb_substr(trim($leyenda), 0, 1024) : null] + $archivo, $cuando);
+        $m = $this->nuevo($k, $u, ['tipo' => $tipo, 'cuerpo' => $leyenda ? mb_substr(trim($leyenda), 0, 1024) : null, 'datos' => $conSaludo ? ['con_saludo' => true] : null] + $archivo, $cuando);
 
         return $m->estado === 'pendiente' ? $this->despachar($m) : $m;
     }
@@ -269,7 +286,7 @@ class Mensajeria
                     continue;
                 }
                 try {
-                    $valores = $this->valores($p, $k->cliente, $escritos);
+                    $valores = $this->valores($p, $k->cliente, $escritos, $k->wa_id, $inicio);
                 } catch (RuntimeException $e) {
                     $r['saltados'][] = [$nombre, $e->getMessage().' (no se encontró en su ficha)'];
                     continue;
@@ -316,6 +333,9 @@ class Mensajeria
             if ($k->no_contactar) {
                 throw new RuntimeException('Este contacto pidió no recibir mensajes (escribió «BAJA»).');
             }
+            if ($m->tipo !== 'template' && !$k->ventanaAbierta() && !empty($m->datos['con_saludo']) && Plantilla::delSistema('saludo')) {
+                return $this->saludarPrimero($m);
+            }
             if ($m->tipo !== 'template' && !$k->ventanaAbierta()) {
                 throw new RuntimeException(Api::ERRORES[131047]);
             }
@@ -337,6 +357,47 @@ class Mensajeria
         }
 
         return $m->refresh();
+    }
+
+    /** Días que un mensaje espera a que el cliente toque «Ver mensaje». */
+    public const DIAS_ESPERA = 7;
+
+    /**
+     * Inicio de conversación: el mensaje queda guardado y al cliente le llega la plantilla con «Ver mensaje».
+     * Si ya tiene un aviso de hoy sin responder, no se le manda otro: los mensajes salen juntos.
+     */
+    private function saludarPrimero(Mensaje $m): Mensaje
+    {
+        $k = $m->contacto;
+        $p = Plantilla::delSistema('saludo') ?? throw new RuntimeException('Falta la plantilla «Inicio de conversación»: créela en WhatsApp → Plantillas y espere la aprobación de Meta.');
+        $yaAvisado = Mensaje::where('contacto_id', $k->id)->where('plantilla_id', $p->id)->whereIn('estado', ['enviado', 'entregado', 'leido'])->where('created_at', '>=', now()->subDay())->exists();
+        if (!$yaAvisado) {
+            $nombre = $k->cliente?->primer_nombre ?: trim(preg_replace('/[^\p{L} ]/u', '', explode(' ', trim((string) ($k->nombre_celular ?: $k->nombre_perfil)))[0]));
+            $a = $this->enviarPlantilla($k, $p, [1 => $nombre ?: 'estimado cliente'], $m->usuario ?? User::where('rol', 'admin')->orderBy('id')->firstOrFail(), null, null, ['msj:ver']);
+            if ($a->estado === 'fallido') {
+                throw new RuntimeException($a->error ?: 'No se pudo enviar el aviso.');
+            }
+        }
+        $m->update(['estado' => 'esperando', 'error' => null, 'programado_para' => null]);
+
+        return $m->refresh();
+    }
+
+    /** El cliente tocó «Ver mensaje» (o escribió): salen, en orden, los mensajes que lo esperaban. */
+    public function entregarEnEspera(Contacto $k): int
+    {
+        Mensaje::where('contacto_id', $k->id)->where('estado', 'esperando')
+            ->where(fn ($q) => $k->no_contactar ? $q : $q->where('created_at', '<', now()->subDays(self::DIAS_ESPERA)))->update(['estado' => 'cancelado']);
+        $n = 0;
+        foreach (Mensaje::where('contacto_id', $k->id)->where('estado', 'esperando')->orderBy('id')->pluck('id') as $id) {
+            // Se toma de forma atómica: si Meta repite el aviso o tocan dos veces, solo sale una vez.
+            if (Mensaje::whereKey($id)->where('estado', 'esperando')->update(['estado' => 'pendiente'])) {
+                $this->despachar(Mensaje::findOrFail($id));
+                $n++;
+            }
+        }
+
+        return $n;
     }
 
     /** «CV de cada cliente»: el PDF se genera justo antes de enviar. */

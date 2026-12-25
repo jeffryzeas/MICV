@@ -3,6 +3,8 @@ namespace App\Services;
 use App\Models\{Cliente,ClienteEstudio,ClienteExperiencia,ClienteHabilidad,ClienteIdioma,ClienteReferencia};
 use Illuminate\Database\Eloquent\Collection;
 class CvEjemplo {
+ /** Retrato dibujado (no es una persona real) para las capturas de ejemplo. */
+ public static function retrato(): string { return 'data:image/svg+xml;base64,'.base64_encode((string) file_get_contents(resource_path('cv/ejemplo-retrato.svg'))); }
  public static function cliente(): Cliente {
   $c=new Cliente(['primer_nombre'=>'Lorem','segundo_nombre'=>'Ipsum','primer_apellido'=>'Dolor','segundo_apellido'=>'Sit','pais'=>'NI','nacionalidad'=>'Nicaragüense','profesion'=>'Administración y atención al cliente','perfil_profesional'=>'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Profesional con experiencia en organización de procesos, atención al cliente y trabajo colaborativo. Orientación a resultados, comunicación clara y aprendizaje continuo.','direccion'=>'Ciudad de ejemplo · Dirección demostrativa','telefono'=>'8888 0000','telefono_codigo_pais'=>'+505','correo'=>'lorem.ipsum@example.com','fecha_nacimiento'=>'1998-05-15','estado_civil'=>'soltero','disponibilidad'=>'Inmediata']);
   $c->setRelation('cybers',new Collection());

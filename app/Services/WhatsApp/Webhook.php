@@ -110,6 +110,15 @@ class Webhook
             $k->archivado = false; // vuelve a la bandeja cuando el cliente escribe
         }
         $k->save();
+        // ¿Tenía mensajes esperando el «Ver mensaje»? Salen después de contestarle a Meta.
+        if ($tipo !== 'reaction' && Mensaje::where('contacto_id', $k->id)->where('estado', 'esperando')->exists()) {
+            $contactoId = $k->id;
+            app()->terminating(function () use ($contactoId) {
+                if ($c = Contacto::find($contactoId)) {
+                    app(Mensajeria::class)->entregarEnEspera($c);
+                }
+            });
+        }
         // ¿El jefe de una recicladora tocó «Ver mensajes» en el aviso de la tarde? Se le mandan los textos del día.
         if (str_starts_with((string) ($datos['payload'] ?? ''), 'rec:')
             || (in_array($tipo, ['text', 'button', 'interactive'], true) && \App\Models\Reciclaje\Aviso::withoutGlobalScopes()->where('tipo', 'resumen')

@@ -59,7 +59,12 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('chat-escribir',fn(Request $r)=>Limit::perMinute(30)->by('chat-escribir:'.$r->route()?->getName().':'.$quien($r)));
         RateLimiter::for('chat-perfil',fn(Request $r)=>Limit::perMinute(20)->by('chat-perfil:'.$quien($r)));
         RateLimiter::for('chat-subir',fn(Request $r)=>Limit::perMinute(600)->by('chat-subir:'.$quien($r)));
-        RateLimiter::for('global', fn (Request $r) => Limit::perMinute($r->routeIs('chat.*')?600:240)->by(($r->routeIs('chat.*')?'global-chat:':'global:').$quien($r)));
+        // El Driver pide una miniatura por foto y sube cada archivo por partes: con 240 se frenaba al pasar de unas 80 fotos.
+        RateLimiter::for('global', fn (Request $r) => match (true) {
+            $r->routeIs('driver.*') => Limit::perMinute($r->user() ? 6000 : 1500)->by('global-driver:'.$quien($r)),
+            $r->routeIs('chat.*') => Limit::perMinute(600)->by('global-chat:'.$quien($r)),
+            default => Limit::perMinute(240)->by('global:'.$quien($r)),
+        });
 
         // Inicio de sesión: por usuario+IP (adivinar contraseñas) y por IP (probar muchos usuarios).
         RateLimiter::for('login', fn (Request $r) => [
