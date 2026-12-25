@@ -24,6 +24,9 @@ class Nino extends Model
                 $q->whereHas('clase');
             }
         });
+        static::creating(function (self $n) {
+            $n->codigo = $n->codigo ?: Perfil::siguiente((int) ($n->cyber_id ?: \App\Support\Iglesia::negocioId()), 'nino', 'N', 4, false);
+        });
         static::saving(function (self $n) {
             $n->codigo_hash = filled($n->codigo_nacimiento) ? hash_hmac('sha256', $n->codigo_nacimiento, (string) config('app.key')) : null;
         });
@@ -37,6 +40,30 @@ class Nino extends Model
     public function miembro()
     {
         return $this->belongsTo(Miembro::class);
+    }
+
+    public function madreMiembro()
+    {
+        return $this->belongsTo(Miembro::class, 'madre_id');
+    }
+
+    public function padreMiembro()
+    {
+        return $this->belongsTo(Miembro::class, 'padre_id');
+    }
+
+    public function scopeBuscar($q, ?string $t)
+    {
+        foreach (array_filter(preg_split('/\s+/', trim((string) $t))) as $p) {
+            $l = '%'.addcslashes($p, '%_\\').'%';
+            $q->where(function ($w) use ($l) {
+                foreach (['nombres', 'apellidos', 'codigo', 'madre', 'padre', 'responsable'] as $c) {
+                    $w->orWhere($c, 'like', $l);
+                }
+            });
+        }
+
+        return $q;
     }
 
     public function asistencias()

@@ -7,7 +7,6 @@ use App\Models\Iglesia\Directiva;
 use App\Models\Iglesia\Documento;
 use App\Models\Iglesia\Miembro;
 use App\Models\Iglesia\Perfil;
-use App\Support\Archivos;
 use App\Support\Iglesia;
 use Illuminate\Support\Carbon;
 
@@ -28,8 +27,6 @@ class Emisor
         'carta_permiso' => ['Carta de solicitud (permiso, local, apoyo)', 'stamp', 'directiva', false, 'CS', 'Solicitud'],
         'carta_libre' => ['Carta libre', 'pen-line', 'libre', false, 'CL', 'Carta'],
     ];
-
-    public const DISENOS = ['clasico' => 'Clásico con marco dorado', 'elegante' => 'Elegante oscuro', 'moderno' => 'Moderno de color'];
 
     public static function fecha($f): string
     {
@@ -78,16 +75,17 @@ class Emisor
     /** Emite: numera, da código público y congela los datos. */
     public function emitir(string $tipo, array $d, ?Miembro $m, ?Ceremonia $c, ?Directiva $dir): Documento
     {
-        [$nombre, , $de, $cert, $pre] = self::TIPOS[$tipo];
+        [$nombre, , , , $pre] = self::TIPOS[$tipo];
         $p = Iglesia::perfil();
         $titular = match (true) {
             $c !== null => $c->titular(),
             $m !== null => $m->nombreCompleto(),
             default => $d['destinatario'] ?: ($dir?->nombre ?: $nombre),
         };
+        // Se firma a mano sobre el papel: el sistema deja la raya con el nombre debajo.
         $firmas = array_values(array_filter([
-            $p->pastor_nombre || $d['firma1'] ? ['nombre' => $d['firma1'] ?: $p->pastor_nombre, 'cargo' => $d['cargo1'] ?: 'Pastor', 'img' => !$d['firma1'] || $d['firma1'] === $p->pastor_nombre ? 'pastor' : null] : null,
-            $d['firma2'] ? ['nombre' => $d['firma2'], 'cargo' => $d['cargo2'] ?: 'Secretario', 'img' => $d['firma2'] === $p->secretario_nombre ? 'secretario' : null] : null,
+            $p->pastor_nombre || $d['firma1'] ? ['nombre' => $d['firma1'] ?: $p->pastor_nombre, 'cargo' => $d['cargo1'] ?: $p->cargoPastor()] : null,
+            $d['firma2'] ? ['nombre' => $d['firma2'], 'cargo' => $d['cargo2'] ?: 'Secretario(a)'] : null,
         ]));
         $campo = $m?->campo ?: ($c?->campo ?: $dir?->campo);
 
@@ -96,7 +94,7 @@ class Emisor
             'miembro_id' => $m?->id, 'ceremonia_id' => $c?->id, 'directiva_id' => $dir?->id, 'campo_id' => $campo?->id,
             'titular' => mb_substr($titular, 0, 200), 'fecha' => $d['fecha'], 'vence_en' => $d['vence_en'] ?? null, 'user_id' => auth()->id(),
             'datos' => ['iglesia' => $p->copia() + ['campo' => $campo?->nombre], 'titulo' => $d['titulo'] ?: self::TIPOS[$tipo][5], 'cuerpo' => trim($d['cuerpo']), 'destinatario' => $d['destinatario'], 'firmas' => $firmas,
-                'diseno' => $cert ? ($d['diseno'] ?: 'clasico') : 'carta', 'nombres' => $c && $c->tipo === 'matrimonio' ? [$c->nombre, $c->nombre2] : [$titular],
+                'nombres' => $c && $c->tipo === 'matrimonio' ? [$c->nombre, $c->nombre2] : [$titular],
                 'testigos' => array_values(array_filter((array) ($c?->testigos ?? []))), 'registro' => $c ? array_filter(['Registro' => $c->numero, 'Libro' => $c->libro, 'Folio' => $c->folio]) : []],
         ]);
     }
@@ -113,15 +111,14 @@ class Emisor
         return $c;
     }
 
-    /** Imágenes que acompañan al documento (logo, firmas y sello se toman del perfil). */
+    /** Hoja lista para imprimir. */
     public function html(Documento $doc): string
     {
         $p = Perfil::where('cyber_id', $doc->cyber_id)->firstOrFail();
         $vista = self::TIPOS[$doc->tipo][3] ? 'iglesia.pdf.certificado' : 'iglesia.pdf.carta';
 
         return view($vista, [
-            'doc' => $doc, 'd' => $doc->datos, 'logo' => $p->logoData(), 'sello' => Archivos::dataUri($p->sello),
-            'imgFirma' => ['pastor' => Archivos::dataUri($p->firma_pastor), 'secretario' => Archivos::dataUri($p->firma_secretario)], 'qr' => Hoja::qr($doc->urlValidar()),
+            'doc' => $doc, 'd' => $doc->datos, 'logo' => $p->logoData(), 'qr' => Hoja::qr($doc->urlValidar()),
         ])->render();
     }
 }

@@ -63,7 +63,7 @@ class DocumentoController extends Controller
     public function store(Request $r, Emisor $e)
     {
         $d = $r->validate(['tipo' => ['required', Rule::in(array_keys(Emisor::TIPOS))], 'fecha' => 'required|date|before_or_equal:today', 'vence_en' => 'nullable|date|after:today', 'titulo' => 'nullable|string|max:80', 'cuerpo' => 'required|string|max:5000', 'destinatario' => 'nullable|string|max:300',
-            'diseno' => ['nullable', Rule::in(array_keys(Emisor::DISENOS))], 'firma1' => 'nullable|string|max:150', 'cargo1' => 'nullable|string|max:80', 'firma2' => 'nullable|string|max:150', 'cargo2' => 'nullable|string|max:80'], [], ['cuerpo' => 'texto', 'vence_en' => 'vencimiento']);
+            'firma1' => 'nullable|string|max:150', 'cargo1' => 'nullable|string|max:80', 'firma2' => 'nullable|string|max:150', 'cargo2' => 'nullable|string|max:80'], [], ['cuerpo' => 'texto', 'vence_en' => 'vencimiento']);
         [$m, $c, $dir] = $this->origen($r, $d['tipo']);
         [, , $de, $cert] = Emisor::TIPOS[$d['tipo']];
         if (($de === 'miembro' && !$m) || (in_array($de, ['bautismo', 'presentacion', 'matrimonio'], true) && !$c)) {
@@ -72,9 +72,9 @@ class DocumentoController extends Controller
         if ($cert && mb_strlen($d['cuerpo']) > 700) {
             throw ValidationException::withMessages(['cuerpo' => 'El texto de un certificado puede tener hasta 700 letras para que quepa en la hoja.']);
         }
-        $d += array_fill_keys(['titulo', 'destinatario', 'diseno', 'firma1', 'cargo1', 'firma2', 'cargo2'], null);
+        $d += array_fill_keys(['titulo', 'destinatario', 'firma1', 'cargo1', 'firma2', 'cargo2'], null);
         if (!$d['firma1'] && !Iglesia::perfil()->pastor_nombre) {
-            throw ValidationException::withMessages(['firma1' => 'Escriba quién firma (o póngalo en Datos de la iglesia).']);
+            throw ValidationException::withMessages(['firma1' => 'Registre primero al pastor en Datos de la iglesia, o escriba quién firma.']);
         }
         $doc = DB::transaction(function () use ($e, $d, $m, $c, $dir) {
             $doc = $e->emitir($d['tipo'], $d, $m, $c, $dir);

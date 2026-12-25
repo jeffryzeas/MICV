@@ -34,6 +34,18 @@ class Miembro extends Model
         return $this->belongsTo(self::class, 'conyuge_id');
     }
 
+    /** Hijos registrados como niños de la iglesia. */
+    public function hijos()
+    {
+        return Nino::where(fn ($q) => $q->where('madre_id', $this->id)->orWhere('padre_id', $this->id))->orderBy('fecha_nacimiento');
+    }
+
+    /** Domingos en los que se le pasó lista. */
+    public function domingos()
+    {
+        return $this->hasMany(CultoPersona::class);
+    }
+
     public function historial()
     {
         return $this->hasMany(Historial::class)->orderByDesc('fecha')->orderByDesc('id');
@@ -128,9 +140,14 @@ class Miembro extends Model
     {
         $antes = $this->estado;
         $despues = Iglesia::HECHOS[$tipo][2] ?? null;
-        // Un bautismo no saca a nadie de «trasladado» o «fallecido» si se registra con atraso.
-        if ($tipo === 'bautismo' && $antes !== 'catecumeno') {
+        // Un bautismo no saca a nadie de «trasladado» o «fallecido» si se registra con atraso, ni de una disciplina.
+        if ($tipo === 'bautismo' && !in_array($antes, ['catecumeno', 'amigo'], true)
+            && !($antes === 'pasivo' && !$this->historial()->whereIn('tipo', ['descarrio', 'disciplina'])->exists())) {
             $despues = null;
+        }
+        // Un amigo que acepta a Cristo o se reconcilia empieza como catecúmeno, si todavía no está bautizado.
+        if ($antes === 'amigo' && in_array($tipo, ['conversion', 'reconciliacion'], true)) {
+            $despues = $this->bautizado_en ? 'activo' : 'catecumeno';
         }
         if ($despues && $despues !== $antes) {
             $this->update(['estado' => $despues]);

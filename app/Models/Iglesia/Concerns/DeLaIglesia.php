@@ -26,6 +26,15 @@ trait DeLaIglesia
             } elseif ($campo && defined(static::class.'::DE_CAMPO')) {
                 $q->whereHas(static::DE_CAMPO);
             }
+            // El presidente de una directiva ve solo lo de la suya.
+            if ($dir = Iglesia::directivaFija()) {
+                match (static::class) {
+                    \App\Models\Iglesia\Directiva::class => $q->whereKey($dir),
+                    \App\Models\Iglesia\Movimiento::class, \App\Models\Iglesia\Acta::class, \App\Models\Iglesia\Recaudo::class => $q->where($m->qualifyColumn('directiva_id'), $dir),
+                    \App\Models\Iglesia\Miembro::class => $q->whereIn($m->qualifyColumn('id'), fn ($s) => $s->select('miembro_id')->from('igl_directiva_miembros')->where('directiva_id', $dir)),
+                    default => null,
+                };
+            }
         });
         static::creating(function ($m) {
             $m->cyber_id = $m->cyber_id ?: (Iglesia::negocioId() ?: null);
@@ -34,6 +43,9 @@ trait DeLaIglesia
         static::saving(function ($m) {
             if (defined(static::class.'::CON_CAMPO') && ($campo = Iglesia::campoFijo())) {
                 $m->campo_id = $campo;
+            }
+            if (($dir = Iglesia::directivaFija()) && in_array(static::class, [\App\Models\Iglesia\Movimiento::class, \App\Models\Iglesia\Acta::class, \App\Models\Iglesia\Recaudo::class], true)) {
+                $m->directiva_id = $dir;
             }
         });
     }

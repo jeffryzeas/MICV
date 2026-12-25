@@ -35,6 +35,7 @@ class User extends Authenticatable
         "modulos_cliente",
         "cyber_id",
         "iglesia_campo_id",
+        "iglesia_directiva_id",
         "usuario",
         "name",
         "email",

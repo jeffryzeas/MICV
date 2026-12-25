@@ -1,0 +1,3 @@
+<h2 style="font-size:19pt">{{ $def[0] }}</h2><p class="sub" style="font-size:12pt">{{ ucfirst($rol->fecha->locale('es')->translatedFormat('l j \d\e F \d\e Y')) }}{{ $campo ? ' · '.$campo->nombre : '' }}</p>
+<table><thead><tr><th style="width:38%;font-size:11pt;padding:9px 12px">{{ $def[4] }}</th><th style="font-size:11pt;padding:9px 12px">Le toca a</th></tr></thead><tbody>@foreach($rol->tareas as $t)<tr><td style="font-size:12pt;padding:10px 12px">{{ $t->tarea }}</td><td style="font-size:13pt;padding:10px 12px;font-weight:700">{{ $t->quien() ?: '' }}</td></tr>@endforeach</tbody></table>
+@if($rol->nota)<p style="font-size:11pt;margin-top:14px">{{ $rol->nota }}</p>@endif

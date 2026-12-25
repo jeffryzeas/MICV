@@ -55,8 +55,9 @@ class Miembros
                         $m->update(['foto' => $this->copiarFoto($nino->foto)]);
                     }
                 }
-                if ($r->boolean('en_micv')) {
-                    $this->pasarAMiCv($m, $r->user());
+                $this->pasarAMiCv($m, $r->user()); // interno: siempre que tenga documento y 16 años
+                if ((int) Iglesia::perfil()->pastor_id === $m->id) {
+                    Iglesia::perfil()->update(['pastor_nombre' => $m->nombreCompleto()]);
                 }
 
                 return $m;
@@ -77,13 +78,13 @@ class Miembros
         $fecha = ['nullable', 'date', 'before_or_equal:today', 'after:1900-01-01'];
         $d = $r->validate([
             'primer_nombre' => 'required|string|max:60', 'segundo_nombre' => 'nullable|string|max:60', 'primer_apellido' => 'required|string|max:60', 'segundo_apellido' => 'nullable|string|max:60',
-            'sexo' => ['required', Rule::in(['M', 'F'])], 'fecha_nacimiento' => $fecha,
+            'sexo' => ['required', Rule::in(['M', 'F'])], 'fecha_nacimiento' => $fecha, 'lugar_nacimiento' => 'nullable|string|max:150',
             'pais' => ['required', Rule::in(Pais::codigos())], 'tipo_documento' => ['nullable', 'required_with:numero_documento', Rule::in(array_keys(Pais::todosLosDocumentos()))], 'numero_documento' => 'nullable|string|max:40',
             'estado_civil' => 'nullable|string|max:40', 'conyuge' => 'nullable|string|max:150', 'conyuge_id' => ['nullable', 'integer', Rule::exists('igl_miembros', 'id')->where('cyber_id', $neg)],
             'telefono_codigo' => 'nullable|string|max:8', 'telefono' => 'nullable|string|max:40', 'correo' => 'nullable|email|max:150',
             'direccion' => 'nullable|string|max:255', 'municipio' => 'nullable|string|max:100', 'departamento' => 'nullable|string|max:100', 'profesion' => 'nullable|string|max:120',
             'campo_id' => ['nullable', 'integer', Rule::exists('igl_campos', 'id')->where('cyber_id', $neg)],
-            'estado' => [$m ? 'nullable' : 'required', Rule::in(['catecumeno', 'activo', 'pasivo'])],
+            'estado' => [$m ? 'nullable' : 'required', Rule::in(['catecumeno', 'activo', 'pasivo', 'amigo'])],
             'fecha_conversion' => $fecha, 'fecha_ingreso' => $fecha, 'procedencia' => 'nullable|string|max:200', 'bautizado_en' => $fecha, 'bautismo_lugar' => 'nullable|string|max:200',
             'espiritu_santo' => 'nullable|boolean', 'espiritu_santo_en' => $fecha, 'ministerio' => 'nullable|string|max:200', 'notas' => 'nullable|string|max:3000',
             'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:51200'],
@@ -97,6 +98,10 @@ class Miembros
         }
         if (!Iglesia::esJefe()) {
             unset($d['notas']); // las notas pastorales las escribe y las ve solo quien dirige
+        }
+        // Solo quien está casado o vive en unión libre tiene cónyuge.
+        if (!preg_match('/^(casad|uni)/iu', (string) ($d['estado_civil'] ?? ''))) {
+            $d['conyuge'] = $d['conyuge_id'] = null;
         }
         if ($m && (int) ($d['conyuge_id'] ?? 0) === $m->id) {
             $d['conyuge_id'] = null;
@@ -116,13 +121,16 @@ class Miembros
             if (!$v['valida']) {
                 throw ValidationException::withMessages(['numero_documento' => 'Cédula inválida: '.implode(' | ', $v['errores'])]);
             }
+            // La cédula ya dice cuándo y dónde nació: no se vuelve a preguntar.
             $d['fecha_nacimiento'] = $v['fecha_nacimiento'];
+            $d['lugar_nacimiento'] = implode(', ', array_unique(array_filter([$v['municipio'], $v['departamento']]))) ?: ($d['lugar_nacimiento'] ?? null);
         } else {
             $v = Documentos::validar($d['tipo_documento'], $d['numero_documento']);
             if (!$v['valida']) {
                 throw ValidationException::withMessages(['numero_documento' => $v['errores'][0]]);
             }
-            $d['fecha_nacimiento'] = ($d['fecha_nacimiento'] ?? null) ?: ($v['fecha_nacimiento'] ?? null);
+            $d['fecha_nacimiento'] = ($v['fecha_nacimiento'] ?? null) ?: ($d['fecha_nacimiento'] ?? null);
+            $d['lugar_nacimiento'] = ($d['lugar_nacimiento'] ?? null) ?: (implode(', ', array_unique(array_filter([$v['municipio'] ?? null, $v['departamento'] ?? null]))) ?: null);
         }
         // Se mira en toda la iglesia (también en los otros campos), sin mostrar datos de otro campo.
         $otro = Miembro::withoutGlobalScopes()->where('cyber_id', Iglesia::negocioId())->whereNull('deleted_at')->where('tipo_documento', $d['tipo_documento'])
@@ -141,7 +149,7 @@ class Miembros
             }
             $f = $m->fecha_ingreso ?: now()->toDateString();
             $h = $m->anotar('nota', $f, 'Ingresó al registro como '.mb_strtolower($m->estadoLegible()).($m->procedencia ? '. Viene de '.$m->procedencia : '').'.');
-            $h->forceFill(['tipo' => $m->estado === 'catecumeno' ? 'catecumeno' : ($m->procedencia ? 'traslado_entrada' : ($m->estado === 'pasivo' ? 'pasivo' : 'ingreso')), 'estado_antes' => null])->save();
+            $h->forceFill(['tipo' => $m->estado === 'catecumeno' ? 'catecumeno' : ($m->procedencia ? 'traslado_entrada' : (in_array($m->estado, ['pasivo', 'amigo'], true) ? $m->estado : 'ingreso')), 'estado_antes' => null])->save();
         } elseif ($m->fecha_conversion && !$antes['fecha_conversion']) {
             $m->anotar('conversion', $m->fecha_conversion);
         }
@@ -166,6 +174,37 @@ class Miembros
             $m->forceFill(['conyuge' => $otro->nombreCompleto()])->saveQuietly();
             $otro->forceFill(['conyuge_id' => $m->id, 'conyuge' => $m->nombreCompleto()])->saveQuietly();
         }
+    }
+
+    /** Queda como pastor de la iglesia madre: el sistema usa su nombre en cartas, certificados y recibos. */
+    public function nombrarPastor(Miembro $m): void
+    {
+        $p = Iglesia::perfil();
+        if ((int) $p->pastor_id === $m->id) {
+            return;
+        }
+        \App\Models\Iglesia\Cargo::whereNull('campo_id')->whereIn('cargo', ['Pastor', 'Pastora'])->whereNull('hasta')->update(['hasta' => now()->subDay()->toDateString()]);
+        $cargo = $m->g('Pastor', 'Pastora');
+        \App\Models\Iglesia\Cargo::create(['miembro_id' => $m->id, 'cargo' => $cargo, 'desde' => now()->toDateString()]);
+        $m->anotar('cargo', now()->toDateString(), $cargo.' de la iglesia.');
+        $p->update(['pastor_id' => $m->id, 'pastor_nombre' => $m->nombreCompleto()]);
+        $p->unsetRelation('pastor');
+    }
+
+    /** Queda como obrero (pastor) de un campo; el anterior termina su cargo. */
+    public function nombrarObrero(\App\Models\Iglesia\Campo $c, Miembro $m): void
+    {
+        if ((int) $c->obrero_id === $m->id) {
+            return;
+        }
+        if ((int) $m->campo_id !== $c->id) {
+            $m->update(['campo_id' => $c->id]);
+            $m->anotar('campo', now()->toDateString(), 'Pasó a '.$c->nombre.'.');
+        }
+        \App\Models\Iglesia\Cargo::where('campo_id', $c->id)->whereIn('cargo', ['Obrero', 'Obrera'])->whereNull('hasta')->update(['hasta' => now()->subDay()->toDateString()]);
+        \App\Models\Iglesia\Cargo::create(['miembro_id' => $m->id, 'campo_id' => $c->id, 'cargo' => $m->g('Obrero', 'Obrera'), 'desde' => now()->toDateString()]);
+        $m->anotar('cargo', now()->toDateString(), $m->g('Obrero asignado', 'Obrera asignada').' al campo '.$c->nombre.'.');
+        $c->update(['obrero_id' => $m->id]);
     }
 
     public function copiarFoto(string $ruta): string
@@ -199,6 +238,7 @@ class Miembros
         $datos = [
             'primer_nombre' => $m->primer_nombre, 'segundo_nombre' => $m->segundo_nombre, 'primer_apellido' => $m->primer_apellido, 'segundo_apellido' => $m->segundo_apellido,
             'fecha_nacimiento' => $m->fecha_nacimiento, 'edad_calculada' => $m->edad(), 'sexo' => $m->sexo, 'estado_civil' => $m->estado_civil, 'telefono_codigo_pais' => $m->telefono_codigo,
+            'municipio_nacimiento' => $m->tipo_documento === 'cedula' ? CedulaValidator::validar($m->numero_documento)['municipio'] : null, 'departamento_nacimiento' => $m->tipo_documento === 'cedula' ? CedulaValidator::validar($m->numero_documento)['departamento'] : null,
             'telefono' => $m->telefono, 'correo' => $m->correo, 'direccion' => $m->direccion, 'profesion' => $m->profesion,
         ];
         $c = Cliente::where('tipo_documento', $m->tipo_documento)->where('numero_documento', $m->numero_documento)->lockForUpdate()->first();
